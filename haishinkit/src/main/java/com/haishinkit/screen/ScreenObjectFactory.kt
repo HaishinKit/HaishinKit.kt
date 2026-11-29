@@ -44,6 +44,7 @@ class ScreenObjectFactory(private val context: Context? = null) {
             AssetScreenObject.TYPE ->
                 creators[AssetScreenObject.TYPE]?.invoke(snapshot)
                     ?: if (context != null && snapshot.elements["format"] in listOf(null, "video")) AssetScreenObject(context, snapshot.id) else NullScreenObject(snapshot)
+            TestSignalScreenObject.TYPE -> TestSignalScreenObject(snapshot.id)
             ImageScreenObject.TYPE -> ImageScreenObject(snapshot.id)
             VideoScreenObject.TYPE -> VideoScreenObject(snapshot.id)
             TextScreenObject.TYPE -> TextScreenObject(snapshot.id)

@@ -38,6 +38,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 internal enum class ExampleScreenObjectKind(val label: String) {
+    TEST_SIGNAL("Test signal"),
     TEXT("Text"),
     IMAGE("Sample image"),
     VIDEO("Sample video"),

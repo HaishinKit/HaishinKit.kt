@@ -1,0 +1,69 @@
+package com.haishinkit.screen
+
+import android.graphics.Color
+import android.graphics.Rect
+import com.haishinkit.screen.scene.SceneFile
+import com.haishinkit.screen.scene.ScreenObjectSnapshotFactory
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class TestSignalScreenObjectTest {
+    @Test fun drawsBarsAndReusesBitmapWhileAnimating() {
+        val signal = TestSignalScreenObject()
+        signal.updateImage(0)
+        val bitmap = signal.bitmap!!
+        assertEquals(Color.YELLOW, bitmap.getPixel(200, 300))
+        assertEquals(Color.WHITE, bitmap.getPixel(5, 300))
+        signal.updateImage(1_000_000_000)
+        assertSame(bitmap, signal.bitmap)
+        assertEquals(Color.WHITE, bitmap.getPixel(275, 300))
+        assertEquals(Color.YELLOW, bitmap.getPixel(200, 300))
+        assertTrue(signal.shouldInvalidateLayout)
+        val nested = ScreenObjectContainer().apply { addChild(signal) }
+        val root = ScreenObjectContainer().apply { addChild(nested) }
+        root.layout(MockRenderer())
+        assertTrue(root.shouldInvalidateLayout)
+        assertEquals(Rect(0, 0, 1280, 720), signal.bounds)
+    }
+
+    @Test fun sceneRoundTripWithoutResources() {
+        val signal = TestSignalScreenObject("signal").apply { frameRate = 60; frame = Rect(0, 0, 640, 360); layoutMargin.left = 12 }
+        val root = ScreenObjectContainer("root").apply { addChild(signal) }
+        val snapshot = ScreenObjectSnapshotFactory().create(root)
+        val file = SceneFile.read(SceneFile(snapshot).write())
+        val restored = ScreenObjectFactory().create(file.snapshot).findById("signal") as TestSignalScreenObject
+        assertEquals(60, restored.frameRate)
+        assertEquals(signal.frame, restored.frame)
+        assertEquals(12, restored.layoutMargin.left)
+        assertTrue(file.resources.isEmpty())
+        assertEquals(mapOf("frameRate" to "60"), restored.elements)
+    }
+
+    @Test fun sharedSceneFixture() {
+        val bytes = javaClass.classLoader!!.getResourceAsStream("test_signal_scene.json")!!.use { it.readBytes() }
+        val file = SceneFile.read(bytes)
+        val signal = ScreenObjectFactory().create(file.snapshot).findById("signal") as TestSignalScreenObject
+        assertEquals(60, signal.frameRate)
+        assertEquals(24, signal.layoutMargin.top)
+        assertEquals(16, signal.layoutMargin.left)
+        assertEquals(Rect(0, 0, 640, 360), signal.frame)
+    }
+
+    @Test fun acceptsLegacyDefaultsAndClampsRate()
+ {
+        val signal = TestSignalScreenObject()
+        signal.elements = emptyMap()
+        assertEquals(30, signal.frameRate)
+        signal.frameRate = 999
+        assertEquals(240, signal.frameRate)
+        signal.frameRate = -1
+        assertEquals(1, signal.frameRate)
+    }
+}

@@ -523,3 +523,25 @@ The sample's history screen shows TX trends, time-selectable detailed samples, r
 export and delete actions, without placing a large panel over the camera preview.
 
 See [Recording format](https://github.com/HaishinKit/HaishinKit.kt/blob/main/haishinkit/recording-format.md) for the shared Swift/Kotlin SQLite and JSON Lines contract.
+
+## Video-only test signal
+
+`TestSignalScreenObject` renders 1280 × 720 color bars, a moving marker and a frame
+counter without a camera or microphone. Set `frameRate` (1–240, default 30) to select
+the pattern's animation rate; the mixer's output FPS remains independently configured.
+
+```kotlin
+val signal = TestSignalScreenObject().apply {
+    frame = android.graphics.Rect(0, 0, 640, 360)
+    frameRate = 30
+}
+mixer.screen.addChild(signal)
+```
+
+The built-in factory restores `type: "testSignal"` from `.scene` files, including
+nested containers. `elements.frameRate` is shared with the Swift implementation;
+missing values use 30. No media resources or audio are stored/generated. Animation
+restarts on first render after restoration. Both renderers use the existing image
+path; the pattern bitmap is reused between frames. The moving marker and color bars
+are deterministic; platform font rendering can differ. This is an SDR diagnostic
+pattern, not a calibrated color, HDR or latency measurement source.

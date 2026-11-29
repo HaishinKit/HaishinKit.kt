@@ -42,6 +42,7 @@ import com.haishinkit.screen.ImageScreenObject
 import com.haishinkit.screen.Screen
 import com.haishinkit.screen.ScreenObject
 import com.haishinkit.screen.ScreenObjectContainer
+import com.haishinkit.screen.TestSignalScreenObject
 import com.haishinkit.screen.TextScreenObject
 import com.haishinkit.screen.VideoScreenObject
 import com.haishinkit.srt.SrtStream
@@ -330,6 +331,8 @@ class CameraViewModel(
         if (sceneFileBusy) return
         val target =
             when (kind) {
+                ExampleScreenObjectKind.TEST_SIGNAL ->
+                    TestSignalScreenObject().apply { frame = Rect(0, 0, 640, 360) }
                 ExampleScreenObjectKind.TEXT ->
                     TextScreenObject().apply {
                         value = "New text"
