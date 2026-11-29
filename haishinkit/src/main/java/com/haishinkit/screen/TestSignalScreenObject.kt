@@ -28,7 +28,14 @@ class TestSignalScreenObject(id: String? = null) : ImageScreenObject(id) {
         set(value) { frameRate = value["frameRate"]?.toIntOrNull() ?: 30 }
 
     override var shouldInvalidateLayout: Boolean
-        get() = true
+        get() {
+            var node: ScreenObject? = this
+            while (node != null) {
+                if (!node.isVisible) return false
+                node = node.parent
+            }
+            return true
+        }
         protected set(value) {}
 
     private var startTimeNanos: Long? = null

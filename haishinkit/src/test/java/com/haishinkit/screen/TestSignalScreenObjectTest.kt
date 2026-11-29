@@ -30,6 +30,10 @@ class TestSignalScreenObjectTest {
         val root = ScreenObjectContainer().apply { addChild(nested) }
         root.layout(MockRenderer())
         assertTrue(root.shouldInvalidateLayout)
+        nested.isVisible = false
+        assertFalse(root.shouldInvalidateLayout)
+        nested.isVisible = true
+        assertTrue(root.shouldInvalidateLayout)
         assertEquals(Rect(0, 0, 1280, 720), signal.bounds)
     }
 
