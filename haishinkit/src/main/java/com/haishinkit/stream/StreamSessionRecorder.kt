@@ -117,7 +117,11 @@ class StreamSessionRecorder(directory: File, private val scope: CoroutineScope, 
                 fun sample() {
                     if (!opened || ready != StreamSession.ReadyState.OPEN) return
 
-                    fun currentAttempt(): Boolean = !session.hasLifecycleEvents || observedAttempt.get() == attemptStartedAt
+                    fun currentAttempt(): Boolean {
+                        if (!session.hasLifecycleEvents) return true
+                        val sourceAttempt = session.events.replayCache.lastOrNull { it.name == "connection_attempt" }?.timestampNanos ?: observedAttempt.get()
+                        return sourceAttempt == attemptStartedAt
+                    }
                     if (!currentAttempt() || session.readyState.value != StreamSession.ReadyState.OPEN) return
                     var statistics = runCatching { session.getStatistics(resetInterval = true) }.getOrNull() ?: return
                     if (!currentAttempt() || session.readyState.value != StreamSession.ReadyState.OPEN || statistics.timestampNanos < attemptStartedAt) return

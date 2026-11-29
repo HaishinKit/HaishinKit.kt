@@ -126,11 +126,14 @@ class StreamSessionRecorderTest {
                 session.events.emit(StreamSessionEvent("publish_started"))
                 assertTrue(entered.await(5, java.util.concurrent.TimeUnit.SECONDS))
                 delay(350)
+                // Keep the collector behind the source while the actor is taking a sample.
+                repeat(80) { session.events.emit(StreamSessionEvent("buffer_note")) }
                 session.events.emit(StreamSessionEvent("session_closed"))
                 session.events.emit(StreamSessionEvent("connection_attempt"))
                 session.events.emit(StreamSessionEvent("publish_started"))
                 val releasedAt = System.nanoTime()
                 release.countDown()
+                withTimeout(5000) { while (calls.size < 2) delay(10) }
                 withTimeout(5000) { recorder.state.first { it.statistics != null } }
                 assertTrue(calls[1] - releasedAt >= 80_000_000)
                 recorder.markStopRequested()
