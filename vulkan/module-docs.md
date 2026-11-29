@@ -405,12 +405,20 @@ less regular on both paths: intervals exceed 45 ms in 10.84% / 14.63% of samples
 
 ### Device comparison graphs
 
+Both archived camera recordings predate exception-path Vulkan trace markers.
+All recorded Surface events report success, but an exception thrown by the Vulkan
+present wrapper would have omitted that call from the historical trace; the
+archives cannot rule out such unrecorded calls. The current marker also records
+failed presents before rethrowing, preserving normal error handling, and the
+analyzer rejects trials containing a recorded failed submission. The archives
+and their numeric statistics remain unchanged.
+
 The cumulative distributions pool intervals from the four trials per backend.
 A steep rise near the dotted 33.333 ms line means intervals cluster near the target;
 a broad rise shows more variation. All samples, including the longest intervals,
 are shown, and each column uses the same horizontal scale across devices.
 
-![Cumulative input, output-receive and output-PTS interval distributions on Pixel 8 and Pixel 5a](https://raw.githubusercontent.com/HaishinKit/HaishinKit.kt/6751f0465c85416c75d109f318c785b258e5b447/vulkan/benchmarks/camera-interval-distributions.png)
+![Cumulative input, output-receive and output-PTS interval distributions on Pixel 8 and Pixel 5a](https://raw.githubusercontent.com/HaishinKit/HaishinKit.kt/e058caa9121e3417c11df8677c6fc75d9abf7380/vulkan/benchmarks/camera-interval-distributions.png)
 
 The next graph shows the median of the four per-trial p99 values; whiskers show
 their minimum–maximum, rather than confidence intervals or the longest raw gap.
@@ -466,7 +474,7 @@ MPLCONFIGDIR=/tmp/haishinkit-benchmark-mpl /tmp/haishinkit-benchmark-plots/bin/p
 ```
 
 The repository also includes a reusable Codex skill,
-[android-renderer-benchmark](https://github.com/HaishinKit/HaishinKit.kt/blob/6751f0465c85416c75d109f318c785b258e5b447/.agents/skills/android-renderer-benchmark/SKILL.md),
+[android-renderer-benchmark](https://github.com/HaishinKit/HaishinKit.kt/blob/e058caa9121e3417c11df8677c6fc75d9abf7380/.agents/skills/android-renderer-benchmark/SKILL.md),
 under `.agents/skills/`. Invoke `$android-renderer-benchmark` to repeat the device
 selection, measurement, validation and documentation workflow in another session.
 
