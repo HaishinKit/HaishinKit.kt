@@ -119,9 +119,14 @@ open class ScreenObjectContainer(
     }
 
     override fun layout(renderer: Renderer) {
+        val left = bounds.left
+        val top = bounds.top
+        val right = bounds.right
+        val bottom = bounds.bottom
         getBounds(bounds)
+        val invalidateChildren = super.shouldInvalidateLayout || left != bounds.left || top != bounds.top || right != bounds.right || bottom != bounds.bottom
         children.forEach {
-            if (it.shouldInvalidateLayout || shouldInvalidateLayout) {
+            if (it.shouldInvalidateLayout || invalidateChildren) {
                 it.layout(renderer)
             }
         }

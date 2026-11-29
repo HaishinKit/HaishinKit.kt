@@ -33,7 +33,22 @@ class TestSignalScreenObjectTest {
         assertEquals(Rect(0, 0, 1280, 720), signal.bounds)
     }
 
-    @Test fun sceneRoundTripWithoutResources() {
+    @Test fun animatedChildDoesNotRelayoutStaticSiblings() {
+        val root = ScreenObjectContainer().apply { frame = Rect(0, 0, 1280, 720) }
+        val still = ImageScreenObject().apply { frame = Rect(0, 0, 20, 20) }
+        root.addChild(still)
+        root.addChild(TestSignalScreenObject())
+        root.layout(MockRenderer())
+        still.layoutMargin.left = 50
+        root.layout(MockRenderer())
+        assertEquals(0, still.bounds.left)
+        root.frame = Rect(0, 0, 1400, 720)
+        root.layout(MockRenderer())
+        assertEquals(50, still.bounds.left)
+    }
+
+    @Test fun sceneRoundTripWithoutResources()
+ {
         val signal = TestSignalScreenObject("signal").apply { frameRate = 60; frame = Rect(0, 0, 640, 360); layoutMargin.left = 12 }
         val root = ScreenObjectContainer("root").apply { addChild(signal) }
         val snapshot = ScreenObjectSnapshotFactory().create(root)
