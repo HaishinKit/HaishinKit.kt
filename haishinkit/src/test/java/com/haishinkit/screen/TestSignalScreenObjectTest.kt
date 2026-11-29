@@ -65,6 +65,15 @@ class TestSignalScreenObjectTest {
         assertEquals(mapOf("frameRate" to "60"), restored.elements)
     }
 
+    @Test fun sharedBinarySceneFixture() {
+        val bytes = javaClass.classLoader!!.getResourceAsStream("test_signal.scene")!!.use { it.readBytes() }
+        val file = SceneFile.read(bytes)
+        val signal = ScreenObjectFactory().create(file.snapshot).findById("signal") as TestSignalScreenObject
+        assertEquals(60, signal.frameRate)
+        assertEquals(Rect(0, 0, 640, 360), signal.frame)
+        assertTrue(file.resources.isEmpty())
+    }
+
     @Test fun sharedSceneFixture() {
         val bytes = javaClass.classLoader!!.getResourceAsStream("test_signal_scene.json")!!.use { it.readBytes() }
         val file = SceneFile.read(bytes)
