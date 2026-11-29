@@ -144,8 +144,12 @@ translucent bitmap. Composition and encoded output have the same dimensions, wit
 the default bicubic output effect and no camera, decoder input, preview, audio,
 network transport, or file muxer.
 
-Each condition runs three times, alternating backend order and rotating scenario
-order. Each fresh encoder/renderer has a 3-second warmup, a 10-second measurement,
+Each condition runs three times, rotating scenario order. The archived measurement
+used OpenGL first for 720p/60 and 1080p/60, and Vulkan first for 1080p/30 and
+2160p/60, in every repetition. Backend and pair order are therefore confounded in
+this recording. The current harness alternates backend order within each condition
+for future runs; the historical samples and their summaries are unchanged.
+Each fresh encoder/renderer has a 3-second warmup, a 10-second measurement,
 and a 2-second pause after cleanup and image validation. The encoder requests
 8/16/40 Mbps for 720p/1080p/2160p, CBR, a 1-second keyframe interval, no B frames,
 real-time priority, and an operating rate equal to the target frame rate.
@@ -327,6 +331,10 @@ confidence intervals. The threshold percentages pool the observed intervals acro
 trials. The criteria are not a partition: `>66.667 ms` is also included in `>45 ms`.
 The raw records include standard deviation, RMSE from 33.333 ms, complete histograms,
 camera callback timing, requested/applied capture range, and Surface API duration.
+Optional exposure/frame-duration metadata is recorded as `-1` when unavailable
+(older recordings used `0`). Nonpositive metadata values are excluded from those
+duration statistics. Their `count` reports available samples, with `missingCount`
+added if any are missing; when none are available, no duration quantiles are reported.
 Events are selected by observation time; only intervals between two events inside
 the same window enter the statistics. Sensor intervals use the sensor timestamps
 of the selected capture-result callbacks. Boundary-spanning intervals and setup/

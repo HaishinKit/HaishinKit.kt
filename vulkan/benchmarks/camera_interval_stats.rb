@@ -36,6 +36,13 @@ module CameraIntervalStats
     distribution(timestamps.each_cons(2).map { |a, b| (b - a) / 1e6 }, cadence: true)
   end
 
+  def optional_duration(values)
+    available = values.select { |value| value > 0 }
+    result = available.empty? ? { 'count' => 0 } : distribution(available.map { |value| value / 1e6 })
+    result['missingCount'] = values.size - available.size if available.size != values.size
+    result
+  end
+
   def extract_trace(text)
     counts = text.match(/entries-in-buffer\/entries-written:\s+(\d+)\/(\d+)/)
     raise 'Missing trace buffer counters' unless counts
@@ -77,8 +84,8 @@ module CameraIntervalStats
       'inputCompleteFps' => stops.size / duration, 'outputFps' => output.size / duration,
       'matchedOutputPts' => matched.size, 'matchedOutputPercent' => matched.size * 100.0 / output.size,
       'captureFrameNumberGaps' => camera.each_cons(2).count { |a, b| b[2] != a[2] + 1 },
-      'exposure' => distribution(camera.map { |row| row[3] / 1e6 }),
-      'sensorFrameDuration' => distribution(camera.map { |row| row[4] / 1e6 })
+      'exposure' => optional_duration(camera.map { |row| row[3] }),
+      'sensorFrameDuration' => optional_duration(camera.map { |row| row[4] })
     }
   end
 
@@ -105,7 +112,7 @@ end
 if $PROGRAM_NAME == __FILE__
   document = CameraIntervalStats.load_recording(File.read(ARGV.fetch(0)), File.read(ARGV.fetch(1)))
   # One numeric sample per line keeps the raw arrays inspectable without expanding every cell.
-  output = JSON.pretty_generate(document).gsub(/\[\n((?:\s+\d+,?\n)+)\s*\]/) { '[' + Regexp.last_match(1).scan(/\d+/).join(', ') + ']' }
+  output = JSON.pretty_generate(document).gsub(/\[\n((?:\s+-?\d+,?\n)+)\s*\]/) { '[' + Regexp.last_match(1).scan(/-?\d+/).join(', ') + ']' }
   path = ARGV.fetch(2)
   if path.end_with?('.gz')
     Zlib::GzipWriter.open(path) { |file| file.mtime = 0; file.write(output + "\n") }

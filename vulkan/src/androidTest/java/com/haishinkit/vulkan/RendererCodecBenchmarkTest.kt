@@ -70,8 +70,8 @@ class RendererCodecBenchmarkTest {
                 .put("repetitions", repetitions).put("results", results)
         repeat(repetitions) { repeat ->
             val ordered = scenarios.drop(repeat % scenarios.size) + scenarios.take(repeat % scenarios.size)
-            ordered.forEachIndexed { index, scenario ->
-                val backends = if ((repeat + index) % 2 == 0) listOf("OpenGL", "Vulkan") else listOf("Vulkan", "OpenGL")
+            ordered.forEach { scenario ->
+                val backends = if ((repeat + scenarios.indexOf(scenario)) % 2 == 0) listOf("OpenGL", "Vulkan") else listOf("Vulkan", "OpenGL")
                 for (backend in backends) {
                     val result =
                         JSONObject().put("backend", backend).put("repeat", repeat + 1)

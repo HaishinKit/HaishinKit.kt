@@ -115,6 +115,8 @@ sourceRevision・completeと対応するtraceを確認し、古い記録を混�
 - `camera_interval_summary.rb` の表を使い、fps、各試行のp99の中央値と範囲、
   全試行の最長間隔、33.333±5 msの割合を確認する。露光、温度、thermal、
   camera frame-number gaps、PTS対応率と非増加PTSも確認する。
+  露光・sensor frame durationが未提供の場合は `-1`（旧記録は `0`）。対応する統計の
+  `count` と `missingCount` を確認し、未提供値を実測0 msとして扱わない。
 - グラフは `vulkan/benchmarks/plot_camera_intervals.py`。
   作業用venvに `matplotlib==3.9.4` を用意して実行する。カメラの全archiveを自動検出し、
   分布図とp99比較図を生成する。合成映像の図は現在のPixel 8記録を使うため、

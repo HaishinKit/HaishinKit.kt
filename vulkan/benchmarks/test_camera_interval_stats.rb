@@ -31,4 +31,6 @@ summary = trial.fetch('statistics')
 raise 'Window/backend selection' unless summary['inputBeginFps'] == 30 && summary['inputBeginIntervals']['count'] == 2
 raise 'PTS units and matching' unless summary['matchedOutputPercent'] == 100
 raise 'Submission call duration' unless summary['inputApiDuration']['p99Ms'] == 1
+raise 'Missing duration must not become zero' unless CameraIntervalStats.optional_duration([33_000_000, -1, 0]) == CameraIntervalStats.distribution([33.0]).merge('missingCount' => 2)
+raise 'Unavailable duration must not have quantiles' unless CameraIntervalStats.optional_duration([-1, 0]) == { 'count' => 0, 'missingCount' => 2 }
 puts 'Camera interval statistics checks passed'

@@ -7,6 +7,9 @@ abort 'Expected Release builds' unless %w[vulkanBuildType coreBuildType].all? { 
 results = document.fetch('results')
 repetitions = document.fetch('repetitions')
 groups = results.group_by { |row| [row.fetch('width'), row.fetch('height'), row.fetch('targetFps')] }
+expected_scenarios = [[1280, 720, 60], [1920, 1080, 30], [1920, 1080, 60], [3840, 2160, 60]]
+abort 'Incomplete scenario set' unless groups.keys.sort == expected_scenarios.sort
+abort 'No supported trials ran' unless results.any? { |row| !row['skipped'] && row.key?('outputFps') }
 
 def median(values)
   sorted = values.sort

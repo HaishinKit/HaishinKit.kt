@@ -150,7 +150,7 @@ internal class BenchmarkCameraFeed(context: Context, override val videoSize: Siz
                                     ) {
                                         val sensor = result.get(CaptureResult.SENSOR_TIMESTAMP) ?: return
                                         val fps = result.get(CaptureResult.CONTROL_AE_TARGET_FPS_RANGE)
-                                        captures.add(longArrayOf(SystemClock.elapsedRealtimeNanos(), sensor, result.frameNumber, result.get(CaptureResult.SENSOR_EXPOSURE_TIME) ?: 0, result.get(CaptureResult.SENSOR_FRAME_DURATION) ?: 0, (fps?.lower ?: -1).toLong(), (fps?.upper ?: -1).toLong()))
+                                        captures.add(longArrayOf(SystemClock.elapsedRealtimeNanos(), sensor, result.frameNumber, result.get(CaptureResult.SENSOR_EXPOSURE_TIME) ?: -1, result.get(CaptureResult.SENSOR_FRAME_DURATION) ?: -1, (fps?.lower ?: -1).toLong(), (fps?.upper ?: -1).toLong()))
                                         frames.countDown()
                                     }
 
