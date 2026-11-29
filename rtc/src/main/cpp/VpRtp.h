@@ -87,7 +87,7 @@ public:
             }
             const auto timestamp = header->timestamp();
             if (!mTimestamp || *mTimestamp != timestamp) {
-                if (mHaveSequence && (mStarted || header->seqNumber() != mNextSequence)) requestKeyframe(send);
+                if (mHaveSequence && (mStarted || header->seqNumber() != mNextSequence)) requestKeyframe({}, false, send);
                 mTimestamp = timestamp;
                 mDiscarding = false;
                 mData.clear();
@@ -198,7 +198,7 @@ private:
         mData.clear();
         mDiscarding = true;
         mStarted = false;
-        requestKeyframe(send);
+        requestKeyframe({}, false, send);
     }
 
     const bool mVp9;

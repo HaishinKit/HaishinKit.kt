@@ -41,7 +41,7 @@ public:
             if (mPackets >= mMaxPackets || message->size() > mMaxBytes - mBytes) {
                 reset();
                 mDiscarding = true;
-                requestKeyframe(send);
+                requestKeyframe({}, false, send);
                 continue;
             }
             mBytes += message->size();

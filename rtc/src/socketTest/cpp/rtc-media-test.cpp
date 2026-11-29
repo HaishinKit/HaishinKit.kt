@@ -1,6 +1,6 @@
 #include "BoundedH264Depacketizer.h"
 #include "RtpPaddingStripper.h"
-#include "FirHandler.h"
+#include "KeyframeRequestHandler.h"
 #include "VpRtp.h"
 #include <cstdlib>
 #include <iostream>
@@ -30,7 +30,7 @@ static rtc::message_vector feed(BoundedH264Depacketizer &decoder, rtc::message_p
 class KeyframeCounter final : public rtc::MediaHandler {
 public:
     unsigned requests = 0;
-    bool requestKeyframe(const rtc::message_callback &) override { ++requests; return true; }
+    bool requestKeyframe(const std::vector<rtc::SSRC> &targets, bool retransmit, const rtc::message_callback &) override { require(targets.empty() && !retransmit, "Recovery must request the current source without retransmission"); ++requests; return true; }
 };
 
 static void vpSharedTimeAndPadding() {
@@ -187,7 +187,7 @@ static void vpTests() {
 int main() {
     vpTests();
     int keyframes = 0;
-    FirHandler fir([&] { ++keyframes; });
+    KeyframeRequestHandler fir([&] { ++keyframes; });
     auto feedback = rtc::make_message(20, rtc::Message::Control);
     (*feedback)[0] = rtc::byte{0x84}; (*feedback)[1] = rtc::byte{206};
     (*feedback)[2] = rtc::byte{0}; (*feedback)[3] = rtc::byte{4};
@@ -197,6 +197,23 @@ int main() {
     feedback->resize(12);
     fir.incoming(feedbacks, [](rtc::message_ptr) {});
     require(keyframes == 1, "Truncated FIR triggered a keyframe");
+    auto pli = rtc::make_message(12, rtc::Message::Control);
+    (*pli)[0] = rtc::byte{0x81}; (*pli)[1] = rtc::byte{206};
+    (*pli)[2] = rtc::byte{0}; (*pli)[3] = rtc::byte{2};
+    feedbacks = {pli};
+    fir.incomingChain(feedbacks, [](rtc::message_ptr) {});
+    require(keyframes == 2, "A PLI must request exactly one keyframe");
+
+    // A PLI-only receiving description must retain the legacy recovery packet.
+    rtc::Description::Video receiving("video", rtc::Description::Direction::RecvOnly);
+    receiving.addH264Codec(96);
+    receiving.rtpMap(96)->removeFeedback("ccm fir");
+    rtc::RtcpReceivingSession session;
+    session.media(receiving);
+    rtc::message_vector recovery;
+    require(session.requestKeyframe({}, false, [&](rtc::message_ptr message) { recovery.push_back(std::move(message)); }), "PLI recovery request failed");
+    require(recovery.size() == 1 && recovery.front()->size() == rtc::RtcpPli::Size(), "PLI-only recovery must emit one PLI");
+    require(std::to_integer<unsigned>((*recovery.front())[1]) == 206 && (std::to_integer<unsigned>((*recovery.front())[0]) & 31) == 1, "PLI-only recovery emitted FIR");
 
     // Holding a timestamp fixed without a marker must not retain unlimited data.
     BoundedH264Depacketizer bytes(64, 4096);

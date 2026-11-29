@@ -78,6 +78,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_com_haishinkit_rtc_RtcWebSocket_create(J
         rtc::WebSocket::Configuration config;
         config.maxMessageSize = 1024 * 1024;
         config.connectionTimeout = std::chrono::seconds(15);
+        config.tcpConnectionTimeout = std::chrono::seconds(10);
         config.pingInterval = std::chrono::seconds(20);
         const auto ca = string(env, roots);
         if (!ca.empty()) config.caCertificatePemFile = ca;
