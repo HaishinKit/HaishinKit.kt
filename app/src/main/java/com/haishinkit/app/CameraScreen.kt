@@ -56,6 +56,7 @@ import com.haishinkit.graphics.effect.DefaultVideoEffect
 import com.haishinkit.rtc.RtcSession
 import com.haishinkit.rtc.RtcStream
 import com.haishinkit.screen.TextScreenObject
+import com.haishinkit.screen.WebViewScreenObject
 import com.haishinkit.srt.SrtStream
 import com.haishinkit.stream.StreamSession
 import kotlinx.coroutines.delay
@@ -89,6 +90,7 @@ fun CameraScreen(
     val pictureInPicture = context.mainActivity()?.pictureInPicture == true
     val scope = rememberCoroutineScope()
     var editingText by remember { mutableStateOf<TextScreenObject?>(null) }
+    val editingWeb = viewModel.webEditorRequest
     var insertionPosition by remember { mutableStateOf<Offset?>(null) }
     LaunchedEffect(viewModel) { viewModel.assetErrors.collect { errorMessage = it } }
     LaunchedEffect(Unit) {
@@ -156,6 +158,8 @@ fun CameraScreen(
             onSave = viewModel::saveSceneFile,
             onOpen = { uri ->
                 editingText = null
+                viewModel.webEditorRequest = null
+                viewModel.webEditorError = null
                 insertionPosition = null
                 viewModel.restoreSceneFile(uri)
             },
@@ -198,8 +202,13 @@ fun CameraScreen(
         insertionPosition?.let { position ->
             ScreenObjectAddDialog(
                 onAdd = { kind ->
-                    viewModel.addScreenObject(kind, position) { message ->
-                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    if (kind == ExampleScreenObjectKind.WEB_VIEW) {
+                        viewModel.webEditorError = null
+                        viewModel.webEditorRequest = viewModel.newWebPage(position)
+                    } else {
+                        viewModel.addScreenObject(kind, position) { message ->
+                            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                        }
                     }
                     insertionPosition = null
                 },
@@ -216,6 +225,20 @@ fun CameraScreen(
                         editingText = null
                     },
                     onDismiss = { editingText = null },
+                )
+            }
+        }
+        editingWeb?.let { request ->
+            key(request.target?.id ?: "new-web-page") {
+                ScreenObjectWebPageEditor(
+                    draft = request.draft,
+                    saving = viewModel.webEditorSaving,
+                    saveError = viewModel.webEditorError,
+                    onConfirm = viewModel::saveWebPageEditor,
+                    onDismiss = {
+                        viewModel.webEditorRequest = null
+                        viewModel.webEditorError = null
+                    },
                 )
             }
         }
@@ -262,7 +285,20 @@ fun CameraScreen(
                                         }
                                         if (isTap && event.changes.none { it.pressed }) {
                                             if (hitObject) {
-                                                editingText = controller.textForEditing()
+                                                val web = controller.focusedObject as? WebViewScreenObject
+                                                if (web != null) {
+                                                    editingText = null
+                                                    scope.launch {
+                                                        viewModel.editWebPage(web).onSuccess { request ->
+                                                            if (controller.focusedObject === web && !viewModel.sceneFileBusy) {
+                                                                viewModel.webEditorError = null
+                                                                viewModel.webEditorRequest = request
+                                                            }
+                                                        }.onFailure { errorMessage = it.message }
+                                                    }
+                                                } else {
+                                                    editingText = controller.textForEditing()
+                                                }
                                             } else {
                                                 controller.clearFocus()
                                                 insertionPosition = controller.screenPosition(down.position, size)

@@ -1,0 +1,20 @@
+<resources>
+    <string name="web_page_label">WebView</string>
+    <string name="web_page_edit">Webページを編集</string>
+    <string name="web_page_url">ページURL</string>
+    <string name="web_page_base_url">ベースURL（任意）</string>
+    <string name="web_page_rate">更新頻度（1〜30 fps）</string>
+    <string name="web_page_apply">適用</string>
+    <string name="web_page_applying">適用中…</string>
+    <string name="web_page_cancel">キャンセル</string>
+    <string name="web_page_audio_notice">Webページの音声は取り込まれません。</string>
+    <string name="web_page_invalid_url">有効なHTTPまたはHTTPSのURLを入力してください。</string>
+    <string name="web_page_invalid_rate">更新頻度は1〜30 fpsで指定してください。</string>
+    <string name="web_page_html_required">表示するHTMLを入力してください。</string>
+    <string name="web_page_required">ページURLまたはHTMLを入力してください。</string>
+    <string name="web_page_changed_scene">シーンが変更されました。編集画面を開き直してください。</string>
+    <string name="web_page_not_found">このWebページは削除されました。</string>
+    <string name="web_page_limit">Webページのレイヤーがシーンの表示サイズの上限を超えています。</string>
+    <string name="web_page_preview_not_ready">プレビューの準備ができていません。もう一度お試しください。</string>
+    <string name="web_page_content_limit">Webページの内容がシーンJSONの上限（4 MiB）を超えています。HTMLを短くしてください。</string>
+</resources>

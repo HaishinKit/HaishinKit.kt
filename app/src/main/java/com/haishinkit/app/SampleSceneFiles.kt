@@ -2,12 +2,7 @@ package com.haishinkit.app
 
 import android.content.Context
 import android.graphics.BitmapFactory
-import android.graphics.Paint
-import android.graphics.Typeface
 import android.net.Uri
-import android.text.Layout
-import android.text.StaticLayout
-import android.text.TextPaint
 import android.util.Base64
 import com.airbnb.lottie.LottieCompositionFactory
 import com.haishinkit.lottie.LottieScreen
@@ -188,38 +183,18 @@ internal class SampleSceneFiles(private val context: Context) {
                 val width = if (node.size.width > 0) node.size.width.toLong() else (parentWidth - node.layoutMargin.left - node.layoutMargin.right + node.size.width).coerceAtLeast(0)
                 val height = if (node.size.height > 0) node.size.height.toLong() else (parentHeight - node.layoutMargin.top - node.layoutMargin.bottom + node.size.height).coerceAtLeast(0)
                 val drawable = materialize && supported(node)
-                if (drawable && node.type == "testSignal") {
-                    renderedPixels += 1280L * 720 // Native backing size, independent of displayed bounds.
-                    require(renderedPixels <= 8_388_608) { "Scene bitmap layers exceed the sample's supported size." }
+                if (drawable && node.type == "text") {
+                    require(parentWidth in 0..Int.MAX_VALUE.toLong() && parentHeight in 0..Int.MAX_VALUE.toLong())
                 }
-                if (drawable && (node.type == "text" || node.type == "webView" || (node.type == "asset" && node.elements["format"] == "lottie"))) {
-                    var bitmapWidth = width
-                    var bitmapHeight = height
-                    if (node.type == "webView" && node.size.width == 0 && node.size.height == 0) {
-                        bitmapWidth = 1280
-                        bitmapHeight = 720
-                    }
-                    if (node.type == "text") {
-                        require(parentWidth in 0..Int.MAX_VALUE.toLong() && parentHeight in 0..Int.MAX_VALUE.toLong())
-                        val font = node.elements["fontSize"]?.toFloatOrNull() ?: 32f
-                        require(font.isFinite() && font in 0f..4096f) { "Unsupported text size." }
-                        // Match TextScreenObject's glyph measurement, rather than counting its auto-sized parent area.
-                        val paint =
-                            TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                                typeface = Typeface.DEFAULT_BOLD
-                                textSize = font
-                            }
-                        val availableWidth = width.coerceIn(1, Int.MAX_VALUE.toLong()).toInt()
-
-                        @Suppress("DEPRECATION")
-                        val textLayout = StaticLayout(node.elements["value"].orEmpty(), paint, availableWidth, Layout.Alignment.ALIGN_NORMAL, 1f, 0f, false)
-                        val measuredWidth = (0 until textLayout.lineCount).maxOfOrNull { kotlin.math.ceil(textLayout.getLineWidth(it)).toLong() } ?: 0L
-                        bitmapWidth = minOf(measuredWidth, availableWidth.toLong()).coerceAtLeast(1)
-                        bitmapHeight = minOf(textLayout.height.toLong(), height).coerceAtLeast(1)
-                    }
-                    require(bitmapWidth in 1..4096 && bitmapHeight in 1..4096) { "Scene has unsupported bitmap layer dimensions." }
-                    renderedPixels += bitmapWidth * bitmapHeight
-                    require(renderedPixels <= 8_388_608) { "Scene bitmap layers exceed the sample's supported size." }
+                if (drawable) {
+                    renderedPixels +=
+                        SampleBitmapLayers.pixels(
+                            node.type, width, height,
+                            node.size.width == 0 && node.size.height == 0,
+                            node.type == "asset" && node.elements["format"] == "lottie",
+                            node.elements["value"].orEmpty(), node.elements["fontSize"]?.toFloatOrNull() ?: 32f,
+                        )
+                    require(renderedPixels <= SampleBitmapLayers.MAXIMUM_PIXELS) { "Scene bitmap layers exceed the sample's supported size." }
                 }
                 if (drawable && node.type == "asset" && node.elements["format"] == "lottie") {
                     val bytes = requireNotNull(file.resources[node.elements.getValue("source").removePrefix("media/")])

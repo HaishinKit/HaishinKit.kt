@@ -391,6 +391,22 @@ class SampleSceneFilesTest {
         }
     }
 
+    @Test fun textWithParentOutsideIntegerCoordinatesRemainsRejected() {
+        val text = node("text", "text", mapOf("value" to "Hello"))
+        val group =
+            node("container", "group").copy(
+                size = ScreenObjectSnapshot.Size(0, 100),
+                layoutMargin = EdgeInsets(0, Int.MIN_VALUE, 0, 0),
+                children = listOf(text),
+            )
+        val store = SampleSceneFiles(RuntimeEnvironment.getApplication())
+        try {
+            assertThrows(IllegalArgumentException::class.java) { store.prepare(SceneFile(root(listOf(group)))) }
+        } finally {
+            store.close()
+        }
+    }
+
     private fun root(children: List<ScreenObjectSnapshot>) = node("screen", "root").copy(size = ScreenObjectSnapshot.Size(1280, 720), children = children)
 
     private fun node(
