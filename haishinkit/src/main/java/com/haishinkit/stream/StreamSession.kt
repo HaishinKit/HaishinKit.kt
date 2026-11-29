@@ -116,11 +116,34 @@ interface StreamSession {
     val stream: Stream
 
     /**
+     * Optional protocol lifecycle events. Retain the latest event in replay for the recorder's
+     * graceful-stop checkpoint. Without replay, live events are supported, but callers must
+     * wait for recording state to catch up before stopping. Built-in sessions retain 16 events.
+     */
+    val events: kotlinx.coroutines.flow.SharedFlow<StreamSessionEvent> get() = kotlinx.coroutines.flow.MutableSharedFlow()
+
+    /**
+     * Whether [events] includes ordered connection_attempt, publish_started/playback_started,
+     * and session_closed occurrences for every attempt. Recorders use these instead of the
+     * conflated [readyState] transitions. Custom sessions may retain the state-only fallback.
+     */
+    val hasLifecycleEvents: Boolean get() = false
+
+    /**
      * Connects to the server and starts publishing or playback in the configured mode.
      *
      * @return Success when the session starts, or a failure describing the connection error.
      */
     suspend fun connect(): Result<Unit>
+
+    /**
+     * Takes a fresh snapshot while OPEN, or returns null when unavailable. No timer is started.
+     * If [resetInterval] is true, starts the next rate interval after this sample; otherwise
+     * reads preserve the interval. Cumulative totals and latest receiver feedback are preserved.
+     * The interval is shared with other callers on the underlying connection.
+     * The default implementation supports custom transports without statistics.
+     */
+    fun getStatistics(resetInterval: Boolean): StreamSessionStatistics? = null
 
     /**
      * Closes the connection and its stream.

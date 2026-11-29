@@ -113,12 +113,28 @@ abstract class Stream(
         }
     }
 
+    private val encodingStatisticsMonitor = EncodingStatisticsMonitor()
     private val outputs = MediaOutputRegistry(this)
     private var audioBufferPool = Pools.SynchronizedPool<MediaBuffer>(BUFFER_POOL_COUNTS)
     private var videoBufferPool = Pools.SynchronizedPool<MediaBuffer>(BUFFER_POOL_COUNTS)
 
     /** Creates the default SDR pipeline. */
     constructor(context: Context) : this(context, DynamicRangeMode.SDR)
+
+    /** Samples real encoder output, starting a new baseline when an encoder restarts. No timer. */
+    fun getEncodingStatistics(resetInterval: Boolean): StreamEncodingStatistics {
+        val audioCounters = audioCodec.encodingCounters()
+        val audioTime = System.nanoTime()
+        val videoCounters = videoCodec.encodingCounters()
+        val videoTime = System.nanoTime()
+        return StreamEncodingStatistics(
+            videoSetting.bitRate,
+            audioSetting.bitRate,
+            videoCodec.bitRate,
+            encodingStatisticsMonitor.sample("audio", audioCounters, audioTime, resetInterval),
+            encodingStatisticsMonitor.sample("video", videoCounters, videoTime, resetInterval),
+        )
+    }
 
     override fun registerOutput(output: MediaOutput) = outputs.register(output)
 

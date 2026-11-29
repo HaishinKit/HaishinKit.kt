@@ -42,6 +42,7 @@ open class Event(
     var isBubbles = false
         internal set
 
+    internal var timestampNanos = System.nanoTime()
     internal var propagationStopped = false
     internal var eventPhase = EVENT_PHASE_NONE
 

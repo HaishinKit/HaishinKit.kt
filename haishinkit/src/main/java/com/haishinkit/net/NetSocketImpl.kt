@@ -52,7 +52,10 @@ class NetSocketImpl :
             }
             field = value
         }
-    private var outputQueue = LinkedBlockingDeque<ByteBuffer>()
+
+    private data class Write(val buffer: ByteBuffer, val onWritten: (() -> Unit)?)
+
+    private var outputQueue = LinkedBlockingDeque<Write>()
     private var outputBufferPool = Pools.SimplePool<ByteBuffer>(1024)
 
     @Volatile
@@ -84,7 +87,7 @@ class NetSocketImpl :
                 runCatching { socket?.close() }
                 runCatching { inputStream = null }
                 runCatching { outputStream = null }
-                outputQueue.add(ByteBuffer.allocate(0))
+                outputQueue.add(Write(ByteBuffer.allocate(0), null))
                 active
             }
         if (notify) listener?.onClose(disconnected)
@@ -96,11 +99,17 @@ class NetSocketImpl :
         outputJob?.join()
     }
 
-    override fun doOutput(buffer: ByteBuffer) {
+    override fun doOutput(buffer: ByteBuffer) = doOutput(buffer, null)
+
+    /** Runs completion on the writer thread after a local write/flush; callbacks must not block. */
+    fun doOutput(
+        buffer: ByteBuffer,
+        onWritten: (() -> Unit)?,
+    ) {
         try {
             buffer.flip()
             queueBytesOut.addAndGet(buffer.remaining().toLong())
-            outputQueue.put(buffer)
+            outputQueue.put(Write(buffer, onWritten))
         } catch (e: InterruptedException) {
             Log.v(TAG, "Interrupted while queuing outgoing socket data", e)
         }
@@ -149,7 +158,8 @@ class NetSocketImpl :
 
     private fun doOutput(socket: Socket) {
         while (keepAlive) {
-            val buffer = outputQueue.take()
+            val write = outputQueue.take()
+            val buffer = write.buffer
             if (socket.isClosed) {
                 break
             }
@@ -158,9 +168,10 @@ class NetSocketImpl :
                 val remaining = buffer.remaining().toLong()
                 outputStream.write(buffer.array(), 0, buffer.remaining())
                 outputStream.flush()
-                outputQueue.remove(buffer)
+                outputQueue.remove(write)
                 totalBytesOut.addAndGet(remaining)
                 queueBytesOut.addAndGet(remaining * -1)
+                runCatching { write.onWritten?.invoke() }.onFailure { Log.w(TAG, "Socket write completion callback failed", it) }
                 synchronized(outputBufferPool) {
                     outputBufferPool.release(buffer)
                 }

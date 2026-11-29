@@ -67,7 +67,10 @@ internal enum class RtmpChunk(
                 THREE.putHeader(buffer, message.chunkStreamID)
             }
             buffer.put(payload.array(), offset, remaining)
-            socket.doOutput(buffer)
+            val media =
+                (message is com.haishinkit.rtmp.message.RtmpVideoMessage && message.packetType.toInt() in listOf(1, 3)) ||
+                    (message is com.haishinkit.rtmp.message.RtmpAudioMessage && message.aacPacketType.toInt() == 1)
+            socket.doOutput(buffer, media)
             offset += remaining
             remaining = min(chunkSize, length - offset)
         } while (0 < remaining)

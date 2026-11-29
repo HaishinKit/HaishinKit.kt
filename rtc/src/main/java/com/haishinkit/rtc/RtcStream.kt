@@ -18,6 +18,7 @@ import com.haishinkit.media.MediaType
 import com.haishinkit.media.source.VideoCodecSource
 import com.haishinkit.media.source.VideoSource
 import com.haishinkit.stream.Stream
+import com.haishinkit.stream.StreamSessionStatistics
 import com.haishinkit.util.MediaFormatUtil
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
@@ -68,6 +69,11 @@ class RtcStream internal constructor(context: Context, private val stop: () -> U
         if (current?.publishing == true) super.append(buffer)
     }
 
+    internal fun getStatistics(resetInterval: Boolean): StreamSessionStatistics? {
+        val run = current ?: return null
+        return run.peer?.getStatistics(resetInterval, if (run.publishing) run.bytes.get() else 0)
+    }
+
     internal fun offeredMedias(): Set<MediaType> {
         check(!disposed) { "Stream is disposed" }
         return expectedMedias.toSet().ifEmpty {
@@ -112,6 +118,7 @@ class RtcStream internal constructor(context: Context, private val stop: () -> U
         coroutineScope {
             check(current == null && !disposed)
             val run = Run(publishing, tracks, videoConfiguration, videoType, videoLimits)
+            run.peer = peer
             current = run
             try {
                 mode = if (publishing) Codec.MODE_ENCODE else Codec.MODE_DECODE
@@ -185,6 +192,7 @@ class RtcStream internal constructor(context: Context, private val stop: () -> U
                         }
                     }
                 }
+                peer.getStatistics(resetInterval = true, queuedBytes = run.bytes.get())
                 ready()
                 awaitCancellation()
             } finally {
@@ -485,6 +493,7 @@ class RtcStream internal constructor(context: Context, private val stop: () -> U
     private data class Sample(val audio: Boolean, val data: ByteArray, val timeUs: Long)
 
     private class Run(val publishing: Boolean, val tracks: Set<String>, val videoConfiguration: List<ByteArray>, val videoType: RtcVideoCodec, val videoLimits: VpLimits?) {
+        var peer: NativePeer? = null
         val epochUs = System.nanoTime() / 1000
         val audioClock = RtpClock(48_000)
         val videoClock = RtpClock(90_000)

@@ -42,6 +42,8 @@ internal class RtmpSocket(
         private set
 
     private var handshakeStartedAtNanos = 0L
+    private val mediaWritten = java.util.concurrent.atomic.AtomicBoolean(false)
+    private var networkMonitor: NetworkMonitor? = null
 
     @Volatile
     private var socket: NetSocket? = null
@@ -64,6 +66,8 @@ internal class RtmpSocket(
         val previousTransport = socket
         socket = transport
         handshakeDurationMillis = null
+        networkMonitor = null
+        mediaWritten.set(false)
         isConnected = false
         readyState = ReadyState.Uninitialized
         previousTransport?.listener = null
@@ -88,8 +92,49 @@ internal class RtmpSocket(
         transport.connect(dstName, dstPort, isSecure)
     }
 
-    fun doOutput(buffer: ByteBuffer) {
-        socket?.doOutput(buffer)
+    @Synchronized
+    fun getNetworkReport(resetInterval: Boolean): NetworkMonitorReport? {
+        if (readyState != ReadyState.HandshakeDone) return null
+        val transport = socket ?: return null
+        return networkMonitor?.sample(
+            nanoTime(),
+            transport.totalBytesIn.get(),
+            transport.totalBytesOut.get(),
+            transport.queueBytesOut.get(),
+            resetInterval,
+        )
+    }
+
+    @Synchronized
+    fun clearNetworkReport() {
+        networkMonitor = null
+    }
+
+    fun doOutput(
+        buffer: ByteBuffer,
+        media: Boolean = false,
+    ) {
+        val transport = socket ?: return
+        if (transport !is NetSocketImpl || !media) {
+            transport.doOutput(buffer)
+            return
+        }
+        transport.doOutput(
+            buffer,
+            if (media) {
+                (
+                    {
+                        val time =
+                            synchronized(this@RtmpSocket) {
+                                if (socket === transport && mediaWritten.compareAndSet(false, true)) nanoTime() else null
+                            }
+                        time?.let { connection.mediaWriteListener?.invoke(it) }
+                    }
+                )
+            } else {
+                null
+            },
+        )
     }
 
     fun createByteBuffer(capacity: Int): ByteBuffer = socket?.createByteBuffer(capacity) ?: ByteBuffer.allocate(capacity)
@@ -183,6 +228,7 @@ internal class RtmpSocket(
             handshake.s2Packet = buffer
             buffer.position(buffer.position() + RtmpHandshake.SIGNAL_SIZE)
             handshakeDurationMillis = TimeUnit.NANOSECONDS.toMillis(nanoTime() - handshakeStartedAtNanos)
+            networkMonitor = NetworkMonitor(nanoTime(), transport.totalBytesIn.get(), transport.totalBytesOut.get())
             readyState = ReadyState.HandshakeDone
             isConnected = true
             connection.uri?.let {

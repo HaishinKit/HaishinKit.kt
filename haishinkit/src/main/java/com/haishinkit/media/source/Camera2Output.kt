@@ -58,6 +58,33 @@ internal class Camera2Output(
                 else -> ImageOrientation.UP
             }
         }
+    val captureStatistics: CameraCaptureStatistics?
+        get() =
+            synchronized(controlLock) {
+                if (session == null) null else CameraCaptureStatistics(captureGeneration, completedCaptures.get(), failedCaptures.get())
+            }
+    private val captureGeneration = System.nanoTime()
+    private val completedCaptures = java.util.concurrent.atomic.AtomicLong()
+    private val failedCaptures = java.util.concurrent.atomic.AtomicLong()
+    private val captureCallback =
+        object : CameraCaptureSession.CaptureCallback() {
+            override fun onCaptureCompleted(
+                session: CameraCaptureSession,
+                request: CaptureRequest,
+                result: android.hardware.camera2.TotalCaptureResult,
+            ) {
+                if (session === this@Camera2Output.session) completedCaptures.incrementAndGet()
+            }
+
+            override fun onCaptureFailed(
+                session: CameraCaptureSession,
+                request: CaptureRequest,
+                failure: android.hardware.camera2.CaptureFailure,
+            ) {
+                if (session === this@Camera2Output.session) failedCaptures.incrementAndGet()
+            }
+        }
+
     private val controlLock = Any()
     private var device: CameraDevice? = null
         set(value) {
@@ -65,6 +92,8 @@ internal class Camera2Output(
             field?.close()
             field = value
         }
+
+    @Volatile
     private var session: CameraCaptureSession? = null
         set(value) {
             if (field == value) return
@@ -130,7 +159,11 @@ internal class Camera2Output(
                 }
             }
             try {
-                session?.setRepeatingRequest(builder.build(), null, null)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    session?.setSingleRepeatingRequest(builder.build(), executor, captureCallback)
+                } else {
+                    session?.setRepeatingRequest(builder.build(), captureCallback, handler)
+                }
             } catch (e: android.hardware.camera2.CameraAccessException) {
                 Log.e(TAG, "Unable to submit camera controls: cameraId=$cameraId", e)
             } catch (e: IllegalStateException) {

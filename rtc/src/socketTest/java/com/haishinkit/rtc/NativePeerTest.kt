@@ -2,6 +2,7 @@ package com.haishinkit.rtc
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -48,6 +49,12 @@ class NativePeerTest {
             right.send(true, opus, 1_000_000)
             assertArrayEquals(opus, leftAudio.poll(5, TimeUnit.SECONDS))
             assertArrayEquals(opus, rightAudio.poll(5, TimeUnit.SECONDS))
+            val statistics = requireNotNull(left.getStatistics(false, 0))
+            assertTrue(statistics.totalBytesSent > 0)
+            assertTrue(statistics.totalBytesReceived > 0)
+            assertTrue(statistics.totalPacketsSent!! > 0)
+            val reset = requireNotNull(left.getStatistics(true, 0))
+            assertTrue(reset.totalBytesSent >= statistics.totalBytesSent)
             val message = "日本語の会話 🎙️" + 0.toChar() + "끝"
             left.sendText(message)
             right.sendText(message)
@@ -56,6 +63,7 @@ class NativePeerTest {
             assertTrue(failures.toString(), failures.isEmpty())
         } finally {
             left.close()
+            assertNull(left.getStatistics(false, 0))
             right.close()
         }
         assertThrows(IllegalStateException::class.java) { left.sendText("closed") }

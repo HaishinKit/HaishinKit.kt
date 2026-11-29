@@ -102,8 +102,8 @@ class HdrRtmpSampleTest {
                     publisher.connect().getOrThrow()
                     val publishingStream = publisher.stream as com.haishinkit.rtmp.RtmpStream
                     val encodingDeadline = SystemClock.elapsedRealtime() + 15_000
-                    while (publishingStream.currentFPS == 0 && SystemClock.elapsedRealtime() < encodingDeadline) SystemClock.sleep(10)
-                    assertTrue("${codec.name} encoder did not produce video", publishingStream.currentFPS > 0)
+                    while ((publishingStream.getEncodingStatistics(resetInterval = false).video?.totalOutputBuffers ?: 0) == 0L && SystemClock.elapsedRealtime() < encodingDeadline) SystemClock.sleep(10)
+                    assertTrue("${codec.name} encoder did not produce video", (publishingStream.getEncodingStatistics(resetInterval = false).video?.totalOutputBuffers ?: 0) > 0)
                     SystemClock.sleep(3000) // The server probes its first GOP before accepting readers.
                     player.connect().getOrThrow()
                     val deadline = SystemClock.elapsedRealtime() + 15_000

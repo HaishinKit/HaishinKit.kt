@@ -5,6 +5,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class RtmpSessionStatusTest {
+    @Test fun telemetryNeverIncludesAnUnknownServerToken() {
+        assertEquals("transport_closed", RtmpSessionStatus.telemetryReason("tenant-publish-key123"))
+        assertEquals(RtmpStream.Code.PLAY_FAILED.rawValue, RtmpSessionStatus.telemetryReason(RtmpStream.Code.PLAY_FAILED.rawValue))
+    }
+
     @Test
     fun normalPlaybackNotificationsPreserveTheActiveSessionForStopControls() {
         var state = ReadyState.CONNECTING

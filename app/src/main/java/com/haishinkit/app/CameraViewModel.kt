@@ -96,6 +96,7 @@ class CameraViewModel(
         private set
 
     internal val assetErrors: SharedFlow<String> get() = _assetErrors
+    internal val connectionTelemetry = ConnectionTelemetry(application.applicationContext, viewModelScope)
     internal val ingestDiscovery = BonjourIngestDiscovery(application.applicationContext)
     internal val screenObjectDragController: ScreenObjectDragController
 
@@ -281,6 +282,7 @@ class CameraViewModel(
             }
             mixer.registerOutput(candidate.stream)
             session = candidate
+            connectionTelemetry.watch(candidate, publishingProtocol.label, { mainCameraSource?.captureStatistics }) { encoding }
             encoding = checkNotNull(settings.encoding)
             sessionSettings = settings
             replacement = null

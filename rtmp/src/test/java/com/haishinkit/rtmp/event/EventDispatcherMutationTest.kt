@@ -1,9 +1,31 @@
 package com.haishinkit.rtmp.event
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EventDispatcherMutationTest {
+    @Test
+    fun pooledEventsUseTheCurrentDispatchTimeAfterReconnect() {
+        val dispatcher = EventDispatcher(null)
+        val timestamps = mutableListOf<Long>()
+        dispatcher.addEventListener(
+            Event.RTMP_STATUS,
+            object : IEventListener {
+                override fun handleEvent(event: Event) {
+                    timestamps += event.timestampNanos
+                }
+            },
+        )
+        dispatcher.dispatchEventWith(Event.RTMP_STATUS, false, data = "connection_success")
+        val attemptStartedAt = System.nanoTime()
+        dispatcher.dispatchEventWith(Event.RTMP_STATUS, false, data = "connection_success")
+        dispatcher.dispatchEventWith(Event.RTMP_STATUS, false, data = "publish_started")
+        assertEquals(3, timestamps.size)
+        assertTrue(timestamps[1] >= attemptStartedAt)
+        assertTrue(timestamps[2] >= attemptStartedAt)
+    }
+
     @Test
     fun listenerAddedDuringCallbackStartsOnTheNextEvent() {
         val dispatcher = EventDispatcher(null)

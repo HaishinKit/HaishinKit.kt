@@ -164,6 +164,9 @@ abstract class Codec :
 
     // Never acquire this lock while holding the codec monitor. Worker-facing callbacks execute
     // under this lock instead, so producer attachment can still acquire the codec monitor.
+    private var encoderGeneration = 0L
+    private var encodedBytes = 0L
+    private var encodedOutputs = 0L
     private val lifecycleLock = Any()
 
     @Volatile
@@ -200,6 +203,9 @@ abstract class Codec :
                 // Publish RUNNING before input callbacks can acquire the state monitor.
                 synchronized(this) {
                     codec.start()
+                    encoderGeneration = System.nanoTime()
+                    encodedBytes = 0
+                    encodedOutputs = 0
                     isRunning.set(true)
                 }
             } catch (e: MediaCodec.CodecException) {
@@ -301,6 +307,10 @@ abstract class Codec :
         if (!isRunning.get() || codec !== this.codec) return@synchronized
         try {
             val buffer = codec.getOutputBuffer(index) ?: if (mode == MODE_DECODE && surface != null) ByteBuffer.allocate(0) else return@synchronized
+            if (mode == MODE_ENCODE && info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
+                encodedBytes += info.size
+                if (info.flags and MediaCodec.BUFFER_FLAG_PARTIAL_FRAME == 0) encodedOutputs++
+            }
             if (listener?.onSampleOutput(outputMimeType, index, info, buffer) == true) {
                 codec.releaseOutputBuffer(index, false)
             }
@@ -310,6 +320,11 @@ abstract class Codec :
             }
         }
     }
+
+    internal fun encodingCounters(): com.haishinkit.stream.EncoderCounters? =
+        synchronized(lifecycleLock) {
+            if (mode != MODE_ENCODE || !isRunning.get()) null else com.haishinkit.stream.EncoderCounters(encoderGeneration, encodedBytes, encodedOutputs)
+        }
 
     override fun onError(
         codec: MediaCodec,

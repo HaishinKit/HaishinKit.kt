@@ -16,10 +16,7 @@ import com.haishinkit.rtmp.util.UriUtil
 import java.net.URI
 import java.nio.BufferUnderflowException
 import java.nio.ByteBuffer
-import java.util.Timer
-import java.util.TimerTask
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.concurrent.schedule
 
 /**
  * Manages a two-way RTMP or RTMPS connection to a server application.
@@ -77,10 +74,6 @@ class RtmpConnection : EventDispatcher(null) {
             }
             when (data["code"].toString()) {
                 Code.CONNECT_SUCCESS.rawValue -> {
-                    timerTask =
-                        Timer().schedule(0, 1000) {
-                            for (stream in streams) stream.value.on()
-                        }
                     val message = messageFactory.createRtmpSetChunkSizeMessage()
                     message.size = DEFAULT_CHUNK_SIZE_S
                     message.chunkStreamID = RtmpChunk.CONTROL
@@ -166,14 +159,10 @@ class RtmpConnection : EventDispatcher(null) {
     internal val streams = ConcurrentHashMap<Int, RtmpStream>()
     internal val streamsmap = ConcurrentHashMap<Short, Int>()
     internal val responders = ConcurrentHashMap<Int, Responder>()
+    internal var mediaWriteListener: ((Long) -> Unit)? = null
     internal val socket = RtmpSocket(this)
     internal var transactionID = 0
     internal val messageFactory = RtmpMessageFactory(4)
-    private var timerTask: TimerTask? = null
-        set(value) {
-            timerTask?.cancel()
-            field = value
-        }
     private var arguments: MutableList<Any?> = mutableListOf()
     private val authenticator: RtmpAuthenticator by lazy {
         RtmpAuthenticator(this)
@@ -252,7 +241,6 @@ class RtmpConnection : EventDispatcher(null) {
         if (!isConnected) {
             return
         }
-        timerTask = null
         for (stream in streams) {
             stream.value.close()
             streams.remove(stream.key)
@@ -261,17 +249,25 @@ class RtmpConnection : EventDispatcher(null) {
     }
 
     /**
-     * Cancels statistics callbacks and releases the resources of all owned streams.
+     * Releases the resources of all owned streams.
      *
      * Call [close] to disconnect the socket before disposing of the connection.
      */
     fun dispose() {
-        timerTask = null
+        socket.clearNetworkReport()
         for (stream in streams) {
             stream.value.dispose()
         }
         streams.clear()
     }
+
+    /**
+     * Takes a fresh transport snapshot, or returns null before handshake completion or after closure.
+     * An empty measurement interval also returns null. Rates are averages since handshake completion or the last explicit interval reset.
+     * If [resetInterval] is true, starts a new interval after taking the snapshot.
+     * All callers share the interval; cumulative byte totals are preserved. No timer is started.
+     */
+    fun getNetworkReport(resetInterval: Boolean): NetworkMonitorReport? = socket.getNetworkReport(resetInterval)
 
     internal fun doOutput(
         chunk: RtmpChunk,

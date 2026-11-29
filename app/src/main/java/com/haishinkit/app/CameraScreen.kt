@@ -339,6 +339,7 @@ fun CameraScreen(
                     } else {
                         { showIngest = true }
                     },
+                telemetry = { compact -> ConnectionTelemetryControls(viewModel.connectionTelemetry, viewModel.encoding.videoBitRate, compact) },
                 settings = {
                     SceneFileControls(enabled = !sessionActive && !recorderState.isRecording, busy = viewModel.sceneFileBusy, actions = sceneFileActions)
                     selectedIngest?.let { Text(stringResource(R.string.ingest_selected, it)) }
@@ -431,6 +432,7 @@ fun CameraScreen(
                             errorMessage = null
                             scope.launch {
                                 if (sessionActive) {
+                                    viewModel.connectionTelemetry.markStopRequested()
                                     sessionState.close().onFailure { errorMessage = it.message ?: context.getString(R.string.studio_connection_error) }
                                 } else {
                                     viewModel.sessionError?.let {

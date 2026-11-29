@@ -151,6 +151,16 @@ class RecordingSession {
     @RealObject private lateinit var session: CameraCaptureSession
 
     @Implementation
+    fun setSingleRepeatingRequest(
+        request: CaptureRequest,
+        executor: java.util.concurrent.Executor,
+        callback: CameraCaptureSession.CaptureCallback,
+    ): Int {
+        requests.add(session to request)
+        return 1
+    }
+
+    @Implementation
     fun setRepeatingRequest(
         request: CaptureRequest,
         callback: CameraCaptureSession.CaptureCallback?,

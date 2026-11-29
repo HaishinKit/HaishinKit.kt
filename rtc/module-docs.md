@@ -70,3 +70,12 @@ a validated keyframe can start rendering even when that keyframe was hidden.
 During VP recovery, keyframe requests repeat at two-second intervals until a valid
 keyframe arrives. Dimensions outside the advertised receive envelope are rejected
 before replacing the working decoder or its output surface, preserving audio.
+
+## On-demand network statistics
+
+Use `StreamSession.getStatistics(resetInterval)` on a WHIP/WHEP `RtcSession`.
+RTP counters observe the media handler chain rather than libdatachannel's SCTP-only peer
+statistics. Video receiver reports provide loss fraction, signed cumulative loss, 90-kHz jitter
+and RTT when LSR/DLSR are available. REMB and report ages are exposed when received;
+missing feedback is null. The application owns the sampling/reset cadence. See the core
+[statistics guide][com.haishinkit.stream.StreamSession] for accounting and queue limitations.
