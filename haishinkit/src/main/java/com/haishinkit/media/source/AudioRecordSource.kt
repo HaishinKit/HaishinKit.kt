@@ -114,6 +114,7 @@ class AudioRecordSource(
                     bluetoothRoute = BluetoothMicrophoneRoute(context).also { it.open() }
                 }
                 recorder.startRecording()
+                check(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "Audio recorder did not start" }
                 Result.success(Unit)
             } catch (e: RuntimeException) {
                 runCatching { releaseRecorder() }
@@ -204,14 +205,15 @@ class AudioRecordSource(
             if (cachedAudioRecord !== failed) return@synchronized
             if (failed != null) {
                 // Preserve the client format, independently of the replacement microphone's native rate.
-                recoveryFormat = CaptureFormat(failed.audioSource, failed.sampleRate, failed.channelConfiguration, failed.audioFormat)
+                recoveryFormat = CaptureFormat(failed.audioSource, failed.sampleRate, failed.channelConfiguration, failed.audioFormat, minBufferSize)
             }
             val format = recoveryFormat ?: return@synchronized
             if (SystemClock.uptimeMillis() < nextRecoveryTime) return@synchronized
             nextRecoveryTime = SystemClock.uptimeMillis() + 500
             try {
                 releaseRecorder()
-                cachedAudioRecord = createAudioRecord(format.source, format.rate, format.channel, format.encoding, AudioRecord.getMinBufferSize(format.rate, format.channel, format.encoding))
+                val bufferSize = maxOf(format.bufferSize, AudioRecord.getMinBufferSize(format.rate, format.channel, format.encoding))
+                cachedAudioRecord = createAudioRecord(format.source, format.rate, format.channel, format.encoding, bufferSize)
                 val replacement = requireNotNull(cachedAudioRecord)
                 replacement.startRecording()
                 check(replacement.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "Replacement recorder did not start" }
@@ -222,7 +224,7 @@ class AudioRecordSource(
             }
         }
 
-    private data class CaptureFormat(val source: Int, val rate: Int, val channel: Int, val encoding: Int)
+    private data class CaptureFormat(val source: Int, val rate: Int, val channel: Int, val encoding: Int, val bufferSize: Int)
 
     companion object {
         const val DEFAULT_CHANNEL = AudioFormat.CHANNEL_IN_MONO

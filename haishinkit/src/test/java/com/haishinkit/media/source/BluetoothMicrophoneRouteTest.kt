@@ -24,6 +24,55 @@ import org.robolectric.shadows.ShadowAudioManager
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [31])
 class BluetoothMicrophoneRouteTest {
+    @Test
+    @Config(shadows = [CallPriorityManager::class])
+    fun finalCloseClearsTheAcceptedRequestEvenWhenItsDeviceIsNotEffective() {
+        val context = RuntimeEnvironment.getApplication()
+        val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val shadow = shadowOf(manager) as CallPriorityManager
+        val headset = AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_BLUETOOTH_SCO).build()
+        shadow.setAvailableCommunicationDevices(listOf(headset))
+        val route = BluetoothMicrophoneRoute(context)
+        try {
+            // Acceptance may precede effective routing, or a call may temporarily override it.
+            shadow.deviceOverridden = true
+            route.open()
+            assertSame(headset, shadow.requestedDevice)
+            assertNull(manager.communicationDevice)
+            route.close()
+            assertNull(shadow.requestedDevice)
+        } finally {
+            route.close()
+            shadow.deviceOverridden = false
+        }
+    }
+
+    @Test
+    @Config(sdk = [28])
+    @Suppress("DEPRECATION")
+    fun priorStickyDisconnectDoesNotCancelANewScoRequest() {
+        val context = RuntimeEnvironment.getApplication()
+        val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        shadowOf(manager).setInputDevices(listOf(AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_BLUETOOTH_SCO).build()))
+        val old =
+            Intent(AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED)
+                .putExtra(AudioManager.EXTRA_SCO_AUDIO_STATE, AudioManager.SCO_AUDIO_STATE_DISCONNECTED)
+                .putExtra(AudioManager.EXTRA_SCO_AUDIO_PREVIOUS_STATE, AudioManager.SCO_AUDIO_STATE_CONNECTED)
+        context.sendStickyBroadcast(old)
+        val route = BluetoothMicrophoneRoute(context)
+        try {
+            route.open()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertTrue(manager.isBluetoothScoOn)
+            context.sendBroadcast(old)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertFalse(manager.isBluetoothScoOn)
+        } finally {
+            route.close()
+            context.removeStickyBroadcast(old)
+        }
+    }
+
     @Test fun closingEitherOfTwoInputsKeepsTheOtherBluetoothLease() {
         for (closeFirst in listOf(true, false)) {
             val context = RuntimeEnvironment.getApplication()
@@ -211,8 +260,12 @@ class BluetoothMicrophoneRouteTest {
     @Implements(AudioManager::class)
     class CallPriorityManager : ShadowAudioManager() {
         var callActive = false
+        var deviceOverridden = false
         val requestedMode get() = super.getMode()
+        val requestedDevice get() = super.getCommunicationDevice()
 
         @Implementation override fun getMode(): Int = if (callActive) AudioManager.MODE_IN_CALL else super.getMode()
+
+        @Implementation override fun getCommunicationDevice(): AudioDeviceInfo? = if (deviceOverridden) null else super.getCommunicationDevice()
     }
 }

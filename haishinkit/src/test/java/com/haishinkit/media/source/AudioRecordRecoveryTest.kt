@@ -1,6 +1,8 @@
 package com.haishinkit.media.source
 
 import android.Manifest
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.media.AudioRecord
 import android.os.SystemClock
 import com.haishinkit.media.MediaMixer
@@ -18,6 +20,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.annotation.Resetter
+import org.robolectric.shadows.AudioDeviceInfoBuilder
+import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28], shadows = [AudioRecordRecoveryTest.StartFailureRecord::class])
@@ -26,12 +30,39 @@ class AudioRecordRecoveryTest {
         StartFailureRecord.reset()
     }
 
+    @Test fun failedFirstStartReleasesBluetoothAndCanBeOpenedAgain() =
+        runBlocking<Unit> {
+            val context = RuntimeEnvironment.getApplication()
+            shadowOf(context).grantPermissions(Manifest.permission.RECORD_AUDIO)
+            val manager = context.getSystemService(AudioManager::class.java)
+            shadowOf(manager).setInputDevices(listOf(AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_BLUETOOTH_SCO).build()))
+            val owner = MediaMixer(context)
+            val source = AudioRecordSource(context).apply { preferBluetoothMicrophone = true }
+            StartFailureRecord.failedStarts = setOf(1)
+            try {
+                assertTrue(source.open(owner).isFailure)
+                assertNull(source.audioSessionId)
+                assertEquals(AudioManager.MODE_NORMAL, manager.mode)
+                assertTrue(!manager.isBluetoothScoOn)
+                assertTrue(source.open(owner).isSuccess)
+                assertTrue(manager.isBluetoothScoOn)
+            } finally {
+                source.close()
+                owner.dispose()
+            }
+            assertEquals(AudioManager.MODE_NORMAL, manager.mode)
+        }
+
     @Test fun nonThrowingReplacementStartFailureRetriesAndInspectionCannotInterruptBackoff() =
         runBlocking<Unit> {
             val context = RuntimeEnvironment.getApplication()
             shadowOf(context).grantPermissions(Manifest.permission.RECORD_AUDIO)
             val owner = MediaMixer(context)
-            val source = AudioRecordSource(context).apply { sampleRate = 48000 }
+            val source =
+                AudioRecordSource(context).apply {
+                    sampleRate = 48000
+                    minBufferSize = 8192
+                }
             try {
                 source.open(owner).getOrThrow()
                 assertEquals(0, source.read(0).payload!!.remaining())
@@ -44,6 +75,7 @@ class AudioRecordRecoveryTest {
                 source.read(0)
                 assertEquals(AudioRecord.RECORDSTATE_RECORDING, source.audioRecord!!.recordingState)
                 assertEquals(48000, source.audioRecord!!.sampleRate)
+                assertEquals(8192, ReflectionHelpers.getField<Int>(source.audioRecord, "mNativeBufferSizeInBytes"))
                 assertEquals(128, source.read(0).payload!!.remaining())
             } finally {
                 source.close()
@@ -77,7 +109,7 @@ class AudioRecordRecoveryTest {
         @Implementation fun native_start(
             syncEvent: Int,
             session: Int,
-        ): Int = if (number == 2) AudioRecord.ERROR else AudioRecord.SUCCESS
+        ): Int = if (number in failedStarts) AudioRecord.ERROR else AudioRecord.SUCCESS
 
         @Implementation fun native_read_in_direct_buffer(
             buffer: Any,
@@ -87,6 +119,7 @@ class AudioRecordRecoveryTest {
 
         companion object {
             var created = 0
+            var failedStarts = setOf(2)
 
             @JvmStatic @Implementation
             fun native_get_min_buff_size(
@@ -98,6 +131,7 @@ class AudioRecordRecoveryTest {
             @JvmStatic @Resetter
             fun reset() {
                 created = 0
+                failedStarts = setOf(2)
             }
         }
     }

@@ -56,7 +56,7 @@ internal class BluetoothMicrophoneRoute(context: Context) {
                     context: Context,
                     intent: Intent,
                 ) {
-                    if (intent.action != AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED) return
+                    if (intent.action != AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED || isInitialStickyBroadcast) return
                     val state = intent.getIntExtra(AudioManager.EXTRA_SCO_AUDIO_STATE, -1)
                     val previous = intent.getIntExtra(AudioManager.EXTRA_SCO_AUDIO_PREVIOUS_STATE, -1)
                     if (state == AudioManager.SCO_AUDIO_STATE_DISCONNECTED &&
@@ -151,7 +151,7 @@ internal class BluetoothMicrophoneRoute(context: Context) {
 
         private fun releaseRoute() {
             try {
-                if (Build.VERSION.SDK_INT >= 31 && selectedDeviceId != null && manager.communicationDevice?.id == selectedDeviceId) {
+                if (Build.VERSION.SDK_INT >= 31 && selectedDeviceId != null) {
                     manager.clearCommunicationDevice()
                 }
                 if (scoRequested) {
