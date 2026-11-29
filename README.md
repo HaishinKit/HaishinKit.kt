@@ -13,6 +13,10 @@ camera and microphone streams on Android using RTMP/RTMPS, SRT, and WHIP/WHEP.
 [Releases](https://github.com/HaishinKit/HaishinKit.kt/releases) ·
 [Sample app](app/README.md)
 
+## 💖 Sponsorship
+
+[Support HaishinKit on GitHub Sponsors](https://github.com/sponsors/shogo4405) to help fund ongoing maintenance and streaming compatibility testing.
+
 ## 🎨 Features
 
 - RTMP/RTMPS publishing and playback, including H.264/AAC and Enhanced RTMP HEVC support.
@@ -108,8 +112,6 @@ When reporting a problem, check whether it also occurs in the sample app.
 ## 💖 Support
 
 See the [support guide](https://github.com/HaishinKit/.github/blob/main/SUPPORT.md) for bug reports, questions, and paid development.
-[GitHub Sponsors](https://github.com/sponsors/shogo4405) lists current sponsorship benefits and helps fund
-maintenance and streaming compatibility testing.
 
 ## 🌏 Related projects
 
