@@ -115,7 +115,11 @@ interface StreamSession {
      */
     val stream: Stream
 
-    /** Optional protocol lifecycle events. The recorder also observes [readyState]. */
+    /**
+     * Optional protocol lifecycle events. Retain the latest event in replay for the recorder's
+     * graceful-stop checkpoint. Without replay, live events are supported, but callers must
+     * wait for recording state to catch up before stopping. Built-in sessions retain 16 events.
+     */
     val events: kotlinx.coroutines.flow.SharedFlow<StreamSessionEvent> get() = kotlinx.coroutines.flow.MutableSharedFlow()
 
     /**

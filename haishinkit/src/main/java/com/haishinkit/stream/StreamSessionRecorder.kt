@@ -75,6 +75,7 @@ class StreamSessionRecorder(directory: File, private val scope: CoroutineScope, 
                 var previousCapture: com.haishinkit.media.source.CameraCaptureStatistics? = null
                 var previousCaptureTime = 0L
                 var ready = StreamSession.ReadyState.CLOSED
+                val observedAttempt = java.util.concurrent.atomic.AtomicLong(Long.MIN_VALUE)
 
                 fun begin(timestamp: Long = System.nanoTime()) {
                     if (attemptRunning) return
@@ -85,6 +86,7 @@ class StreamSessionRecorder(directory: File, private val scope: CoroutineScope, 
                     }
                     attemptRunning = true
                     attemptStartedAt = timestamp
+                    while ((requestedStops.peek() ?: Long.MAX_VALUE) < timestamp) requestedStops.poll()
                     mediaSubmissionObserved = false
                     previousCapture = null
                     previousCaptureTime = 0
@@ -115,10 +117,10 @@ class StreamSessionRecorder(directory: File, private val scope: CoroutineScope, 
                 fun sample() {
                     if (!opened || ready != StreamSession.ReadyState.OPEN) return
 
-                    fun currentAttempt(): Boolean = !session.hasLifecycleEvents || session.events.replayCache.lastOrNull { it.name == "connection_attempt" }?.timestampNanos == attemptStartedAt
+                    fun currentAttempt(): Boolean = !session.hasLifecycleEvents || observedAttempt.get() == attemptStartedAt
                     if (!currentAttempt() || session.readyState.value != StreamSession.ReadyState.OPEN) return
                     var statistics = runCatching { session.getStatistics(resetInterval = true) }.getOrNull() ?: return
-                    if (!currentAttempt() || statistics.timestampNanos < attemptStartedAt) return
+                    if (!currentAttempt() || session.readyState.value != StreamSession.ReadyState.OPEN || statistics.timestampNanos < attemptStartedAt) return
                     val now = System.nanoTime()
                     val currentCapture = runCatching { capture() }.getOrNull()
                     val prior = previousCapture
@@ -145,7 +147,15 @@ class StreamSessionRecorder(directory: File, private val scope: CoroutineScope, 
                         val messages = inbox
                         var polling: Job? = null
                         val states = if (!session.hasLifecycleEvents) launch(start = CoroutineStart.UNDISPATCHED) { session.readyState.collect { messages.send(Message.State(it)) } } else null
-                        val events = launch(start = CoroutineStart.UNDISPATCHED) { session.events.collect { if (it.timestampNanos >= attachedAt) messages.send(Message.Event(it)) } }
+                        val events =
+                            launch(start = CoroutineStart.UNDISPATCHED) {
+                                session.events.collect {
+                                    if (it.timestampNanos >= attachedAt) {
+                                        if (it.name == "connection_attempt") observedAttempt.set(it.timestampNanos)
+                                        messages.send(Message.Event(it))
+                                    }
+                                }
+                            }
 
                         val pendingStates = java.util.ArrayDeque<Message>()
                         val processed = java.util.ArrayDeque<StreamSessionEvent>()
@@ -279,6 +289,7 @@ class StreamSessionRecorder(directory: File, private val scope: CoroutineScope, 
                 } finally {
                     withContext(NonCancellable + Dispatchers.IO) {
                         if (attemptRunning) {
+                            val stoppedAt = System.nanoTime()
                             val closed = session.readyState.value == StreamSession.ReadyState.CLOSED
                             val requestedStop = (requestedStops.peek() ?: Long.MAX_VALUE) <= System.nanoTime()
                             val outcome =
@@ -291,8 +302,8 @@ class StreamSessionRecorder(directory: File, private val scope: CoroutineScope, 
                                 } else {
                                     "interrupted"
                                 }
-                            event(if (closed) "disconnected" else "recording_stopped", reason = if (closed && requestedStop) "client_closed" else null)
-                            recording?.let { runCatching { store.finish(it, outcome, (System.nanoTime() - epoch) / 1_000_000) }.onFailure { storageFailed = true } }
+                            event(if (closed) "disconnected" else "recording_stopped", timestamp = stoppedAt, reason = if (closed && requestedStop) "client_closed" else null)
+                            recording?.let { runCatching { store.finish(it, outcome, (stoppedAt - epoch) / 1_000_000, elapsedNanos = stoppedAt - epoch) }.onFailure { storageFailed = true } }
                         }
                         activeId = null
                         runCatching { refreshHistory() }.onFailure { storageFailed = true }

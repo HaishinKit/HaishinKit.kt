@@ -25,6 +25,85 @@ import org.robolectric.annotation.Config
 class StreamSessionRecorderTest {
     @get:Rule val temporary = TemporaryFolder()
 
+    @Test fun aLateStopMarkerDoesNotStopTheNextAttempt() =
+        runBlocking {
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val session = FakeSession(ordered = true)
+            val recorder = StreamSessionRecorder(temporary.newFolder(), scope)
+            try {
+                recorder.start(session) { StreamSessionRecordingMetadata("RTMP", "H.264", "AAC", 2_000_000) }
+                session.events.emit(StreamSessionEvent("connection_attempt"))
+                session.events.emit(StreamSessionEvent("publish_started"))
+                session.events.emit(StreamSessionEvent("session_closed"))
+                recorder.markStopRequested()
+                session.events.emit(StreamSessionEvent("connection_attempt"))
+                session.events.emit(StreamSessionEvent("publish_started"))
+                session.events.emit(StreamSessionEvent("session_closed"))
+                recorder.stop()
+                assertEquals("disconnected", recorder.history.value.single().status)
+                assertEquals(2, recorder.events(recorder.history.value.single().id).count { it.name == "connection_attempt" })
+            } finally {
+                recorder.stop()
+                scope.cancel()
+                session.stream.dispose()
+            }
+        }
+
+    @Test fun customLiveEventsWithoutReplayStillProduceSamplesAndExactStopOrdering() =
+        runBlocking {
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val session = FakeSession(ordered = true, replay = 0)
+            val recorder = StreamSessionRecorder(temporary.newFolder(), scope, intervalMillis = 100)
+            try {
+                recorder.start(session) { StreamSessionRecordingMetadata("RTMP", "H.264", "AAC", 2_000_000) }
+                session.readyState.value = StreamSession.ReadyState.OPEN
+                session.events.emit(StreamSessionEvent("connection_attempt"))
+                session.events.emit(StreamSessionEvent("publish_started"))
+                withTimeout(5000) { recorder.state.first { it.statistics != null } }
+                recorder.stop()
+                val history = recorder.history.value.single()
+                assertTrue(history.sampleCount > 0)
+                assertEquals("interrupted", history.status)
+                val output = java.io.ByteArrayOutputStream()
+                recorder.exportJsonLines(history.id, output)
+                assertTrue(output.toString("UTF-8").trim().lineSequence().last().contains("\"type\":\"end\""))
+            } finally {
+                recorder.stop()
+                scope.cancel()
+                session.stream.dispose()
+            }
+        }
+
+    @Test fun statisticsFinishingAfterDisconnectionAreNotSaved() =
+        runBlocking {
+            val entered = java.util.concurrent.CountDownLatch(1)
+            val release = java.util.concurrent.CountDownLatch(1)
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val session =
+                FakeSession(ordered = true) {
+                    entered.countDown()
+                    check(release.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                }
+            val recorder = StreamSessionRecorder(temporary.newFolder(), scope, intervalMillis = 100)
+            try {
+                recorder.start(session) { StreamSessionRecordingMetadata("RTMP", "H.264", "AAC", 2_000_000) }
+                session.readyState.value = StreamSession.ReadyState.OPEN
+                session.events.emit(StreamSessionEvent("connection_attempt"))
+                session.events.emit(StreamSessionEvent("publish_started"))
+                assertTrue(entered.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                session.readyState.value = StreamSession.ReadyState.CLOSED
+                session.events.emit(StreamSessionEvent("session_closed"))
+                release.countDown()
+                recorder.stop()
+                assertEquals(0L, recorder.history.value.single().sampleCount)
+            } finally {
+                release.countDown()
+                recorder.stop()
+                scope.cancel()
+                session.stream.dispose()
+            }
+        }
+
     @Test fun stalledSamplingDoesNotBurstOrAttributeNewCountersToTheOldAttempt() =
         runBlocking {
             val entered = java.util.concurrent.CountDownLatch(1)
@@ -193,10 +272,10 @@ class StreamSessionRecorderTest {
             }
         }
 
-    private class FakeSession(private val ordered: Boolean = false, private val onStatistics: () -> Unit = {}) : StreamSession {
+    private class FakeSession(private val ordered: Boolean = false, replay: Int = 16, private val onStatistics: () -> Unit = {}) : StreamSession {
         override val hasLifecycleEvents get() = ordered
         override val readyState = MutableStateFlow(StreamSession.ReadyState.CLOSED)
-        override val events = MutableSharedFlow<StreamSessionEvent>(replay = 16, extraBufferCapacity = 16)
+        override val events = MutableSharedFlow<StreamSessionEvent>(replay = replay, extraBufferCapacity = 16)
         override val stream =
             object : Stream(RuntimeEnvironment.getApplication()) {
                 override fun close() {}
