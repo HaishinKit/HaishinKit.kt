@@ -33,4 +33,14 @@ raise 'PTS units and matching' unless summary['matchedOutputPercent'] == 100
 raise 'Submission call duration' unless summary['inputApiDuration']['p99Ms'] == 1
 raise 'Missing duration must not become zero' unless CameraIntervalStats.optional_duration([33_000_000, -1, 0]) == CameraIntervalStats.distribution([33.0]).merge('missingCount' => 2)
 raise 'Unavailable duration must not have quantiles' unless CameraIntervalStats.optional_duration([-1, 0]) == { 'count' => 0, 'missingCount' => 2 }
+failed_trial = Marshal.load(Marshal.dump(trial))
+failed_trial['backend'] = 'Vulkan'
+failed_events = events.select { |row| row[0] == 'OpenGL' }.map { |row| ['Vulkan'] + row[1..4] }
+failed_events.first[4] = 0
+begin
+  CameraIntervalStats.analyze_trial(failed_trial, failed_events)
+  raise 'Failed Vulkan submission accepted'
+rescue RuntimeError => error
+  raise unless error.message == 'Surface submission failed'
+end
 puts 'Camera interval statistics checks passed'

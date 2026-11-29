@@ -42,6 +42,7 @@ def main():
         with gzip.open(path, "rt") as stream:
             doc = json.load(stream)
         assert doc["complete"]
+        assert doc["captureSize"] == [1920, 1080] and doc["targetFps"] == 30
         doc["recordingDate"] = path.name[:10]
         documents.append(doc)
     assert documents, "No complete camera recordings"
@@ -64,14 +65,15 @@ def main():
                 ax.step(samples, np.arange(1, len(samples) + 1) * 100 / len(samples),
                         where="post", label=backend, color=color)
             ax.axvline(1000 / 30, color="#666666", linestyle=":", linewidth=1)
-            ax.set(title=f'{doc["device"]} ({doc["recordingDate"]})\n{label}', xlabel="Frame interval (ms)",
+            conditions = f'{doc["repetitions"]} × {doc["measurementSeconds"]} s'
+            ax.set(title=f'{doc["device"]} ({doc["recordingDate"]})\n{label} · {conditions}', xlabel="Frame interval (ms)",
                    ylabel="Cumulative share (%)", ylim=(0, 101))
             ax.grid(alpha=.2)
             ax.legend(loc="lower right")
     for column, maximum in enumerate(maxima):
         axes[0, column].set_xlim(0, maximum * 1.04)
     fig.suptitle("1080p / 30 fps camera — pooled interval distributions\n"
-                 "Four 30-second trials per backend; dotted line = 33.333 ms", fontsize=13)
+                 "Recorded trials pooled per backend; dotted line = 33.333 ms", fontsize=13)
     save(fig, "camera-interval-distributions.png")
 
     fig, axes = plt.subplots(1, 3, figsize=(13, 4.4), constrained_layout=True)
