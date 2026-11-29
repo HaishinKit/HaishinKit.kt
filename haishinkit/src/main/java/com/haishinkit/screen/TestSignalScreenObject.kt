@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
+import java.lang.ref.WeakReference
 
 /**
  * Moving video-only 720p color bars. Add to a Screen without a capture or audio source.
@@ -15,17 +16,28 @@ import android.graphics.Typeface
 class TestSignalScreenObject(id: String? = null) : ImageScreenObject(id) {
     override val type: String = TYPE
 
+    override var textureId: Int
+        get() = super.textureId
+        internal set(value) {
+            super.textureId = value
+            uploadedFrame = null
+        }
+
     /** Pattern rate in frames per second, clamped to 1..240. Defaults to 30. */
     var frameRate: Int = 30
         set(value) {
             field = value.coerceIn(1, 240)
             cachedFrame = null
+            uploadedFrame = null
             invalidateLayout()
         }
 
     override var elements: Map<String, String>
-        get() = mapOf("frameRate" to frameRate.toString())
-        set(value) { frameRate = value["frameRate"]?.toIntOrNull() ?: 30 }
+        get() = additionalElements + ("frameRate" to frameRate.toString())
+        set(value) {
+            additionalElements = value.toMap()
+            frameRate = value["frameRate"]?.toLongOrNull()?.coerceIn(1L, 240L)?.toInt() ?: 30
+        }
 
     override var shouldInvalidateLayout: Boolean
         get() {
@@ -38,13 +50,18 @@ class TestSignalScreenObject(id: String? = null) : ImageScreenObject(id) {
         }
         protected set(value) {}
 
+    private var additionalElements: Map<String, String> = emptyMap()
+    private var uploadedFrame: Long? = null
+    private var uploadedTexture = -1
+    private var uploadedRenderer: WeakReference<Renderer>? = null
     private var startTimeNanos: Long? = null
     private var cachedFrame: Long? = null
     private val canvas = Canvas()
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = Typeface.MONOSPACE
-        textSize = 30f
-    }
+    private val paint =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = Typeface.MONOSPACE
+            textSize = 30f
+        }
     private val colors = intArrayOf(Color.WHITE, Color.YELLOW, Color.CYAN, Color.GREEN, Color.MAGENTA, Color.RED, Color.BLUE, Color.BLACK)
 
     override fun getBounds(rect: Rect) {
@@ -56,16 +73,30 @@ class TestSignalScreenObject(id: String? = null) : ImageScreenObject(id) {
     }
 
     override fun layout(renderer: Renderer) {
-        updateImage(System.nanoTime())
-        super.layout(renderer)
+        layoutAt(renderer, System.nanoTime())
+    }
+
+    internal fun layoutAt(
+        renderer: Renderer,
+        timeNanos: Long,
+    ) {
+        getBounds(bounds)
+        if (bounds.isEmpty) return
+        updateImage(timeNanos)
+        if (uploadedFrame != cachedFrame || uploadedTexture != textureId || uploadedRenderer?.get() !== renderer) {
+            renderer.layout(this)
+            uploadedFrame = cachedFrame
+            uploadedTexture = textureId
+            uploadedRenderer = WeakReference(renderer)
+        }
     }
 
     internal fun updateImage(timeNanos: Long) {
         val start = startTimeNanos
         if (start == null || timeNanos < start) startTimeNanos = timeNanos
-        // Bound elapsed time before conversion to avoid overflow after very long runtimes.
-        val elapsed = ((timeNanos.toDouble() - startTimeNanos!!.toDouble()) / 1_000_000_000.0).coerceIn(0.0, Int.MAX_VALUE.toDouble())
-        val index = (elapsed * frameRate).toLong()
+        // Split seconds/remainder so long uptime does not lose fractional-frame precision.
+        val elapsed = (timeNanos - startTimeNanos!!).coerceIn(0, Int.MAX_VALUE.toLong() * 1_000_000_000)
+        val index = elapsed / 1_000_000_000 * frameRate + elapsed % 1_000_000_000 * frameRate / 1_000_000_000
         if (cachedFrame == index) return
         if (bitmap == null) bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         canvas.setBitmap(bitmap)

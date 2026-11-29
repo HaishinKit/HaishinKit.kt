@@ -4,7 +4,10 @@ import android.graphics.Color
 import android.graphics.Rect
 import com.haishinkit.screen.scene.SceneFile
 import com.haishinkit.screen.scene.ScreenObjectSnapshotFactory
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -51,9 +54,13 @@ class TestSignalScreenObjectTest {
         assertEquals(50, still.bounds.left)
     }
 
-    @Test fun sceneRoundTripWithoutResources()
- {
-        val signal = TestSignalScreenObject("signal").apply { frameRate = 60; frame = Rect(0, 0, 640, 360); layoutMargin.left = 12 }
+    @Test fun sceneRoundTripWithoutResources() {
+        val signal =
+            TestSignalScreenObject("signal").apply {
+                frameRate = 60
+                frame = Rect(0, 0, 640, 360)
+                layoutMargin.left = 12
+            }
         val root = ScreenObjectContainer("root").apply { addChild(signal) }
         val snapshot = ScreenObjectSnapshotFactory().create(root)
         val file = SceneFile.read(SceneFile(snapshot).write())
@@ -84,8 +91,41 @@ class TestSignalScreenObjectTest {
         assertEquals(Rect(0, 0, 640, 360), signal.frame)
     }
 
-    @Test fun acceptsLegacyDefaultsAndClampsRate()
- {
+    @Test fun cachedFramesDoNotUploadAgainButRebindingDoes() {
+        var uploads = 0
+        val renderer =
+            object : Renderer {
+                override fun layout(screenObject: ScreenObject) {
+                    uploads++
+                }
+
+                override fun draw(screenObject: ScreenObject) {}
+            }
+        val signal = TestSignalScreenObject().apply { frameRate = 1 }
+        signal.layoutAt(renderer, 0)
+        signal.layoutMargin.left = 10
+        signal.layoutAt(renderer, 500_000_000)
+        assertEquals(1, uploads)
+        signal.textureId = signal.textureId
+        signal.layoutAt(renderer, 500_000_000)
+        assertEquals(2, uploads)
+        signal.layoutAt(renderer, 1_000_000_000)
+        assertEquals(3, uploads)
+        signal.layoutAt(MockRenderer(), 1_000_000_000)
+        signal.layoutAt(renderer, 1_000_000_000)
+        assertEquals(4, uploads)
+    }
+
+    @Test fun preservesMetadataAndUsesTheSwiftIntegerRange() {
+        val signal = TestSignalScreenObject()
+        signal.elements = mapOf("frameRate" to "2147483648", "name" to "共通の信号")
+        assertEquals(240, signal.frameRate)
+        assertEquals("共通の信号", signal.elements["name"])
+        signal.elements = mapOf("frameRate" to "-2147483649")
+        assertEquals(1, signal.frameRate)
+    }
+
+    @Test fun acceptsLegacyDefaultsAndClampsRate() {
         val signal = TestSignalScreenObject()
         signal.elements = emptyMap()
         assertEquals(30, signal.frameRate)

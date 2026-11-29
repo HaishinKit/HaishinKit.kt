@@ -58,7 +58,15 @@ internal fun ScreenObjectAddDialog(
         text = {
             Column {
                 ExampleScreenObjectKind.entries.forEach { kind ->
-                    TextButton(onClick = { onAdd(kind) }) { Text(if (kind == ExampleScreenObjectKind.VIDEO) androidx.compose.ui.res.stringResource(R.string.asset_sample_video) else kind.label) }
+                    TextButton(onClick = { onAdd(kind) }) {
+                        Text(
+                            when (kind) {
+                                ExampleScreenObjectKind.VIDEO -> androidx.compose.ui.res.stringResource(R.string.asset_sample_video)
+                                ExampleScreenObjectKind.TEST_SIGNAL -> androidx.compose.ui.res.stringResource(R.string.test_signal_label)
+                                else -> kind.label
+                            },
+                        )
+                    }
                 }
             }
         },

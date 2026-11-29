@@ -62,7 +62,7 @@ class SampleSceneFilesTest {
 
     @Test fun testSignalRestoresWithoutAResourceAndCanBeExportedAgain() {
         val store = SampleSceneFiles(RuntimeEnvironment.getApplication())
-        val file = SceneFile(root(listOf(node("testSignal", "signal", mapOf("frameRate" to "60")))))
+        val file = SceneFile(root(listOf(node("testSignal", "signal", mapOf("frameRate" to "60", "name" to "共通の信号")))))
         val loaded = store.prepare(file)
         try {
             val objects = store.create(loaded)
@@ -72,6 +72,7 @@ class SampleSceneFilesTest {
             val resaved = SceneFile.read(store.encode(ScreenObjectSnapshotFactory().create(objects)))
             assertEquals("testSignal", resaved.snapshot.children.single().type)
             assertEquals("60", resaved.snapshot.children.single().elements["frameRate"])
+            assertEquals("共通の信号", resaved.snapshot.children.single().elements["name"])
             assertEquals(0, resaved.resources.size)
         } finally {
             store.close()
@@ -79,8 +80,17 @@ class SampleSceneFilesTest {
         }
     }
 
-    @Test fun unsupportedObjectsAndResourcesSurviveAnEditRoundtrip()
- {
+    @Test fun testSignalAdmissionCountsNativeBuffersEvenForTinyLayers() {
+        val store = SampleSceneFiles(RuntimeEnvironment.getApplication())
+        val layers = (0..9).map { node("testSignal", "signal-$it", mapOf("frameRate" to "30")).copy(size = ScreenObjectSnapshot.Size(1, 1)) }
+        try {
+            assertThrows(IllegalArgumentException::class.java) { store.prepare(SceneFile(root(layers))) }
+        } finally {
+            store.close()
+        }
+    }
+
+    @Test fun unsupportedObjectsAndResourcesSurviveAnEditRoundtrip() {
         val opaque = node("future", "future", mapOf("custom" to "retained"))
         val file = SceneFile(root(listOf(opaque)), mapOf("future.bin" to byteArrayOf(1, 2)))
         val store = SampleSceneFiles(RuntimeEnvironment.getApplication())
