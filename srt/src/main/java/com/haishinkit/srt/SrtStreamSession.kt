@@ -32,6 +32,7 @@ internal class SrtStreamSession(context: Context, private val uri: Uri, private 
     override val readyState
         get() = state.asStateFlow()
 
+    override val hasLifecycleEvents = true
     override val events get() = eventFlow.asSharedFlow()
     private val eventFlow = kotlinx.coroutines.flow.MutableSharedFlow<com.haishinkit.stream.StreamSessionEvent>(replay = 16, extraBufferCapacity = 64, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
 
@@ -163,6 +164,7 @@ internal class SrtStreamSession(context: Context, private val uri: Uri, private 
                 synchronized(guard) {
                     generation = null
                     state.value = ReadyState.CLOSED
+                    eventFlow.tryEmit(com.haishinkit.stream.StreamSessionEvent("session_closed"))
                     closed.complete(Unit)
                 }
             }

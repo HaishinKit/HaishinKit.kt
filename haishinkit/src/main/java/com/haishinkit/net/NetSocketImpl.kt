@@ -171,7 +171,7 @@ class NetSocketImpl :
                 outputQueue.remove(write)
                 totalBytesOut.addAndGet(remaining)
                 queueBytesOut.addAndGet(remaining * -1)
-                write.onWritten?.invoke()
+                runCatching { write.onWritten?.invoke() }.onFailure { Log.w(TAG, "Socket write completion callback failed", it) }
                 synchronized(outputBufferPool) {
                     outputBufferPool.release(buffer)
                 }

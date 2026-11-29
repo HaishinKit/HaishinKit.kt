@@ -103,6 +103,25 @@ class StreamSessionRecordingStoreTest {
         store.close()
     }
 
+    @Test fun readsMissingNullableMeasurementsFromSwiftStyleArchives() {
+        val directory = temporary.newFolder()
+        val store = StreamSessionRecordingStore(directory)
+        val recording = store.begin(metadata)
+        store.append(recording, StreamSessionStatistics(1, 2, 3, 4.0, 5.0), 2_000_000, 1000)
+        store.close()
+        val payload = """{"timestampNanos":1,"totalBytesSent":2,"totalBytesReceived":3,"sendBitrate":4.0,"receiveBitrate":5.0,"encoding":{"configuredVideoBitrate":2000000,"configuredAudioBitrate":128000,"encoderVideoTargetBitrate":2000000,"video":{"generation":1,"totalBytes":0,"totalOutputBuffers":0}},"capture":{"generation":1,"completedRequests":0,"failedRequests":0}}"""
+        SQLiteDatabase.openDatabase(File(directory, "${recording.id}.sqlite").path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            val wrapper = """{"statistics":$payload}"""
+            db.execSQL("UPDATE records SET payload_json=? WHERE record_type='sample'", arrayOf(wrapper))
+        }
+        val statistics = store.latestSample(recording.id)!!.statistics
+        org.junit.Assert.assertNull(statistics.queuedSendBytes)
+        org.junit.Assert.assertNull(statistics.encoding!!.audio)
+        org.junit.Assert.assertNull(statistics.encoding!!.video!!.bitrate)
+        org.junit.Assert.assertNull(statistics.capture!!.completedRequestsPerSecond)
+        store.close()
+    }
+
     @Test fun retentionKeepsNewestTwentyBroadcastsAndIncompleteAttemptsAreMarkedInterrupted() {
         val store = StreamSessionRecordingStore(temporary.newFolder())
         val ids = (1..21).map { store.begin(metadata.copy(protocol = "SRT"), timeMillis = it.toLong()).id }

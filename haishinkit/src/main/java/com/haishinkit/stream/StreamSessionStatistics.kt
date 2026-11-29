@@ -14,7 +14,7 @@ data class StreamSessionStatistics(
     val totalBytesReceived: Long,
     val sendBitrate: Double,
     val receiveBitrate: Double,
-    val queuedSendBytes: Long?,
+    val queuedSendBytes: Long? = null,
     val transportLayer: String? = null,
     val capture: StreamCaptureStatistics? = null,
     val encoding: StreamEncodingStatistics? = null,
@@ -36,4 +36,4 @@ data class StreamSessionStatistics(
 
 /** Optional upstream Camera2 completion statistics, supplied explicitly to the recorder. */
 @kotlinx.serialization.Serializable
-data class StreamCaptureStatistics(val generation: Long, val completedRequests: Long, val failedRequests: Long, val completedRequestsPerSecond: Double?)
+data class StreamCaptureStatistics(val generation: Long, val completedRequests: Long, val failedRequests: Long, val completedRequestsPerSecond: Double? = null)

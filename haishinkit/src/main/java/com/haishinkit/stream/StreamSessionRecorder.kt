@@ -41,7 +41,7 @@ class StreamSessionRecorder(directory: File, private val scope: CoroutineScope, 
 
     @Volatile private var activeId: String? = null
 
-    @Volatile private var requestedStop = false
+    @Volatile private var requestedStopAt = Long.MAX_VALUE
 
     /** Call before connecting. A client-requested stop ends the broadcast ID; reconnects preserve it. */
     suspend fun start(
@@ -52,7 +52,7 @@ class StreamSessionRecorder(directory: File, private val scope: CoroutineScope, 
         require(intervalMillis >= 100) { "Recording interval must be at least 100 ms" }
         job?.cancelAndJoin()
         mutableState.value = StreamSessionRecorderState()
-        requestedStop = false
+        requestedStopAt = Long.MAX_VALUE
         val attachedAt = System.nanoTime()
         job =
             scope.launch(Dispatchers.IO) {
@@ -63,7 +63,6 @@ class StreamSessionRecorder(directory: File, private val scope: CoroutineScope, 
                 var opened = false
                 var mediaObserved = false
                 var mediaSubmissionObserved = false
-                var latestClosedAt = Long.MIN_VALUE
                 var attemptStartedAt = 0L
                 var storageFailed = false
                 var points = emptyList<StreamSessionRatePoint>()
@@ -71,15 +70,15 @@ class StreamSessionRecorder(directory: File, private val scope: CoroutineScope, 
                 var previousCaptureTime = 0L
                 var ready = StreamSession.ReadyState.CLOSED
 
-                fun begin() {
+                fun begin(timestamp: Long = System.nanoTime()) {
                     if (attemptRunning) return
                     if (broadcastId == null) {
                         broadcastId = UUID.randomUUID().toString()
-                        epoch = System.nanoTime()
+                        epoch = timestamp
                         mediaObserved = false
                     }
                     attemptRunning = true
-                    attemptStartedAt = System.nanoTime()
+                    attemptStartedAt = timestamp
                     mediaSubmissionObserved = false
                     previousCapture = null
                     previousCaptureTime = 0
@@ -87,7 +86,7 @@ class StreamSessionRecorder(directory: File, private val scope: CoroutineScope, 
 
                     storageFailed = false
                     recording =
-                        runCatching { store.begin(settings(), recordingId = broadcastId!!, elapsedNanos = System.nanoTime() - epoch) }.getOrElse {
+                        runCatching { store.begin(settings(), timeMillis = System.currentTimeMillis() - (System.nanoTime() - timestamp) / 1_000_000, recordingId = broadcastId!!, elapsedNanos = timestamp - epoch) }.getOrElse {
                             storageFailed = true
                             null
                         }
@@ -135,19 +134,21 @@ class StreamSessionRecorder(directory: File, private val scope: CoroutineScope, 
                     coroutineScope {
                         val messages = Channel<Message>(Channel.BUFFERED)
                         var polling: Job? = null
-                        launch { session.readyState.collect { messages.send(Message.State(it)) } }
+                        if (!session.hasLifecycleEvents) launch { session.readyState.collect { messages.send(Message.State(it)) } }
                         launch { session.events.collect { if (it.timestampNanos >= attachedAt) messages.send(Message.Event(it)) } }
 
-                        for (message in messages) {
+                        val pendingStates = java.util.ArrayDeque<Message>()
+                        while (true) {
+                            val message = if (pendingStates.isEmpty()) messages.receive() else pendingStates.removeFirst()
                             when (message) {
                                 is Message.State -> {
                                     ready = message.value
                                     when (ready) {
-                                        StreamSession.ReadyState.CONNECTING -> begin()
+                                        StreamSession.ReadyState.CONNECTING -> begin(message.timestamp)
                                         StreamSession.ReadyState.OPEN -> {
-                                            begin()
+                                            begin(message.timestamp)
                                             opened = true
-                                            event("session_open")
+                                            event("session_open", message.timestamp)
                                             if (polling?.isActive != true) {
                                                 polling =
                                                     launch {
@@ -157,14 +158,16 @@ class StreamSessionRecorder(directory: File, private val scope: CoroutineScope, 
                                                         }
                                                     }
                                             }
-                                            sample()
+                                            if (!session.hasLifecycleEvents) sample()
                                         }
                                         StreamSession.ReadyState.CLOSED -> {
                                             polling?.cancel()
                                             polling = null
                                             if (attemptRunning) {
+                                                val requestedStop = requestedStopAt <= message.timestamp
                                                 event(
                                                     "disconnected",
+                                                    timestamp = message.timestamp,
                                                     reason =
                                                         if (requestedStop) {
                                                             "client_closed"
@@ -185,18 +188,18 @@ class StreamSessionRecorder(directory: File, private val scope: CoroutineScope, 
                                                             } else {
                                                                 "disconnected"
                                                             },
-                                                            (System.nanoTime() - epoch) / 1_000_000,
+                                                            (message.timestamp - epoch) / 1_000_000,
                                                         )
                                                     }.onFailure { storageFailed = true }
                                                 }
                                                 attemptRunning = false
-                                                latestClosedAt = System.nanoTime()
+
                                                 activeId = null
                                                 if (requestedStop) {
                                                     broadcastId = null
                                                     mediaObserved = false
                                                 }
-                                                requestedStop = false
+                                                if (requestedStop) requestedStopAt = Long.MAX_VALUE
                                                 opened = false
                                                 points = emptyList()
                                                 mutableState.value = StreamSessionRecorderState(storageError = storageFailed)
@@ -211,12 +214,19 @@ class StreamSessionRecorder(directory: File, private val scope: CoroutineScope, 
                                     }
                                 }
                                 is Message.Event -> {
-                                    if (message.value.name == "connection_attempt") {
-                                        if (message.value.timestampNanos <= latestClosedAt) continue
-                                        begin()
-                                        attemptStartedAt = minOf(attemptStartedAt, message.value.timestampNanos)
-                                        if (session.readyState.value == StreamSession.ReadyState.CLOSED) messages.trySend(Message.State(StreamSession.ReadyState.CLOSED))
-                                        continue
+                                    if (session.hasLifecycleEvents) {
+                                        val next =
+                                            when (message.value.name) {
+                                                "connection_attempt" -> StreamSession.ReadyState.CONNECTING
+                                                "publish_started", "playback_started" -> StreamSession.ReadyState.OPEN
+                                                "session_closed" -> StreamSession.ReadyState.CLOSED
+                                                else -> null
+                                            }
+                                        if (next != null) {
+                                            // Consume on this actor in source order, without StateFlow conflation.
+                                            pendingStates.addLast(Message.State(next, message.value.timestampNanos))
+                                            if (next != StreamSession.ReadyState.OPEN) continue
+                                        }
                                     }
                                     if (message.value.timestampNanos < attemptStartedAt) continue
                                     val name =
@@ -237,6 +247,7 @@ class StreamSessionRecorder(directory: File, private val scope: CoroutineScope, 
                     withContext(NonCancellable + Dispatchers.IO) {
                         if (attemptRunning) {
                             val closed = session.readyState.value == StreamSession.ReadyState.CLOSED
+                            val requestedStop = requestedStopAt <= System.nanoTime()
                             val outcome =
                                 if (closed && requestedStop) {
                                     "stopped"
@@ -260,7 +271,7 @@ class StreamSessionRecorder(directory: File, private val scope: CoroutineScope, 
     }
 
     fun markStopRequested() {
-        requestedStop = true
+        requestedStopAt = System.nanoTime()
     }
 
     suspend fun refreshHistory() = withContext(Dispatchers.IO) { mutableHistory.value = store.list(activeId) }
@@ -299,7 +310,7 @@ class StreamSessionRecorder(directory: File, private val scope: CoroutineScope, 
     }
 
     private sealed interface Message {
-        data class State(val value: StreamSession.ReadyState) : Message
+        data class State(val value: StreamSession.ReadyState, val timestamp: Long = System.nanoTime()) : Message
 
         data class Event(val value: StreamSessionEvent) : Message
 

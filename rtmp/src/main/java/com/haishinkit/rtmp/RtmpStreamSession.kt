@@ -23,6 +23,7 @@ internal class RtmpStreamSession(applicationContext: Context, uri: Uri, val mode
     override val isConnected: Boolean get() = connection.isConnected
     override val readyState: StateFlow<ReadyState> get() = state.asStateFlow()
 
+    override val hasLifecycleEvents = true
     override val events get() = eventFlow.asSharedFlow()
     private val eventFlow = kotlinx.coroutines.flow.MutableSharedFlow<com.haishinkit.stream.StreamSessionEvent>(replay = 16, extraBufferCapacity = 64, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
 
@@ -85,7 +86,10 @@ internal class RtmpStreamSession(applicationContext: Context, uri: Uri, val mode
             connection.close()
             connection.socket.closeAndJoin()
         } finally {
-            synchronized(guard) { state.value = ReadyState.CLOSED }
+            synchronized(guard) {
+                state.value = ReadyState.CLOSED
+                eventFlow.tryEmit(com.haishinkit.stream.StreamSessionEvent("session_closed"))
+            }
             if (pending?.isActive == true) pending.resume(Result.failure(RtmpStatusException("Session closed")))
         }
         return Result.success(Unit)
@@ -140,11 +144,15 @@ internal class RtmpStreamSession(applicationContext: Context, uri: Uri, val mode
         pending: CancellableContinuation<Result<Unit>>?,
         code: String,
     ) {
-        eventFlow.tryEmit(com.haishinkit.stream.StreamSessionEvent("connection_closed", reason = code.ifBlank { "transport_closed" }))
+        val safeReason = RtmpSessionStatus.telemetryReason(code)
+        eventFlow.tryEmit(com.haishinkit.stream.StreamSessionEvent("connection_closed", reason = safeReason))
         try {
             connection.close()
         } finally {
-            synchronized(guard) { state.value = ReadyState.CLOSED }
+            synchronized(guard) {
+                state.value = ReadyState.CLOSED
+                eventFlow.tryEmit(com.haishinkit.stream.StreamSessionEvent("session_closed"))
+            }
             if (pending?.isActive == true) pending.resume(Result.failure(RtmpStatusException(code)))
         }
     }

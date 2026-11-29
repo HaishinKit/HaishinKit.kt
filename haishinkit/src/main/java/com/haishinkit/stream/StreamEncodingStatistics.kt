@@ -6,9 +6,9 @@ data class EncodedMediaStatistics(
     val generation: Long,
     val totalBytes: Long,
     val totalOutputBuffers: Long,
-    val bitrate: Double?,
-    val outputsPerSecond: Double?,
-    val intervalMillis: Double?,
+    val bitrate: Double? = null,
+    val outputsPerSecond: Double? = null,
+    val intervalMillis: Double? = null,
 )
 
 /** Audio output buffers are access units, not PCM frames. Video outputs approximate encoded frames. */
@@ -17,8 +17,8 @@ data class StreamEncodingStatistics(
     val configuredVideoBitrate: Int,
     val configuredAudioBitrate: Int,
     val encoderVideoTargetBitrate: Int,
-    val audio: EncodedMediaStatistics?,
-    val video: EncodedMediaStatistics?,
+    val audio: EncodedMediaStatistics? = null,
+    val video: EncodedMediaStatistics? = null,
 )
 
 internal data class EncoderCounters(val generation: Long, val bytes: Long, val outputs: Long)

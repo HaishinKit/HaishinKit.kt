@@ -26,6 +26,7 @@ class NetSocketWriteCompletionTest {
                 socket.listener =
                     object : NetSocket.Listener {
                         override fun onConnect() {
+                            socket.doOutput(ByteBuffer.allocate(1).put(9.toByte())) { throw IllegalStateException("Callback failure") }
                             socket.doOutput(ByteBuffer.allocate(4).put(expected)) { written.complete(socket.totalBytesOut.get() to socket.queueBytesOut.get()) }
                         }
 
@@ -42,9 +43,11 @@ class NetSocketWriteCompletionTest {
                     server.accept().use { peer ->
                         peer.soTimeout = 5000
                         val bytes = ByteArray(4)
-                        DataInputStream(peer.getInputStream()).readFully(bytes)
+                        val input = DataInputStream(peer.getInputStream())
+                        assertEquals(9, input.readUnsignedByte())
+                        input.readFully(bytes)
                         assertArrayEquals(expected, bytes)
-                        assertEquals(4L to 0L, withTimeout(5000) { written.await() })
+                        assertEquals(5L to 0L, withTimeout(5000) { written.await() })
                     }
                 } finally {
                     socket.close(false)

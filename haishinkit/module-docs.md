@@ -446,6 +446,10 @@ statistics. Ordinary sessions and connections do not start polling. Calling `sta
 lifecycle events and polls only while OPEN, at the caller-selected interval (default one second).
 The recorder calls `getStatistics(resetInterval = true)`, so use one recorder per session and
 coordinate other interval-resetting readers.
+Call `start` before connecting. Built-in adapters declare `hasLifecycleEvents` and report
+ordered attempt/open/closed events, so even a rapid retry retains separate attempt IDs.
+Custom adapters without those events fall back to `readyState`; its conflation can omit
+short-lived transitions, so complete retry histories require implementing the event contract.
 
 ```kotlin
 val recorder = StreamSessionRecorder(

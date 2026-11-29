@@ -26,4 +26,6 @@ internal object RtmpSessionStatus {
         if (code == RtmpStream.Code.PLAY_START.rawValue || code == RtmpStream.Code.PUBLISH_START.rawValue) return ReadyState.OPEN
         return current
     }
+
+    fun telemetryReason(code: String): String = code.takeIf { value -> RtmpConnection.Code.entries.any { it.rawValue == value } || RtmpStream.Code.entries.any { it.rawValue == value } } ?: "transport_closed"
 }

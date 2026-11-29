@@ -51,6 +51,7 @@ class RtcSession(
     val failure: StateFlow<Throwable?>
         get() = error.asStateFlow()
 
+    override val hasLifecycleEvents = true
     override val events get() = eventFlow.asSharedFlow()
     private val eventFlow = kotlinx.coroutines.flow.MutableSharedFlow<com.haishinkit.stream.StreamSessionEvent>(replay = 16, extraBufferCapacity = 64, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
 
@@ -77,6 +78,7 @@ class RtcSession(
                         if (current === created) {
                             current = null
                             state.value = StreamSession.ReadyState.CLOSED
+                            eventFlow.tryEmit(com.haishinkit.stream.StreamSessionEvent("session_closed"))
                         }
                     }
                 }
@@ -201,6 +203,7 @@ class RtcSession(
                         if (current === run) {
                             current = null
                             state.value = StreamSession.ReadyState.CLOSED
+                            eventFlow.tryEmit(com.haishinkit.stream.StreamSessionEvent("session_closed"))
                         }
                     }
                 }

@@ -119,6 +119,13 @@ interface StreamSession {
     val events: kotlinx.coroutines.flow.Flow<StreamSessionEvent> get() = kotlinx.coroutines.flow.emptyFlow()
 
     /**
+     * Whether [events] includes ordered connection_attempt, publish_started/playback_started,
+     * and session_closed occurrences for every attempt. Recorders use these instead of the
+     * conflated [readyState] transitions. Custom sessions may retain the state-only fallback.
+     */
+    val hasLifecycleEvents: Boolean get() = false
+
+    /**
      * Connects to the server and starts publishing or playback in the configured mode.
      *
      * @return Success when the session starts, or a failure describing the connection error.

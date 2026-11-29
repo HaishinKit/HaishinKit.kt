@@ -29,6 +29,7 @@ open class EventDispatcher(
         if (event.type == null) {
             throw IllegalArgumentException()
         }
+        event.timestampNanos = System.nanoTime()
 
         val targets = ArrayList<IEventDispatcher>()
         targets.add(target ?: this)
