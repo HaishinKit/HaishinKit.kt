@@ -16,11 +16,80 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
 import org.robolectric.shadows.AudioDeviceInfoBuilder
+import org.robolectric.shadows.ShadowAudioManager
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [31])
 class BluetoothMicrophoneRouteTest {
+    @Test fun closingEitherOfTwoInputsKeepsTheOtherBluetoothLease() {
+        for (closeFirst in listOf(true, false)) {
+            val context = RuntimeEnvironment.getApplication()
+            val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val headset = AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_BLUETOOTH_SCO).build()
+            shadowOf(manager).setAvailableCommunicationDevices(listOf(headset))
+            manager.mode = AudioManager.MODE_NORMAL
+            val first = BluetoothMicrophoneRoute(context)
+            val second = BluetoothMicrophoneRoute(context)
+            try {
+                first.open()
+                second.open()
+                (if (closeFirst) first else second).close()
+                assertSame(headset, manager.communicationDevice)
+                assertEquals(AudioManager.MODE_IN_COMMUNICATION, manager.mode)
+                (if (closeFirst) second else first).close()
+                assertNull(manager.communicationDevice)
+                assertEquals(AudioManager.MODE_NORMAL, manager.mode)
+            } finally {
+                first.close()
+                second.close()
+            }
+        }
+    }
+
+    @Test
+    @Config(shadows = [CallPriorityManager::class])
+    fun closeRemovesOurModeRequestWhileACallStillOwnsTheEffectiveMode() {
+        val context = RuntimeEnvironment.getApplication()
+        val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val shadow = shadowOf(manager) as CallPriorityManager
+        val headset = AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_BLUETOOTH_SCO).build()
+        shadow.setAvailableCommunicationDevices(listOf(headset))
+        val route = BluetoothMicrophoneRoute(context)
+        try {
+            route.open()
+            shadow.callActive = true
+            assertEquals(AudioManager.MODE_IN_CALL, manager.mode)
+            route.close()
+            assertEquals(AudioManager.MODE_NORMAL, shadow.requestedMode)
+            assertEquals(AudioManager.MODE_IN_CALL, manager.mode)
+            shadow.callActive = false
+            assertEquals(AudioManager.MODE_NORMAL, manager.mode)
+        } finally {
+            route.close()
+            shadow.callActive = false
+        }
+    }
+
+    @Test fun anExistingCommunicationModeIsNotClaimedOrRestoredByThisSource() {
+        val context = RuntimeEnvironment.getApplication()
+        val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val headset = AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_BLUETOOTH_SCO).build()
+        shadowOf(manager).setAvailableCommunicationDevices(listOf(headset))
+        manager.mode = AudioManager.MODE_IN_COMMUNICATION
+        val route = BluetoothMicrophoneRoute(context)
+        try {
+            route.open()
+            route.close()
+            assertEquals(AudioManager.MODE_IN_COMMUNICATION, manager.mode)
+        } finally {
+            route.close()
+            manager.mode = AudioManager.MODE_NORMAL
+        }
+    }
+
     @Test fun aRejectedRouteRestoresModeAndDoesNotLeaveARequest() {
         val context = RuntimeEnvironment.getApplication()
         val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -137,5 +206,13 @@ class BluetoothMicrophoneRouteTest {
         } finally {
             route.close()
         }
+    }
+
+    @Implements(AudioManager::class)
+    class CallPriorityManager : ShadowAudioManager() {
+        var callActive = false
+        val requestedMode get() = super.getMode()
+
+        @Implementation override fun getMode(): Int = if (callActive) AudioManager.MODE_IN_CALL else super.getMode()
     }
 }

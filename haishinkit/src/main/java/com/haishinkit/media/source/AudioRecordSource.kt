@@ -72,7 +72,7 @@ class AudioRecordSource(
             }
 
     /**
-     * The lazily created recorder, or `null` if audio recording permission has not been granted.
+     * The lazily created recorder, or `null` without recording permission or during recovery backoff.
      */
     val audioRecord: AudioRecord?
         get() =
@@ -84,6 +84,7 @@ class AudioRecordSource(
                 ) {
                     return@synchronized null
                 }
+                if (cachedAudioRecord == null && recoveryFormat != null) return@synchronized null
                 if (cachedAudioRecord == null) {
                     cachedAudioRecord = createAudioRecord(if (preferBluetoothMicrophone) MediaRecorder.AudioSource.VOICE_COMMUNICATION else audioSource, sampleRate, channel, encoding, minBufferSize)
                 }
@@ -106,9 +107,9 @@ class AudioRecordSource(
     override suspend fun open(mixer: MediaMixer): Result<Unit> {
         return synchronized(recorderLock) {
             try {
-                val recorder = audioRecord ?: return@synchronized Result.failure(SecurityException("Recording permission is required"))
                 recoveryFormat = null
                 nextRecoveryTime = 0
+                val recorder = audioRecord ?: return@synchronized Result.failure(SecurityException("Recording permission is required"))
                 if (preferBluetoothMicrophone && bluetoothRoute == null) {
                     bluetoothRoute = BluetoothMicrophoneRoute(context).also { it.open() }
                 }
@@ -211,7 +212,9 @@ class AudioRecordSource(
             try {
                 releaseRecorder()
                 cachedAudioRecord = createAudioRecord(format.source, format.rate, format.channel, format.encoding, AudioRecord.getMinBufferSize(format.rate, format.channel, format.encoding))
-                cachedAudioRecord?.startRecording()
+                val replacement = requireNotNull(cachedAudioRecord)
+                replacement.startRecording()
+                check(replacement.recordingState == AudioRecord.RECORDSTATE_RECORDING) { "Replacement recorder did not start" }
                 recoveryFormat = null
             } catch (cause: RuntimeException) {
                 Log.w(TAG, "Unable to recreate audio recorder after input change", cause)

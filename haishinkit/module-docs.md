@@ -129,7 +129,13 @@ mixer.registerOutput(stream) // Inherits the mixer's selected output rate/channe
 ```
 
 Declare `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS` and obtain recording permission.
-API 31+ uses the communication-device API for HFP/BLE headsets; older devices use SCO.
+API 31+ uses the communication-device API for HFP/BLE headsets. Legacy SCO on API 30
+and earlier is best-effort at the requested client rate: Android documents 8 kHz mono
+for SCO input. Configure `sampleRate = 8_000` and mono capture on those devices and let
+the mixer produce the desired output rate. A 44.1/48 kHz request depends on device
+conversion and may remain on the built-in microphone. No pre-31 headset route has been
+verified on hardware. See [legacy SCO restrictions](https://developer.android.com/reference/android/media/AudioManager#startBluetoothSco()).
+RNNoise requires 48 kHz input; this 8 kHz legacy configuration cannot feed it directly.
 A2DP-only playback devices are not microphone inputs. The sample enables this preference
 for camera and screen-sharing microphone capture.
 
@@ -141,7 +147,8 @@ converted to 48 kHz does not gain additional frequency detail. See the platform'
 
 Communication routing can also send playback to the headset and enable voice processing.
 Transitions may briefly interrupt capture. Short reads/errors discard stale PCM, and closing
-the source releases its route request and callbacks. On a Pixel 8 with soundcore AeroFit Pro,
+the final opted-in source releases the shared application route and callbacks. A source
+only releases a mode request it acquired, including when a call owns the effective mode. On a Pixel 8 with soundcore AeroFit Pro,
 Bluetooth-to-built-in-to-Bluetooth transitions retained 48 kHz mono input and 48 kHz stereo
 AAC output without restarting the encoder. A reconnect capture gap of about 184 ms was
 observed. This verifies format continuity; audible transitions and A/V synchronization
