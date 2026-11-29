@@ -125,6 +125,41 @@ class TestSignalScreenObjectTest {
         assertEquals(1, signal.frameRate)
     }
 
+    @Test fun hiddenFirstLayoutDoesNotAllocateOrStartTheTimeline() {
+        for (hideAncestor in listOf(false, true)) {
+            val root = ScreenObjectContainer().apply { frame = Rect(0, 0, 1280, 720) }
+            val signal = TestSignalScreenObject()
+            root.addChild(signal)
+            if (hideAncestor) root.isVisible = false else signal.isVisible = false
+            root.layout(MockRenderer())
+            assertEquals(null, signal.bitmap)
+            root.isVisible = true
+            signal.isVisible = true
+            signal.layoutAt(MockRenderer(), 1_000_000_000)
+            val reference = TestSignalScreenObject().apply { updateImage(0) }
+            assertTrue(signal.bitmap!!.sameAs(reference.bitmap))
+        }
+    }
+
+    @Test fun replacesExternallyAssignedBitmapsBeforeUsingCachedFrames() {
+        val signal = TestSignalScreenObject()
+        signal.updateImage(0)
+        val immutable = android.graphics.Bitmap.createBitmap(4, 4, android.graphics.Bitmap.Config.ARGB_8888).copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+        signal.bitmap = immutable
+        signal.updateImage(0)
+        assertEquals(1280, signal.bitmap!!.width)
+        assertEquals(720, signal.bitmap!!.height)
+        assertTrue(signal.bitmap!!.isMutable)
+        signal.bitmap = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
+        signal.updateImage(0)
+        assertEquals(1280, signal.bitmap!!.width)
+        signal.bitmap!!.recycle()
+        signal.updateImage(0)
+        assertFalse(signal.bitmap!!.isRecycled)
+        signal.elements = mapOf("frameRate" to "６０")
+        assertEquals(30, signal.frameRate)
+    }
+
     @Test fun acceptsLegacyDefaultsAndClampsRate() {
         val signal = TestSignalScreenObject()
         signal.elements = emptyMap()

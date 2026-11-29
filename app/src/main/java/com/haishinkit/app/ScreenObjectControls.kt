@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -56,7 +58,7 @@ internal fun ScreenObjectAddDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add object") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 ExampleScreenObjectKind.entries.forEach { kind ->
                     TextButton(onClick = { onAdd(kind) }) {
                         Text(

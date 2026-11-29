@@ -36,7 +36,8 @@ class TestSignalScreenObject(id: String? = null) : ImageScreenObject(id) {
         get() = additionalElements + ("frameRate" to frameRate.toString())
         set(value) {
             additionalElements = value.toMap()
-            frameRate = value["frameRate"]?.toLongOrNull()?.coerceIn(1L, 240L)?.toInt() ?: 30
+            val rate = value["frameRate"]
+            frameRate = rate?.takeIf { DECIMAL.matches(it) }?.toLongOrNull()?.coerceIn(1L, 240L)?.toInt() ?: 30
         }
 
     override var shouldInvalidateLayout: Boolean
@@ -50,6 +51,7 @@ class TestSignalScreenObject(id: String? = null) : ImageScreenObject(id) {
         }
         protected set(value) {}
 
+    private var generatedBitmap: Bitmap? = null
     private var additionalElements: Map<String, String> = emptyMap()
     private var uploadedFrame: Long? = null
     private var uploadedTexture = -1
@@ -81,7 +83,7 @@ class TestSignalScreenObject(id: String? = null) : ImageScreenObject(id) {
         timeNanos: Long,
     ) {
         getBounds(bounds)
-        if (bounds.isEmpty) return
+        if (!shouldInvalidateLayout || bounds.isEmpty) return
         updateImage(timeNanos)
         if (uploadedFrame != cachedFrame || uploadedTexture != textureId || uploadedRenderer?.get() !== renderer) {
             renderer.layout(this)
@@ -97,8 +99,16 @@ class TestSignalScreenObject(id: String? = null) : ImageScreenObject(id) {
         // Split seconds/remainder so long uptime does not lose fractional-frame precision.
         val elapsed = (timeNanos - startTimeNanos!!).coerceIn(0, Int.MAX_VALUE.toLong() * 1_000_000_000)
         val index = elapsed / 1_000_000_000 * frameRate + elapsed % 1_000_000_000 * frameRate / 1_000_000_000
+        val target = bitmap
+        if (target !== generatedBitmap || target == null || target.isRecycled || !target.isMutable ||
+            target.width != WIDTH || target.height != HEIGHT || target.config != Bitmap.Config.ARGB_8888
+        ) {
+            bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+            generatedBitmap = bitmap
+            cachedFrame = null
+            uploadedFrame = null
+        }
         if (cachedFrame == index) return
-        if (bitmap == null) bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         canvas.setBitmap(bitmap)
         for (i in colors.indices) {
             paint.color = colors[i]
@@ -117,5 +127,6 @@ class TestSignalScreenObject(id: String? = null) : ImageScreenObject(id) {
         const val TYPE: String = "testSignal"
         private const val WIDTH = 1280
         private const val HEIGHT = 720
+        private val DECIMAL = Regex("[+-]?[0-9]+")
     }
 }

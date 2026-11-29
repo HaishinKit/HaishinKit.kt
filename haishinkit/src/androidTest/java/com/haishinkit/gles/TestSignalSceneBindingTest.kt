@@ -1,19 +1,55 @@
 package com.haishinkit.gles
 
+import android.graphics.Rect
 import android.opengl.GLES20
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.haishinkit.screen.ImageScreenObject
 import com.haishinkit.screen.ScreenObjectContainer
+import com.haishinkit.screen.ScreenObjectFactory
 import com.haishinkit.screen.TestSignalScreenObject
+import com.haishinkit.screen.scene.SceneFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.nio.ByteBuffer
 
 @RunWith(AndroidJUnit4::class)
 class TestSignalSceneBindingTest {
+    @Test fun rendersTheSharedSceneWithoutACaptureDevice() {
+        val graphics = GraphicsContext()
+        graphics.open(null)
+        graphics.makeCurrent(null)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val file = SceneFile.read(instrumentation.context.assets.open("test_signal.scene").use { it.readBytes() })
+        val scene = ScreenObjectFactory().create(file.snapshot)
+        val screen = com.haishinkit.gles.screen.Screen(context)
+        val renderer = com.haishinkit.gles.screen.Renderer(context)
+        val framebuffer = Framebuffer().apply { bounds = Rect(0, 0, 1280, 720) }
+        try {
+            screen.addChild(scene)
+            scene.layout(renderer)
+            framebuffer.render {
+                GLES20.glClearColor(0f, 0f, 0f, 1f)
+                GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+                scene.draw(renderer)
+                val pixel = ByteBuffer.allocateDirect(4)
+                GLES20.glReadPixels(116, 174, 1, 1, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, pixel)
+                assertTrue("Expected the yellow color bar", (pixel[0].toInt() and 255) > 240 && (pixel[1].toInt() and 255) > 240 && (pixel[2].toInt() and 255) < 10)
+            }
+            assertEquals(GLES20.GL_NO_ERROR, GLES20.glGetError())
+        } finally {
+            screen.removeChild(scene)
+            renderer.release()
+            framebuffer.release()
+            (scene.findById("signal") as TestSignalScreenObject).bitmap?.recycle()
+            graphics.close()
+        }
+    }
+
     @Test fun deeplyNestedSignalAndImageBindDetachAndRebindIndependently() {
         val graphics = GraphicsContext()
         graphics.open(null)
