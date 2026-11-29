@@ -4,6 +4,10 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+// Resource-backed license tests need the app manifest (API 29); existing JVM tests
+// deliberately cover API 28 without it. Run separately with -PlicenseUiTests=true.
+val licenseUiTests = providers.gradleProperty("licenseUiTests").orElse("false").map(String::toBoolean).get()
+
 android {
     namespace = "com.haishinkit.app"
     compileSdk = 37
@@ -33,7 +37,14 @@ android {
 
     testBuildType = "uiTest"
     testOptions {
-        unitTests.isIncludeAndroidResources = true
+        unitTests.isIncludeAndroidResources = licenseUiTests
+        unitTests.all { test ->
+            if (licenseUiTests) {
+                test.include("**/LicenseCatalogTest.class", "**/LicenseScreenTest.class")
+            } else {
+                test.exclude("**/LicenseCatalogTest.class", "**/LicenseScreenTest.class")
+            }
+        }
     }
     sourceSets.getByName("androidTest").assets.srcDir("../haishinkit/src/androidTest/assets")
 
