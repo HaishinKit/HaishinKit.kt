@@ -35,10 +35,10 @@ set(NO_TESTS ON CACHE BOOL "" FORCE)
 set(NO_EXAMPLES ON CACHE BOOL "" FORCE)
 set(TEST_APPS OFF CACHE BOOL "" FORCE)
 # Keep the old patched checkout and its populate stamps out of this release.
-set(FETCHCONTENT_BASE_DIR "${FETCHCONTENT_BASE_DIR}/libdatachannel-0.24.9")
+set(FETCHCONTENT_BASE_DIR "${FETCHCONTENT_BASE_DIR}/libdatachannel-0.25.0")
 FetchContent_Declare(datachannel
     GIT_REPOSITORY https://github.com/paullouisageneau/libdatachannel.git
-    GIT_TAG bdd115e4f8f303591cb8d1932efed4375036a112
+    GIT_TAG af4d275e6a61ba3da7ed83dec8d2edb63f51a2bc
     GIT_SUBMODULES deps/json deps/libsrtp deps/plog deps/usrsctp
     GIT_SUBMODULES_RECURSE TRUE)
 FetchContent_GetProperties(datachannel)

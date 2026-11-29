@@ -3,7 +3,7 @@
 #include "BoundedH264Depacketizer.h"
 #include "VpRtp.h"
 #include "RtpPaddingStripper.h"
-#include "FirHandler.h"
+#include "KeyframeRequestHandler.h"
 #include "RtpStatistics.h"
 #include <atomic>
 #include <map>
@@ -145,8 +145,7 @@ void track(const std::shared_ptr<Peer> &p, bool audio, bool publishing, bool dup
         handler->addToChain(std::make_shared<rtc::RtcpSrReporter>(config));
         handler->addToChain(std::make_shared<rtc::RtcpNackResponder>());
         if (!audio) {
-            handler->addToChain(std::make_shared<FirHandler>([weak] { if (auto p = weak.lock()) p->event(3); }));
-            handler->addToChain(std::make_shared<rtc::PliHandler>([weak] { if (auto p = weak.lock()) p->event(3); }));
+            handler->addToChain(std::make_shared<KeyframeRequestHandler>([weak] { if (auto p = weak.lock()) p->event(3); }));
             handler->addToChain(std::make_shared<rtc::RembHandler>([weak](unsigned int bitrate) { if (auto p = weak.lock()) { { std::lock_guard<std::mutex> lock(p->estimateMutex); p->estimatedBitrate = bitrate; p->estimatedAt = std::chrono::steady_clock::now(); } p->event(4, static_cast<int>(std::min(bitrate, 2147483647u))); } }));
         }
         sender = handler;
