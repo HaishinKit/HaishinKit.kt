@@ -1,6 +1,7 @@
 require 'fileutils'
 require 'tmpdir'
 require 'shellwords'
+require_relative 'lib/documentation_reports'
 
 private_lane :build_native_host do |options|
   component = options.fetch(:component)
@@ -83,6 +84,7 @@ end
 desc 'Check API documentation generation without publishing.'
 lane :check_documentation do
   gradle(task: 'dokkaGenerate', flags: "--init-script #{Shellwords.escape(File.expand_path('../.github/gradle/dokka.init.gradle', __dir__))}")
+  DocumentationReports.add_redirect(File.expand_path('../docs', __dir__))
 end
 
 desc 'Update the API documentation.'
@@ -94,6 +96,7 @@ lane :document do |options|
   gradle(task: 'dokkaGenerate', project_dir: source, flags: "--init-script #{Shellwords.escape(init_script)}")
   docs = File.join(source, 'docs')
   UI.user_error!('Generated documentation is missing') unless File.file?(File.join(docs, 'index.html'))
+  DocumentationReports.add_redirect(docs)
 
   # Dokka keeps the README's relative screenshot links but does not copy the images.
   # Use the release checkout so a republish keeps that release's screenshots.

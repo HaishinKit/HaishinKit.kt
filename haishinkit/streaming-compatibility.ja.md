@@ -1,6 +1,6 @@
 # HaishinKit for Android：配信サービス接続検証レポート
 
-**検証日：2026年11月29日（日本時間）** · [English](streaming-compatibility.md)
+**検証日：2026年11月29日（日本時間）** · [English](https://docs.haishinkit.com/kt/latest/haishinkit/index.html#streaming-compatibility)
 
 **対象リリースバージョン：** 未設定。今回は開発版の予備検証です。
 
