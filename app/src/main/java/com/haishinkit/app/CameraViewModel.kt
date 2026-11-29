@@ -136,6 +136,7 @@ class CameraViewModel(
     private val _assetErrors = MutableSharedFlow<String>(extraBufferCapacity = 1)
     private var assetPlaybackEnabled = false
     private val pausedAssets = mutableSetOf<AssetScreenObject>()
+    private val webOverlays = SampleWebOverlays()
     private var currentVideoEffect: VideoEffect? = null
     private val sceneFiles = SampleSceneFiles(application.applicationContext)
 
@@ -218,6 +219,7 @@ class CameraViewModel(
                         mainCameraSource = source
                     }
                     mixer.screen.findByClass(LottieScreen::class.java).forEach { it.cancelAnimation() }
+                    webOverlays.install(container)
                     AssetScreenObject.findAssets(mixer.screen).forEach { it.close() }
                     pausedAssets.clear()
                     if (!assetPlaybackEnabled) {
@@ -550,6 +552,7 @@ class CameraViewModel(
     }
 
     fun startRunning() {
+        webOverlays.start()
         assetPlaybackEnabled = true
         val current = AssetScreenObject.findAssets(mixer.screen).toSet()
         pausedAssets.filter { it in current }.forEach { asset -> asset.sourceUri?.let { asset.startReading(it) } }
@@ -569,6 +572,7 @@ class CameraViewModel(
     }
 
     fun stopRunning() {
+        webOverlays.stop()
         onCompositionStopping?.invoke()
         assetPlaybackEnabled = false
         AssetScreenObject.findAssets(mixer.screen).forEach { asset ->
@@ -591,6 +595,7 @@ class CameraViewModel(
 
     override suspend fun stopForRendererChange() {
         onCompositionStopping?.invoke()
+        webOverlays.stop()
         AssetScreenObject.findAssets(mixer.screen).forEach { it.close() }
         pausedAssets.clear()
 
@@ -616,6 +621,7 @@ class CameraViewModel(
         RendererPreference.unregister(this)
         super.onCleared()
         cameraDeviceManager.release()
+        webOverlays.stop()
         AssetScreenObject.findAssets(mixer.screen).forEach { it.close() }
         pausedAssets.clear()
         mixer.dispose()
@@ -706,6 +712,7 @@ class CameraViewModel(
     }
 
     private fun cancelAnimations(target: ScreenObject) {
+        webOverlays.remove(target.id)
         (target as? AssetScreenObject)?.let {
             pausedAssets.remove(it)
             it.close()

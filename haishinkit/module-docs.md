@@ -545,3 +545,31 @@ restarts on first render after restoration. Both renderers use the existing imag
 path; the pattern bitmap is reused between frames. The moving marker and color bars
 are deterministic; platform font rendering can differ. This is an SDR diagnostic
 pattern, not a calibrated color, HDR or latency measurement source.
+
+## Web page overlays
+
+`WebViewScreenObject(context)` renders a web page as a video-only bitmap overlay. Set `url` to an HTTP(S) page, or `html` to inline HTML (`url` then supplies the base URL). Configure it on the composition thread. The default viewport is 1280 × 720; set `frame` to change it. `frameRate` limits snapshots to 1–30 per second, default 15. Browser work runs on the main thread with one request in flight, while composition uses the last completed bitmap. Viewports above 4096 pixels per dimension or 8,388,608 total pixels render nothing. Call `stop()` before removing or discarding the object to release its browser and clear its image; `start()` recreates the page when rendered again. Hidden objects skip snapshots, but scripts can continue until stopped.
+
+```kotlin
+val web = WebViewScreenObject(context).apply {
+    url = "https://example.com/overlay"
+    frame = Rect(0, 0, 1280, 720)
+    frameRate = 15
+}
+// Run from the composition thread, for example a Screen.Callback.
+screen.addChild(web)
+```
+
+### Scene files
+
+The portable snapshot type is `webView`. `elements` stores `url`, `html`, and decimal `frameRate`; layout, visibility, and corner radius use common snapshot fields. Unknown keys are retained. `SceneFile` saves configuration and inline HTML, but not downloaded resources, cookies, or browser history. Linked resources still need network access. Restore with `ScreenObjectFactory(context)`; without a context the node is retained as an invisible placeholder. A restored browser loads when first rendered. The same scene format is used by the Swift implementation; tvOS retains the node invisibly.
+
+Only load trusted scenes: pages can run JavaScript and make network requests. Navigation is limited to HTTP(S) and the blank inline document. There is no native script bridge; file/content access and mixed-content loading are disabled. The app needs the Internet permission for remote content, and its network security policy still applies. Do not save credentials in scene URLs or HTML. Browser storage may be shared with other WebViews in the application; this is not an isolated browser profile.
+
+### Limitations
+
+**Web page playback audio is not imported into MediaMixer.** This object has no audio track. Media autoplay requires a user gesture; this feature is intended for captions and browser graphics. It does not use screen capture or playback-audio capture.
+
+Software snapshots may omit protected media, hardware-accelerated video, WebGL, and other browser surfaces. There is no pointer/keyboard interaction or guaranteed video-frame synchronization. Rendering depends on the installed Android System WebView and may differ from the Swift browser engine. Test each actual page on target devices.
+
+Stopping releases the browser on the main thread and schedules bitmap clearing on the next composition layout, even when hidden. Keep the object attached through that layout when retaining a stopped scene; discard detached objects rather than retaining their last bitmap indefinitely. On Android 8 or later, browser-renderer termination stops only the affected overlay; use `start()` to create a new browser after the failure has been observed by the compositor.

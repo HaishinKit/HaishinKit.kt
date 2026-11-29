@@ -192,9 +192,13 @@ internal class SampleSceneFiles(private val context: Context) {
                     renderedPixels += 1280L * 720 // Native backing size, independent of displayed bounds.
                     require(renderedPixels <= 8_388_608) { "Scene bitmap layers exceed the sample's supported size." }
                 }
-                if (drawable && (node.type == "text" || (node.type == "asset" && node.elements["format"] == "lottie"))) {
+                if (drawable && (node.type == "text" || node.type == "webView" || (node.type == "asset" && node.elements["format"] == "lottie"))) {
                     var bitmapWidth = width
                     var bitmapHeight = height
+                    if (node.type == "webView" && node.size.width == 0 && node.size.height == 0) {
+                        bitmapWidth = 1280
+                        bitmapHeight = 720
+                    }
                     if (node.type == "text") {
                         require(parentWidth in 0..Int.MAX_VALUE.toLong() && parentHeight in 0..Int.MAX_VALUE.toLong())
                         val font = node.elements["fontSize"]?.toFloatOrNull() ?: 32f
@@ -330,7 +334,7 @@ internal class SampleSceneFiles(private val context: Context) {
         return prepare(SceneFile.read(bytes))
     }
 
-    private fun supported(node: ScreenObjectSnapshot): Boolean = node.type in setOf("screen", "container", "video", "image", "text", "testSignal") || (node.type == "asset" && node.elements["format"] == "lottie") || videoAsset(node)
+    private fun supported(node: ScreenObjectSnapshot): Boolean = node.type in setOf("screen", "container", "video", "image", "text", "testSignal", "webView") || (node.type == "asset" && node.elements["format"] == "lottie") || videoAsset(node)
 
     private fun videoAsset(node: ScreenObjectSnapshot): Boolean = node.type == "asset" && node.elements["format"] in listOf(null, "video")
 

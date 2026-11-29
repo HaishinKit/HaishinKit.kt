@@ -11,6 +11,7 @@ import com.haishinkit.screen.ImageScreenObject
 import com.haishinkit.screen.Renderer
 import com.haishinkit.screen.ScreenObject
 import com.haishinkit.screen.VideoScreenObject
+import com.haishinkit.screen.WebViewScreenObject
 import javax.microedition.khronos.opengles.GL10
 
 internal class Renderer(
@@ -125,7 +126,13 @@ internal class Renderer(
             } else {
                 null
             }
-        program.draw(screenObject, screenObject.getCornerClip(), transform)
+        val webAlpha = dynamicRangeMode == DynamicRangeMode.SDR && screenObject is WebViewScreenObject
+        if (webAlpha) GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        try {
+            program.draw(screenObject, screenObject.getCornerClip(), transform)
+        } finally {
+            if (webAlpha) GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        }
     }
 
     fun release() {
