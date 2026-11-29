@@ -11,10 +11,11 @@ internal class RtcStatisticsMonitor(private var intervalStarted: Long) {
         queuedBytes: Long,
         resetInterval: Boolean,
         now: Long,
-    ): StreamSessionStatistics {
+    ): StreamSessionStatistics? {
         val sent = counters[0] + counters[9]
         val received = counters[1] + counters[10]
         val seconds = (now - intervalStarted) / 1_000_000_000.0
+        if (seconds <= 0) return null
         val result =
             StreamSessionStatistics(
                 transportLayer = "rtp_pre_srtp",

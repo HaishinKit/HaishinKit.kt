@@ -1,6 +1,7 @@
 package com.haishinkit.rtmp
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class NetworkMonitorTest {
@@ -14,9 +15,9 @@ class NetworkMonitorTest {
     }
 
     @Test
-    fun immediateSnapshotHasZeroRates() {
+    fun immediateSnapshotHasNoRateMeasurement() {
         val monitor = NetworkMonitor(10, 100, 200)
-        assertEquals(NetworkMonitorReport(100, 200, 7, 0, 0), monitor.sample(10, 100, 200, 7, false))
+        assertNull(monitor.sample(10, 100, 200, 7, false))
     }
 
     @Test

@@ -11,8 +11,9 @@ internal class NetworkMonitor(
         bytesOut: Long,
         queueBytesOut: Long,
         resetInterval: Boolean,
-    ): NetworkMonitorReport {
+    ): NetworkMonitorReport? {
         val elapsedSeconds = (timeNanos - previousTimeNanos) / 1_000_000_000.0
+        if (elapsedSeconds <= 0) return null
 
         val report =
             NetworkMonitorReport(

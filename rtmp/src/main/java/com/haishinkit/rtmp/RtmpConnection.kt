@@ -263,7 +263,7 @@ class RtmpConnection : EventDispatcher(null) {
 
     /**
      * Takes a fresh transport snapshot, or returns null before handshake completion or after closure.
-     * Rates are averages since handshake completion or the last explicit interval reset.
+     * An empty measurement interval also returns null. Rates are averages since handshake completion or the last explicit interval reset.
      * If [resetInterval] is true, starts a new interval after taking the snapshot.
      * All callers share the interval; cumulative byte totals are preserved. No timer is started.
      */
