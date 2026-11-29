@@ -395,3 +395,46 @@ Publishing completion and advancing video markers were verified. Audio checks us
 ## Support this work
 
 The service subscriptions needed for this report are funded by sponsorship. We plan to use support through [GitHub Sponsors](https://github.com/sponsors/shogo4405) for service fees, streaming and data transfer, devices, mobile connectivity, testing, and report writing. Results will be public, with updates at the same URL for each minor release. Previous editions remain in Git history.
+
+## Statistics for bitrate adaptation
+
+`StreamSession.getStatistics(resetInterval)` takes a fresh snapshot without starting a timer.
+It returns `null` unless the session is open (or the custom transport does not provide statistics).
+The application chooses its sampling cadence, for example from a lifecycle-bound coroutine:
+
+```kotlin
+val statistics = session.getStatistics(resetInterval = true)
+statistics?.let {
+    println("Sending ${it.sendBitrate} bit/s; queued ${it.queuedSendBytes} bytes")
+}
+```
+
+`true` starts the next rate interval after the snapshot; `false` preserves the current interval.
+Cumulative totals survive interval resets and start over on reconnect. Other readers on the
+same connection share the rate interval, including protocol-specific statistics readers.
+Receiver feedback is the latest available remote observation and is not cleared by a reset.
+
+| Measurement | RTMP/RTMPS | SRT | WHIP/WHEP |
+| --- | --- | --- | --- |
+| Send/receive bitrate and cumulative bytes | TCP transport | Native SRT transport | RTP before SRTP |
+| Queued send bytes | Unwritten TCP bytes, including write in progress | Native send buffer | Encoded frames awaiting native submission |
+| RTT | Unavailable | Native RTT | Sender's RTCP receiver reports, when available |
+| Available bitrate estimate | Unavailable | Native bandwidth estimate | Latest REMB, when received |
+| Loss / retransmission totals | Unavailable | Native counters | Video loss from remote RTCP reports |
+| Video loss fraction / jitter | Unavailable | Unavailable | Remote RTCP reports |
+
+Missing measurements are `null`. RTC counters exclude ICE, DTLS, SRTP overhead, RTCP,
+data-channel traffic and NACK retransmissions, so they are not wire throughput. RTC queue
+bytes describe the application queue, not a kernel/network queue. SRT loss counts are
+transport events and differ from RTCP's signed cumulative receiver loss count.
+
+Use queue growth across samples, sustained rate changes, RTT and available receiver feedback
+to inform an application-specific bitrate policy. **Measured send bitrate is not available
+bandwidth**: a low-motion encoder can send less than its target on a healthy network.
+Check `receiverReportAgeMillis`, `roundTripTimeAgeMillis` and `estimatedAvailableBitrateAgeMillis` before using feedback;
+an old report is retained, not reported as fresh. RTCP video loss fractions use the remote
+report's interval, independent of the local sampling interval. Audio-only RTT can be available
+without video loss data. No automatic bitrate controller is added by this API.
+
+Apply the chosen encoder target through `session.stream.videoSetting.bitRate` while publishing.
+For RTC, existing REMB handling also caps the encoder target at the configured bitrate.

@@ -9,6 +9,7 @@ import com.haishinkit.rtmp.event.IEventListener
 import com.haishinkit.stream.Stream
 import com.haishinkit.stream.StreamSession
 import com.haishinkit.stream.StreamSession.ReadyState
+import com.haishinkit.stream.StreamSessionStatistics
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +36,19 @@ internal class RtmpStreamSession(applicationContext: Context, uri: Uri, val mode
     init {
         connection.addEventListener(Event.RTMP_STATUS, this)
         connection.addEventListener(Event.IO_ERROR, this)
+    }
+
+    override fun getStatistics(resetInterval: Boolean): StreamSessionStatistics? {
+        if (state.value != ReadyState.OPEN) return null
+        val report = connection.getNetworkReport(resetInterval) ?: return null
+        return StreamSessionStatistics(
+            timestampNanos = System.nanoTime(),
+            totalBytesSent = report.totalBytesOut,
+            totalBytesReceived = report.totalBytesIn,
+            sendBitrate = report.currentBytesOutPerSecond * 8.0,
+            receiveBitrate = report.currentBytesInPerSecond * 8.0,
+            queuedSendBytes = report.currentQueueBytesOut,
+        )
     }
 
     override suspend fun connect(): Result<Unit> =

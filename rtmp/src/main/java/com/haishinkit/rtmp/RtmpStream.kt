@@ -140,11 +140,11 @@ class RtmpStream(
     }
 
     /**
-     * Receives periodic stream statistics callbacks.
+     * Receives explicitly requested stream statistics callbacks.
      */
     interface Listener {
         /**
-         * Called by the connection statistics timer, approximately once per second while connected.
+         * Called when the application invokes [updateStatistics]. No internal timer is started.
          *
          * @param stream The stream whose statistics were updated.
          * @param connection The connection providing byte counters.
@@ -242,7 +242,7 @@ class RtmpStream(
     var fcPublishName: String? = null
 
     /**
-     * The number of video frames counted during the most recent statistics interval.
+     * The average video frames per second at the last [updateStatistics] call.
      */
     @Volatile
     var currentFPS: Int = 0
@@ -269,8 +269,11 @@ class RtmpStream(
             field = value
             when (value) {
                 ReadyState.OPEN -> {
-                    currentFPS = 0
-                    frameCount.set(0)
+                    synchronized(statisticsGuard) {
+                        currentFPS = 0
+                        frameCount.set(0)
+                        statisticsStartedAtNanos = System.nanoTime()
+                    }
                     for (message in messages) {
                         message.streamID = id
                         if (message is RtmpCommandMessage) {
@@ -328,6 +331,8 @@ class RtmpStream(
     private val dispatcher: EventDispatcher by lazy {
         EventDispatcher(this)
     }
+    private val statisticsGuard = Any()
+    private var statisticsStartedAtNanos = System.nanoTime()
     private var playbackVideoSource: VideoCodecSource? = null
     private var videoConfiguration: ByteBuffer? = null
     private var audioConfiguration: ByteBuffer? = null
@@ -488,6 +493,22 @@ class RtmpStream(
         message.streamID = id
         message.chunkStreamID = RtmpChunk.COMMAND
         connection.doOutput(RtmpChunk.ZERO, message)
+    }
+
+    /**
+     * Updates [currentFPS] and notifies [listener] on the calling thread.
+     * The application controls the sampling cadence. If [resetInterval] is true, the next
+     * interval begins with this sample. Otherwise the current interval is preserved.
+     */
+    fun updateStatistics(resetInterval: Boolean) {
+        synchronized(statisticsGuard) {
+            val now = System.nanoTime()
+            val elapsed = now - statisticsStartedAtNanos
+            val frames = if (resetInterval) frameCount.getAndSet(0) else frameCount.get()
+            currentFPS = if (elapsed > 0) (frames * 1_000_000_000.0 / elapsed).toInt() else 0
+            if (resetInterval) statisticsStartedAtNanos = now
+        }
+        listener?.onStatics(this, connection)
     }
 
     /**
@@ -881,12 +902,6 @@ class RtmpStream(
         message: RtmpMessage,
     ) {
         chunk.encode(connection.socket, message)
-    }
-
-    internal fun on() {
-        currentFPS = frameCount.get()
-        frameCount.set(0)
-        listener?.onStatics(this, connection)
     }
 
     internal fun withInputBuffer(

@@ -4,6 +4,7 @@
 #include "VpRtp.h"
 #include "RtpPaddingStripper.h"
 #include "FirHandler.h"
+#include "RtpStatistics.h"
 #include <atomic>
 #include <map>
 #include <mutex>
@@ -34,6 +35,10 @@ struct Peer {
     std::shared_ptr<rtc::Track> audio, video;
     std::shared_ptr<rtc::DataChannel> channel;
     std::mutex channelMutex;
+    std::shared_ptr<RtpStatistics> audioStatistics, videoStatistics;
+    std::mutex estimateMutex;
+    int64_t estimatedBitrate = -1;
+    std::chrono::steady_clock::time_point estimatedAt;
     Peer(JNIEnv *env, jobject object) : owner(env->NewGlobalRef(object)) {
         auto cls = env->GetObjectClass(object);
         eventMethod = env->GetMethodID(cls, "onEvent", "(IILjava/lang/String;)V");
@@ -128,6 +133,8 @@ void track(const std::shared_ptr<Peer> &p, bool audio, bool publishing, bool dup
     std::weak_ptr<Peer> weak = p;
     t->onOpen([weak, audio] { if (auto p = weak.lock()) p->event(5, audio ? 1 : 0); });
     t->onError([weak](std::string message) { if (auto p = weak.lock()) p->event(2, 0, message); });
+    auto statistics = std::make_shared<RtpStatistics>(ssrc);
+    if (audio) p->audioStatistics = statistics; else p->videoStatistics = statistics;
     std::shared_ptr<rtc::MediaHandler> sender;
     if (publishing) {
         auto config = std::make_shared<rtc::RtpPacketizationConfig>(ssrc, "haishinkit", audio ? 111 : 96, audio ? 48000 : 90000);
@@ -140,7 +147,7 @@ void track(const std::shared_ptr<Peer> &p, bool audio, bool publishing, bool dup
         if (!audio) {
             handler->addToChain(std::make_shared<FirHandler>([weak] { if (auto p = weak.lock()) p->event(3); }));
             handler->addToChain(std::make_shared<rtc::PliHandler>([weak] { if (auto p = weak.lock()) p->event(3); }));
-            handler->addToChain(std::make_shared<rtc::RembHandler>([weak](unsigned int bitrate) { if (auto p = weak.lock()) p->event(4, static_cast<int>(std::min(bitrate, 2147483647u))); }));
+            handler->addToChain(std::make_shared<rtc::RembHandler>([weak](unsigned int bitrate) { if (auto p = weak.lock()) { { std::lock_guard<std::mutex> lock(p->estimateMutex); p->estimatedBitrate = bitrate; p->estimatedAt = std::chrono::steady_clock::now(); } p->event(4, static_cast<int>(std::min(bitrate, 2147483647u))); } }));
         }
         sender = handler;
         t->setMediaHandler(handler);
@@ -160,6 +167,7 @@ void track(const std::shared_ptr<Peer> &p, bool audio, bool publishing, bool dup
             if (auto p = weak.lock()) p->frame(audio, data, info.timestamp);
         });
     }
+    t->getMediaHandler()->addToChain(statistics);
 }
 }
 extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *value, void *) { vm = value; return JNI_VERSION_1_6; }
@@ -252,4 +260,21 @@ extern "C" JNIEXPORT void JNICALL Java_com_haishinkit_rtc_NativePeer_sendMessage
         // A false return means buffered, not rejected. Do not ask the caller to resend it.
         channel->send(message);
     } catch (const std::exception &ex) { error(env, ex); }
+}
+
+extern "C" JNIEXPORT jlongArray JNICALL Java_com_haishinkit_rtc_NativePeer_statistics(JNIEnv *env, jobject, jlong id) {
+    try {
+        auto p = get(id);
+        const auto empty = std::array<int64_t, 9>{0, 0, 0, 0, -1, -1, -1, -1, -1};
+        const auto audio = p->audioStatistics ? p->audioStatistics->snapshot() : empty;
+        const auto video = p->videoStatistics ? p->videoStatistics->snapshot() : empty;
+        jlong values[20];
+        for (int i = 0; i < 9; ++i) { values[i] = audio[i]; values[i + 9] = video[i]; }
+        { std::lock_guard<std::mutex> lock(p->estimateMutex);
+          values[18] = p->estimatedBitrate;
+          values[19] = p->estimatedBitrate < 0 ? -1 : std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - p->estimatedAt).count(); }
+        auto result = env->NewLongArray(20);
+        if (result) env->SetLongArrayRegion(result, 0, 20, values);
+        return result;
+    } catch (const std::exception &ex) { error(env, ex); return nullptr; }
 }

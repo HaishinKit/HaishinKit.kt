@@ -1,5 +1,6 @@
 package com.haishinkit.rtc
 
+import com.haishinkit.stream.StreamSessionStatistics
 import java.io.Closeable
 
 /** JNI boundary. Callbacks only enqueue events; they never block native transport threads. */
@@ -16,6 +17,16 @@ internal class NativePeer(
     videoLimits: VpLimits? = null,
 ) : Closeable {
     private var handle = create(publishing, audio, video, iceServers, duplex, dataChannelLabel, videoCodec.ordinal, videoLimits?.maxFs ?: 3600, videoLimits?.maxFr ?: 30)
+
+    private val statisticsMonitor = RtcStatisticsMonitor(System.nanoTime())
+
+    @Synchronized fun getStatistics(
+        resetInterval: Boolean,
+        queuedBytes: Long,
+    ): StreamSessionStatistics? {
+        if (handle == 0L) return null
+        return statisticsMonitor.sample(statistics(handle), queuedBytes, resetInterval, System.nanoTime())
+    }
 
     @Synchronized fun offer() = localDescription(handle, "offer")
 
@@ -94,6 +105,8 @@ internal class NativePeer(
     )
 
     private external fun keyframe(handle: Long)
+
+    private external fun statistics(handle: Long): LongArray
 
     private external fun destroy(handle: Long)
 

@@ -42,6 +42,7 @@ internal class RtmpSocket(
         private set
 
     private var handshakeStartedAtNanos = 0L
+    private var networkMonitor: NetworkMonitor? = null
 
     @Volatile
     private var socket: NetSocket? = null
@@ -64,6 +65,7 @@ internal class RtmpSocket(
         val previousTransport = socket
         socket = transport
         handshakeDurationMillis = null
+        networkMonitor = null
         isConnected = false
         readyState = ReadyState.Uninitialized
         previousTransport?.listener = null
@@ -86,6 +88,24 @@ internal class RtmpSocket(
                 }
             }
         transport.connect(dstName, dstPort, isSecure)
+    }
+
+    @Synchronized
+    fun getNetworkReport(resetInterval: Boolean): NetworkMonitorReport? {
+        if (readyState != ReadyState.HandshakeDone) return null
+        val transport = socket ?: return null
+        return networkMonitor?.sample(
+            nanoTime(),
+            transport.totalBytesIn.get(),
+            transport.totalBytesOut.get(),
+            transport.queueBytesOut.get(),
+            resetInterval,
+        )
+    }
+
+    @Synchronized
+    fun clearNetworkReport() {
+        networkMonitor = null
     }
 
     fun doOutput(buffer: ByteBuffer) {
@@ -183,6 +203,7 @@ internal class RtmpSocket(
             handshake.s2Packet = buffer
             buffer.position(buffer.position() + RtmpHandshake.SIGNAL_SIZE)
             handshakeDurationMillis = TimeUnit.NANOSECONDS.toMillis(nanoTime() - handshakeStartedAtNanos)
+            networkMonitor = NetworkMonitor(nanoTime(), transport.totalBytesIn.get(), transport.totalBytesOut.get())
             readyState = ReadyState.HandshakeDone
             isConnected = true
             connection.uri?.let {

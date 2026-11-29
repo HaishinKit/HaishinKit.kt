@@ -211,3 +211,17 @@ playback and starting a new stream; these operations do not replace a running de
 
 Enhanced RTMP also requires support on the server side. Please check the support status of the
 server you are using.
+
+## On-demand statistics
+
+The library does not run a statistics timer. Call
+`connection.getNetworkReport(resetInterval = true)` at an interval chosen by your application.
+It returns a fresh immutable snapshot, or `null` before the RTMP handshake completes and after closure.
+Cumulative transport byte totals include protocol overhead and the handshake; rates measure
+traffic since handshake completion or the last explicit reset. `resetInterval = false` leaves
+that interval unchanged. The interval is shared by all callers on the connection.
+
+For stream FPS and `RtmpStream.Listener.onStatics`, explicitly call
+`stream.updateStatistics(resetInterval = true)`. This updates `currentFPS` using the actual
+elapsed time and invokes the listener on the calling thread. Calls with `false` preserve
+the frame-count interval. There are no automatic statistics callbacks.

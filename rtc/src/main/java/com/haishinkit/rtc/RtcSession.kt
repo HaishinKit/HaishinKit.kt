@@ -6,6 +6,7 @@ import com.haishinkit.codec.Codec
 import com.haishinkit.codec.CodecCapabilities
 import com.haishinkit.media.MediaType
 import com.haishinkit.stream.StreamSession
+import com.haishinkit.stream.StreamSessionStatistics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -54,6 +55,11 @@ class RtcSession(
     private val state = MutableStateFlow(StreamSession.ReadyState.CLOSED)
     private val error = MutableStateFlow<Throwable?>(null)
     private var current: Run? = null
+
+    override fun getStatistics(resetInterval: Boolean): StreamSessionStatistics? =
+        synchronized(guard) {
+            if (state.value != StreamSession.ReadyState.OPEN) null else stream.getStatistics(resetInterval)
+        }
 
     override suspend fun connect(): Result<Unit> {
         val run =

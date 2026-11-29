@@ -123,6 +123,15 @@ interface StreamSession {
     suspend fun connect(): Result<Unit>
 
     /**
+     * Takes a fresh snapshot while OPEN, or returns null when unavailable. No timer is started.
+     * If [resetInterval] is true, starts the next rate interval after this sample; otherwise
+     * reads preserve the interval. Cumulative totals and latest receiver feedback are preserved.
+     * The interval is shared with other callers on the underlying connection.
+     * The default implementation supports custom transports without statistics.
+     */
+    fun getStatistics(resetInterval: Boolean): StreamSessionStatistics? = null
+
+    /**
      * Closes the connection and its stream.
      *
      * @return The result of closing the session.

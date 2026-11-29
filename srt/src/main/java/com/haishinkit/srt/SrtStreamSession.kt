@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import com.haishinkit.stream.StreamSession
 import com.haishinkit.stream.StreamSession.ReadyState
+import com.haishinkit.stream.StreamSessionStatistics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +40,21 @@ internal class SrtStreamSession(context: Context, private val uri: Uri, private 
     private var generation: Job? = null
     private var monitor: Job? = null
     private var closed = CompletableDeferred(Unit)
+
+    override fun getStatistics(resetInterval: Boolean): StreamSessionStatistics? =
+        synchronized(guard) {
+            if (state.value != ReadyState.OPEN) return@synchronized null
+            val data = connection.getPerformanceData(resetInterval) ?: return@synchronized null
+            StreamSessionStatistics(
+                timestampNanos = System.nanoTime(), totalBytesSent = data.bytesSent, totalBytesReceived = data.bytesReceived,
+                sendBitrate = data.sendRateMbps * 1_000_000, receiveBitrate = data.receiveRateMbps * 1_000_000,
+                queuedSendBytes = data.sendBufferBytes.toLong(), roundTripTimeMillis = data.roundTripTimeMs,
+                estimatedAvailableBitrate = (data.mbpsBandwidth * 1_000_000).toLong().takeIf { it > 0 },
+                totalPacketsSent = data.pktSentTotal, totalPacketsReceived = data.pktRecvTotal,
+                totalPacketsLostOnSend = data.pktSndLossTotal.toLong(), totalPacketsLostOnReceive = data.pktRcvLossTotal.toLong(),
+                totalPacketsRetransmitted = data.pktRetransTotal.toLong(), sendBufferDurationMillis = data.msSndBuf.toDouble(),
+            )
+        }
 
     override suspend fun connect(): Result<Unit> =
         coroutineScope {

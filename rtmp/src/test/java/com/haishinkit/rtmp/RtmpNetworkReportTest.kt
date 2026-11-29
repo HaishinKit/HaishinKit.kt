@@ -1,9 +1,7 @@
 package com.haishinkit.rtmp
 
 import com.haishinkit.rtmp.message.RtmpCommandMessage
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertNull
@@ -20,7 +18,7 @@ import java.nio.ByteBuffer
 @Config(manifest = Config.NONE, sdk = [28])
 class RtmpNetworkReportTest {
     @Test
-    fun samplesAfterConnectSuccessAndClearsOnRemoteClose() =
+    fun samplesOnDemandAndClearsOnRemoteClose() =
         runBlocking {
             val connection = RtmpConnection()
             ServerSocket(0).use { server ->
@@ -31,7 +29,7 @@ class RtmpNetworkReportTest {
                         peer.soTimeout = 5_000
                         val packetSize = RtmpHandshake.SIGNAL_SIZE
                         DataInputStream(peer.getInputStream()).readFully(ByteArray(1 + packetSize))
-                        assertNull(connection.networkReport.value)
+                        assertNull(connection.getNetworkReport(resetInterval = false))
 
                         val handshake = ByteArray(1 + 2 * packetSize)
                         handshake[0] = 3
@@ -40,11 +38,21 @@ class RtmpNetworkReportTest {
                         val response = connectSuccess()
                         peer.getOutputStream().write(response)
 
-                        val report = withTimeout(5_000) { connection.networkReport.filterNotNull().first() }
+                        val report =
+                            withTimeout(5_000) {
+                                var snapshot = connection.getNetworkReport(resetInterval = false)
+                                while (snapshot == null || snapshot.totalBytesIn < handshake.size + response.size || snapshot.totalBytesOut <= 1 + 2 * packetSize) {
+                                    delay(10)
+                                    snapshot = connection.getNetworkReport(resetInterval = false)
+                                }
+                                snapshot
+                            }
                         assertTrue(report.totalBytesIn >= (handshake.size + response.size).toLong())
                         assertTrue(report.totalBytesOut > (1 + 2 * packetSize).toLong())
                     }
-                    assertNull(withTimeout(5_000) { connection.networkReport.filter { it == null }.first() })
+                    withTimeout(5_000) {
+                        while (connection.getNetworkReport(resetInterval = false) != null) delay(10)
+                    }
                 } finally {
                     connection.socket.closeAndJoin()
                     connection.dispose()
