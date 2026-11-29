@@ -132,7 +132,6 @@ internal class BluetoothMicrophoneRoute(context: Context) {
                         // Keep the recorder alive while the asynchronous SCO connection is established.
                         scoRequested = true
                         manager.startBluetoothSco()
-                        manager.isBluetoothScoOn = true
                     } else if (!available) {
                         releaseRoute()
                     }
@@ -156,7 +155,6 @@ internal class BluetoothMicrophoneRoute(context: Context) {
                 }
                 if (scoRequested) {
                     manager.stopBluetoothSco()
-                    manager.isBluetoothScoOn = false
                 }
             } catch (cause: RuntimeException) {
                 Log.w(TAG, "Unable to release Bluetooth route", cause)

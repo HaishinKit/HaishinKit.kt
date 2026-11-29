@@ -24,7 +24,7 @@ import org.robolectric.shadows.AudioDeviceInfoBuilder
 import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE, sdk = [28], shadows = [AudioRecordRecoveryTest.StartFailureRecord::class])
+@Config(manifest = Config.NONE, sdk = [28], shadows = [AudioRecordRecoveryTest.StartFailureRecord::class, LegacyScoAudioManager::class])
 class AudioRecordRecoveryTest {
     @Before fun resetNativeSequence() {
         StartFailureRecord.reset()
@@ -43,9 +43,9 @@ class AudioRecordRecoveryTest {
                 assertTrue(source.open(owner).isFailure)
                 assertNull(source.audioSessionId)
                 assertEquals(AudioManager.MODE_NORMAL, manager.mode)
-                assertTrue(!manager.isBluetoothScoOn)
+                assertEquals(0, (shadowOf(manager) as LegacyScoAudioManager).activeRequests)
                 assertTrue(source.open(owner).isSuccess)
-                assertTrue(manager.isBluetoothScoOn)
+                assertEquals(1, (shadowOf(manager) as LegacyScoAudioManager).activeRequests)
             } finally {
                 source.close()
                 owner.dispose()

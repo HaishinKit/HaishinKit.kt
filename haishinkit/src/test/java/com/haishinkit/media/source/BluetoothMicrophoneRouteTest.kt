@@ -48,7 +48,7 @@ class BluetoothMicrophoneRouteTest {
     }
 
     @Test
-    @Config(sdk = [28])
+    @Config(sdk = [28], shadows = [LegacyScoAudioManager::class])
     @Suppress("DEPRECATION")
     fun priorStickyDisconnectDoesNotCancelANewScoRequest() {
         val context = RuntimeEnvironment.getApplication()
@@ -63,13 +63,38 @@ class BluetoothMicrophoneRouteTest {
         try {
             route.open()
             shadowOf(Looper.getMainLooper()).idle()
-            assertTrue(manager.isBluetoothScoOn)
+            assertEquals(1, (shadowOf(manager) as LegacyScoAudioManager).activeRequests)
             context.sendBroadcast(old)
             shadowOf(Looper.getMainLooper()).idle()
-            assertFalse(manager.isBluetoothScoOn)
+            assertEquals(0, (shadowOf(manager) as LegacyScoAudioManager).activeRequests)
+            assertEquals(1, (shadowOf(manager) as LegacyScoAudioManager).stops)
         } finally {
             route.close()
             context.removeStickyBroadcast(old)
+        }
+    }
+
+    @Test
+    @Config(sdk = [28], shadows = [LegacyScoAudioManager::class])
+    @Suppress("DEPRECATION")
+    fun aPreexistingScoStateIsNotClearedByOurRequest() {
+        val context = RuntimeEnvironment.getApplication()
+        val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val shadow = shadowOf(manager) as LegacyScoAudioManager
+        shadow.setInputDevices(listOf(AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_BLUETOOTH_SCO).build()))
+        manager.isBluetoothScoOn = true
+        val route = BluetoothMicrophoneRoute(context)
+        try {
+            route.open()
+            assertEquals(1, shadow.starts)
+            assertEquals(1, shadow.activeRequests)
+            route.close()
+            assertEquals(1, shadow.stops)
+            assertEquals(0, shadow.activeRequests)
+            assertTrue(manager.isBluetoothScoOn)
+        } finally {
+            route.close()
+            manager.isBluetoothScoOn = false
         }
     }
 
@@ -158,7 +183,7 @@ class BluetoothMicrophoneRouteTest {
     }
 
     @Test
-    @Config(sdk = [28])
+    @Config(sdk = [28], shadows = [LegacyScoAudioManager::class])
     fun aFailedLegacyScoConnectionReleasesTheRequest() {
         val context = RuntimeEnvironment.getApplication()
         val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -174,7 +199,8 @@ class BluetoothMicrophoneRouteTest {
                     .putExtra(AudioManager.EXTRA_SCO_AUDIO_PREVIOUS_STATE, AudioManager.SCO_AUDIO_STATE_CONNECTING),
             )
             shadowOf(Looper.getMainLooper()).idle()
-            assertFalse(manager.isBluetoothScoOn)
+            assertEquals(0, (shadowOf(manager) as LegacyScoAudioManager).activeRequests)
+            assertEquals(1, (shadowOf(manager) as LegacyScoAudioManager).stops)
             assertEquals(AudioManager.MODE_NORMAL, manager.mode)
         } finally {
             route.close()
@@ -235,7 +261,7 @@ class BluetoothMicrophoneRouteTest {
     }
 
     @Test
-    @Config(sdk = [28])
+    @Config(sdk = [28], shadows = [LegacyScoAudioManager::class])
     fun legacyHeadsetUsesScoAndRemovalReleasesIt() {
         val context = RuntimeEnvironment.getApplication()
         val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -246,11 +272,12 @@ class BluetoothMicrophoneRouteTest {
         val route = BluetoothMicrophoneRoute(context)
         try {
             route.open()
-            assertTrue(manager.isBluetoothScoOn)
+            assertEquals(1, (shadowOf(manager) as LegacyScoAudioManager).activeRequests)
             assertEquals(AudioManager.MODE_IN_COMMUNICATION, manager.mode)
             shadow.removeInputDevice(headset, true)
             shadowOf(Looper.getMainLooper()).idle()
-            assertFalse(manager.isBluetoothScoOn)
+            assertEquals(0, (shadowOf(manager) as LegacyScoAudioManager).activeRequests)
+            assertEquals(1, (shadowOf(manager) as LegacyScoAudioManager).stops)
             assertEquals(AudioManager.MODE_NORMAL, manager.mode)
         } finally {
             route.close()

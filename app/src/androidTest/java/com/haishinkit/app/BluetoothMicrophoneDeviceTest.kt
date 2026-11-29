@@ -137,6 +137,7 @@ class BluetoothMicrophoneDeviceTest {
                         buffer.payload?.let { encoder.append(it) }
                     }
                 }
+            var radioChangedByTest = false
             try {
                 context.startActivity(Intent(context, BluetoothMicrophoneTestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 val foregroundDeadline = SystemClock.elapsedRealtime() + 5000
@@ -157,6 +158,7 @@ class BluetoothMicrophoneDeviceTest {
                 SystemClock.sleep(500)
                 measure("bluetooth")
                 measurements.beginWindow()
+                radioChangedByTest = true
                 shell("cmd bluetooth_manager disable")
                 awaitRoute("headset-disconnected", { it == AudioDeviceInfo.TYPE_BUILTIN_MIC })
                 report("disconnect-transition", measurements.snapshot().put("route", routeDetails()))
@@ -169,17 +171,23 @@ class BluetoothMicrophoneDeviceTest {
                 SystemClock.sleep(500)
                 measure("bluetooth-restored")
             } finally {
-                report("final-route", routeDetails())
-                mixer.stopRunning()
-                mixer.attachAudio(0, null)
-                mixer.unregisterOutput(output)
-                encoder.stopRunning()
-                mixer.dispose()
-                shell("cmd bluetooth_manager enable")
-                instrumentation.runOnMainSync {
-                    ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).filterIsInstance<BluetoothMicrophoneTestActivity>().forEach { it.finish() }
+                try {
+                    report("final-route", routeDetails())
+                    mixer.stopRunning()
+                    mixer.attachAudio(0, null)
+                    mixer.unregisterOutput(output)
+                    encoder.stopRunning()
+                    mixer.dispose()
+                } finally {
+                    try {
+                        if (radioChangedByTest) shell("cmd bluetooth_manager enable")
+                    } finally {
+                        instrumentation.runOnMainSync {
+                            ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).filterIsInstance<BluetoothMicrophoneTestActivity>().forEach { it.finish() }
+                        }
+                        report("cleanup", JSONObject().put("mode", manager.mode).put("recordRetained", recorder() != null).put("radioRestoredByTest", radioChangedByTest))
+                    }
                 }
-                report("cleanup", JSONObject().put("mode", manager.mode).put("recordRetained", recorder() != null))
             }
         }
 

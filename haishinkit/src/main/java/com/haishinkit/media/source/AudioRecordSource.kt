@@ -52,10 +52,12 @@ class AudioRecordSource(
 
     /**
      * Prefer a connected Bluetooth headset microphone, falling back to system input on removal.
-     * Configure before [open]. Requires `MODIFY_AUDIO_SETTINGS` permission.
+     * Configure before the first [audioRecord] access or mixer attach/[open] call.
+     * Requires `MODIFY_AUDIO_SETTINGS` permission.
      * This opts into voice-communication capture/routing, which can also route playback to
      * the headset. [sampleRate] and [channel] remain the PCM format delivered to the mixer;
-     * Android converts the device's native format. Match these to the stream's audio settings.
+     * Android converts the device's native format. The mixer's output format is selected
+     * independently and can convert this input to a different rate/channel count.
      */
     var preferBluetoothMicrophone = false
 
