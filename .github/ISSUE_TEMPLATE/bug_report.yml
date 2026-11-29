@@ -1,11 +1,11 @@
 name: Bug Report
 description: |
-  Before posting, confirm whether the issue can be reproduced in the Example project(https://github.com/shogo4405/HaishinKit.kt?tab=readme-ov-file#-examples) as well.
+  Before posting, try to reproduce the issue in this SDK’s sample app and share what you observed.
 body:
   - type: markdown
     attributes:
       value: |
-        There are [standards for bug reports](https://github.com/shogo4405/HaishinKit.swift/wiki/BugReport-Standard) expected by the community. If you are posting for the first time, please read them carefully. Reports that do not meet these standards will be closed.
+        See the [support guide](https://github.com/HaishinKit/.github/blob/main/SUPPORT.md) and try the [sample app](https://github.com/HaishinKit/HaishinKit.kt/tree/main/app) before filing.
   - type: textarea
     id: observed-behavior
     attributes:
