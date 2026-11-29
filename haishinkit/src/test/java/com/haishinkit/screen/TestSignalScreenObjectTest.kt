@@ -103,7 +103,7 @@ class TestSignalScreenObjectTest {
             }
         val signal = TestSignalScreenObject().apply { frameRate = 1 }
         signal.layoutAt(renderer, 0)
-        signal.layoutMargin.left = 10
+        // Unchanged frames do not notify again. Geometry and explicit invalidation do.
         signal.layoutAt(renderer, 500_000_000)
         assertEquals(1, uploads)
         signal.textureId = signal.textureId
@@ -114,6 +114,37 @@ class TestSignalScreenObjectTest {
         signal.layoutAt(MockRenderer(), 1_000_000_000)
         signal.layoutAt(renderer, 1_000_000_000)
         assertEquals(4, uploads)
+    }
+
+    @Test fun customRendererGetsGeometryChangesBetweenPatternTicks() {
+        var updates = 0
+        val layouts = mutableListOf<Rect>()
+        val renderer =
+            object : Renderer {
+                override fun layout(screenObject: ScreenObject) {
+                    updates++
+                    layouts.add(Rect(screenObject.bounds))
+                }
+
+                override fun draw(screenObject: ScreenObject) {}
+            }
+        val root = ScreenObjectContainer().apply { frame = Rect(0, 0, 1280, 720) }
+        val signal =
+            TestSignalScreenObject().apply {
+                frameRate = 1
+                frame = Rect(0, 0, 640, 360)
+            }
+        root.addChild(signal)
+        signal.layoutAt(renderer, 0)
+        signal.layoutMargin.left = 10
+        signal.layoutAt(renderer, 500_000_000)
+        assertEquals(Rect(10, 0, 650, 360), layouts.last())
+        signal.frame = Rect(0, 0, 320, 180)
+        signal.layoutAt(renderer, 500_000_000)
+        assertEquals(Rect(10, 0, 330, 180), layouts.last())
+        signal.invalidateLayout()
+        signal.layoutAt(renderer, 500_000_000)
+        assertEquals(4, updates)
     }
 
     @Test fun preservesMetadataAndUsesTheSwiftIntegerRange() {

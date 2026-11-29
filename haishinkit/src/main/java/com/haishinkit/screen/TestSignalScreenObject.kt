@@ -51,6 +51,7 @@ class TestSignalScreenObject(id: String? = null) : ImageScreenObject(id) {
         }
         protected set(value) {}
 
+    private var needsRendererLayout = true
     private var generatedBitmap: Bitmap? = null
     private var additionalElements: Map<String, String> = emptyMap()
     private var uploadedFrame: Long? = null
@@ -74,6 +75,11 @@ class TestSignalScreenObject(id: String? = null) : ImageScreenObject(id) {
         }
     }
 
+    override fun invalidateLayout() {
+        super.invalidateLayout()
+        needsRendererLayout = true
+    }
+
     override fun layout(renderer: Renderer) {
         layoutAt(renderer, System.nanoTime())
     }
@@ -82,14 +88,20 @@ class TestSignalScreenObject(id: String? = null) : ImageScreenObject(id) {
         renderer: Renderer,
         timeNanos: Long,
     ) {
+        val left = bounds.left
+        val top = bounds.top
+        val right = bounds.right
+        val bottom = bounds.bottom
         getBounds(bounds)
+        val geometryChanged = left != bounds.left || top != bounds.top || right != bounds.right || bottom != bounds.bottom
         if (!shouldInvalidateLayout || bounds.isEmpty) return
         updateImage(timeNanos)
-        if (uploadedFrame != cachedFrame || uploadedTexture != textureId || uploadedRenderer?.get() !== renderer) {
+        if (needsRendererLayout || geometryChanged || uploadedFrame != cachedFrame || uploadedTexture != textureId || uploadedRenderer?.get() !== renderer) {
             renderer.layout(this)
             uploadedFrame = cachedFrame
             uploadedTexture = textureId
             uploadedRenderer = WeakReference(renderer)
+            needsRendererLayout = false
         }
     }
 

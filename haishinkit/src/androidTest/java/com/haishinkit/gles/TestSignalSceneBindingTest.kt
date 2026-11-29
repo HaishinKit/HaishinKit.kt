@@ -1,10 +1,12 @@
 package com.haishinkit.gles
 
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.opengl.GLES20
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.haishinkit.screen.ImageScreenObject
+import com.haishinkit.screen.Screen
 import com.haishinkit.screen.ScreenObjectContainer
 import com.haishinkit.screen.ScreenObjectFactory
 import com.haishinkit.screen.TestSignalScreenObject
@@ -15,9 +17,82 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.nio.ByteBuffer
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 @RunWith(AndroidJUnit4::class)
 class TestSignalSceneBindingTest {
+    @Test fun threadedBindingsUseOwnershipAtTheTimeOfEachMutation() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val screen = Screen.createOpenGL(context)
+        val signal = TestSignalScreenObject()
+        val inner = ScreenObjectContainer().apply { addChild(signal) }
+        val outer = ScreenObjectContainer().apply { addChild(inner) }
+        val host = ScreenObjectContainer().apply { addChild(outer) }
+        var assignments = 0
+        val laterImage =
+            object : ImageScreenObject() {
+                override var textureId: Int
+                    get() = super.textureId
+                    internal set(value) {
+                        super.textureId = value
+                        if (value > 0) assignments++
+                    }
+            }.apply {
+                bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+            }
+        val done = CountDownLatch(1)
+        val failure = AtomicReference<Throwable?>()
+        var phase = 0
+        var oldTexture = 0
+        val callback =
+            object : Screen.Callback() {
+                override fun onEnterFrame() {
+                    try {
+                        when (phase) {
+                            0 ->
+                                if (signal.textureId > 0 && GLES20.glIsTexture(signal.textureId)) {
+                                    oldTexture = signal.textureId
+                                    // Both mutations run inside the same compositor callback.
+                                    host.removeChild(outer)
+                                    inner.removeChild(signal)
+                                    phase = 1
+                                }
+                            1 -> {
+                                assertEquals(0, signal.textureId)
+                                assertTrue(!GLES20.glIsTexture(oldTexture))
+                                host.addChild(outer)
+                                inner.addChild(laterImage)
+                                phase = 2
+                            }
+                            2 ->
+                                if (assignments > 0) {
+                                    assertEquals(1, assignments)
+                                    assertEquals(GLES20.GL_NO_ERROR, GLES20.glGetError())
+                                    screen.unregisterCallback(this)
+                                    done.countDown()
+                                    phase = 3
+                                }
+                        }
+                    } catch (error: Throwable) {
+                        failure.set(error)
+                        screen.unregisterCallback(this)
+                        done.countDown()
+                    }
+                }
+            }
+        try {
+            screen.addChild(host)
+            screen.registerCallback(callback)
+            assertTrue("Timed out waiting for compositor callbacks", done.await(15, TimeUnit.SECONDS))
+            failure.get()?.let { throw it }
+        } finally {
+            screen.unregisterCallback(callback)
+            screen.dispose() // Queued cleanup; do not recycle bitmaps concurrently with its last frame.
+        }
+    }
+
     @Test fun rendersTheSharedSceneWithoutACaptureDevice() {
         val graphics = GraphicsContext()
         graphics.open(null)
