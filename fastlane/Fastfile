@@ -42,6 +42,8 @@ lane :review do
   gradle(task: ':vulkan:assembleDebug')
   gradle(task: ':vulkan:assembleDebugAndroidTest')
   gradle(task: ':haishinkit:testDebugUnitTest')
+  gradle(task: ':rtmp:testDebugUnitTest')
+  gradle(task: ':srt:testDebugUnitTest')
   gradle(task: ':mcp:testDebugUnitTest')
   gradle(task: ':mcp:assembleRelease')
   gradle(task: ':app:testUiTestUnitTest')
