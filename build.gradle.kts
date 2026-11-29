@@ -31,6 +31,7 @@ dokka {
 }
 
 dependencies {
+    dokka(project(":reports:"))
     dokka(project(":haishinkit:"))
     dokka(project(":mcp:"))
     dokka(project(":compose:"))

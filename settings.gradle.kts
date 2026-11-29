@@ -37,6 +37,7 @@ include(":rtmp")
 include(":srt")
 include(":vulkan")
 include(":rtc")
+include(":reports")
 
 include(":vqmetrix-example")
 project(":vqmetrix-example").projectDir = file("app/vqmetrix")
