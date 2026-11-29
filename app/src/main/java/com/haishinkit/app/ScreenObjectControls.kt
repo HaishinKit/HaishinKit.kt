@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -38,6 +40,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 internal enum class ExampleScreenObjectKind(val label: String) {
+    TEST_SIGNAL("Test signal"),
     TEXT("Text"),
     IMAGE("Sample image"),
     VIDEO("Sample video"),
@@ -55,9 +58,17 @@ internal fun ScreenObjectAddDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add object") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 ExampleScreenObjectKind.entries.forEach { kind ->
-                    TextButton(onClick = { onAdd(kind) }) { Text(if (kind == ExampleScreenObjectKind.VIDEO) androidx.compose.ui.res.stringResource(R.string.asset_sample_video) else kind.label) }
+                    TextButton(onClick = { onAdd(kind) }) {
+                        Text(
+                            when (kind) {
+                                ExampleScreenObjectKind.VIDEO -> androidx.compose.ui.res.stringResource(R.string.asset_sample_video)
+                                ExampleScreenObjectKind.TEST_SIGNAL -> androidx.compose.ui.res.stringResource(R.string.test_signal_label)
+                                else -> kind.label
+                            },
+                        )
+                    }
                 }
             }
         },

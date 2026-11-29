@@ -15,6 +15,7 @@ import com.haishinkit.lang.Running
 import com.haishinkit.media.source.VideoSource
 import com.haishinkit.screen.AssetScreenObject
 import com.haishinkit.screen.ScreenObject
+import com.haishinkit.screen.ScreenObjectContainer
 import com.haishinkit.screen.VideoScreenObject
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -65,6 +66,7 @@ internal class Screen(
 
     override fun bind(screenObject: ScreenObject) {
         when (screenObject) {
+            is ScreenObjectContainer -> screenObject.getChildren().forEach(::bind)
             is AssetScreenObject -> {
                 screenObject.textureId = -1
             }
@@ -89,6 +91,7 @@ internal class Screen(
     override fun unbind(screenObject: ScreenObject) {
         clearCameraOrientation(screenObject)
         when (screenObject) {
+            is ScreenObjectContainer -> screenObject.getChildren().forEach(::unbind)
             is AssetScreenObject -> {
                 assetTextures.remove(screenObject)?.close()
                 screenObject.detachFromRenderer()

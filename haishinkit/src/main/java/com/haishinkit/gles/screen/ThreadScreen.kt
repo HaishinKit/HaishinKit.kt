@@ -96,13 +96,13 @@ internal class ThreadScreen(
 
     override fun bind(screenObject: ScreenObject) {
         handler.apply {
-            sendMessage(obtainMessage(MSG_BIND, screenObject))
+            bindingLeaves(screenObject).forEach { sendMessage(obtainMessage(MSG_BIND, it)) }
         }
     }
 
     override fun unbind(screenObject: ScreenObject) {
         handler.apply {
-            sendMessage(obtainMessage(MSG_UNBIND, screenObject))
+            bindingLeaves(screenObject).forEach { sendMessage(obtainMessage(MSG_UNBIND, it)) }
         }
     }
 
@@ -180,6 +180,10 @@ internal class ThreadScreen(
     protected fun finalize() {
         handler.looper.quitSafely()
     }
+
+    // Freeze ownership before queueing: a detached subtree may change before dispatch.
+    private fun bindingLeaves(node: ScreenObject): List<ScreenObject> =
+        if (node is ScreenObjectContainer) node.getChildren().flatMap(::bindingLeaves) else listOf(node)
 
     private class Handler(
         frame: com.haishinkit.gles.screen.Screen,
