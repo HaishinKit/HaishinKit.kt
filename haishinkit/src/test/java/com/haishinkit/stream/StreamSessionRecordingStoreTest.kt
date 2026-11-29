@@ -122,6 +122,18 @@ class StreamSessionRecordingStoreTest {
         store.close()
     }
 
+    @Test fun readsFoundationStyleUppercaseUuidFileNames() {
+        val directory = temporary.newFolder()
+        val store = StreamSessionRecordingStore(directory)
+        val uppercase = java.util.UUID.randomUUID().toString().uppercase()
+        store.begin(metadata, recordingId = uppercase)
+        store.close()
+        assertEquals(uppercase, directory.listFiles()!!.single { it.extension == "sqlite" }.nameWithoutExtension)
+        assertEquals(uppercase, store.list().single().id)
+        assertTrue(store.points(uppercase).isEmpty())
+        store.close()
+    }
+
     @Test fun retentionKeepsNewestTwentyBroadcastsAndIncompleteAttemptsAreMarkedInterrupted() {
         val store = StreamSessionRecordingStore(temporary.newFolder())
         val ids = (1..21).map { store.begin(metadata.copy(protocol = "SRT"), timeMillis = it.toLong()).id }

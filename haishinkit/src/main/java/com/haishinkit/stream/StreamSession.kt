@@ -116,7 +116,7 @@ interface StreamSession {
     val stream: Stream
 
     /** Optional protocol lifecycle events. The recorder also observes [readyState]. */
-    val events: kotlinx.coroutines.flow.Flow<StreamSessionEvent> get() = kotlinx.coroutines.flow.emptyFlow()
+    val events: kotlinx.coroutines.flow.SharedFlow<StreamSessionEvent> get() = kotlinx.coroutines.flow.MutableSharedFlow()
 
     /**
      * Whether [events] includes ordered connection_attempt, publish_started/playback_started,

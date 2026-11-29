@@ -159,7 +159,11 @@ internal class Camera2Output(
                 }
             }
             try {
-                session?.setRepeatingRequest(builder.build(), captureCallback, handler)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    session?.setSingleRepeatingRequest(builder.build(), executor, captureCallback)
+                } else {
+                    session?.setRepeatingRequest(builder.build(), captureCallback, handler)
+                }
             } catch (e: android.hardware.camera2.CameraAccessException) {
                 Log.e(TAG, "Unable to submit camera controls: cameraId=$cameraId", e)
             } catch (e: IllegalStateException) {

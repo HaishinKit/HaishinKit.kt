@@ -54,7 +54,7 @@ class StreamSessionRecordingStore(private val directory: File) {
         recordingId: String = UUID.randomUUID().toString(),
         elapsedNanos: Long = 0,
     ): Recording {
-        val id = UUID.fromString(recordingId).toString()
+        val id = validId(recordingId)
         select(id, create = true)
         val attempt = UUID.randomUUID().toString()
         val metadata =
@@ -110,6 +110,7 @@ class StreamSessionRecordingStore(private val directory: File) {
         statistics: StreamSessionStatistics,
         targetBitrate: Int,
         elapsedMillis: Long,
+        elapsedNanos: Long = elapsedMillis * 1_000_000,
     ) {
         select(recording.id)
         if (recording.limited) return
@@ -124,7 +125,7 @@ class StreamSessionRecordingStore(private val directory: File) {
         val peak = maxOf(recording.peakBitrate, statistics.sendBitrate)
         val row =
             buildJsonObject {
-                envelope(recording, "sample", elapsedMillis * 1_000_000)
+                envelope(recording, "sample", elapsedNanos)
                 put("elapsedMillis", elapsedMillis)
                 put("targetVideoBitrate", targetBitrate)
                 put("statistics", statistics.toJson())
@@ -161,6 +162,7 @@ class StreamSessionRecordingStore(private val directory: File) {
         recording: Recording,
         status: String,
         durationMillis: Long,
+        elapsedNanos: Long = durationMillis * 1_000_000,
     ) {
         select(recording.id)
         val previousBytes = recording.storedBytes
@@ -169,7 +171,7 @@ class StreamSessionRecordingStore(private val directory: File) {
             write(
                 recording,
                 buildJsonObject {
-                    envelope(recording, "end", durationMillis * 1_000_000)
+                    envelope(recording, "end", elapsedNanos)
                     put("status", status)
                     put("elapsedMillis", durationMillis)
                     put("sampleCount", recording.samples)
@@ -332,9 +334,9 @@ class StreamSessionRecordingStore(private val directory: File) {
         selectedId = id
     }
 
-    private fun recordingFiles(): List<File> = directory.listFiles()?.filter { it.extension == "sqlite" && runCatching { UUID.fromString(it.nameWithoutExtension).toString() == it.nameWithoutExtension }.getOrDefault(false) }.orEmpty()
+    private fun recordingFiles(): List<File> = directory.listFiles()?.filter { it.extension == "sqlite" && runCatching { UUID.fromString(it.nameWithoutExtension).toString().equals(it.nameWithoutExtension, ignoreCase = true) }.getOrDefault(false) }.orEmpty()
 
-    private fun validId(id: String): String = UUID.fromString(id).toString().also { require(it == id) }
+    private fun validId(id: String): String = id.also { require(UUID.fromString(it).toString().equals(it, ignoreCase = true)) }
 
     private fun database(): SQLiteDatabase {
         connection?.let { return it }

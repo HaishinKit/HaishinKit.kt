@@ -25,6 +25,92 @@ import org.robolectric.annotation.Config
 class StreamSessionRecorderTest {
     @get:Rule val temporary = TemporaryFolder()
 
+    @Test fun stalledSamplingDoesNotBurstOrAttributeNewCountersToTheOldAttempt() =
+        runBlocking {
+            val entered = java.util.concurrent.CountDownLatch(1)
+            val release = java.util.concurrent.CountDownLatch(1)
+            val calls = java.util.concurrent.CopyOnWriteArrayList<Long>()
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val session =
+                FakeSession(ordered = true) {
+                    calls += System.nanoTime()
+                    if (calls.size == 1) {
+                        entered.countDown()
+                        check(release.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                    }
+                }
+            val recorder = StreamSessionRecorder(temporary.newFolder(), scope, intervalMillis = 100)
+            try {
+                recorder.start(session) { StreamSessionRecordingMetadata("RTMP", "H.264", "AAC", 2_000_000) }
+                session.readyState.value = StreamSession.ReadyState.OPEN
+                session.events.emit(StreamSessionEvent("connection_attempt"))
+                session.events.emit(StreamSessionEvent("publish_started"))
+                assertTrue(entered.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                delay(350)
+                session.events.emit(StreamSessionEvent("session_closed"))
+                session.events.emit(StreamSessionEvent("connection_attempt"))
+                session.events.emit(StreamSessionEvent("publish_started"))
+                val releasedAt = System.nanoTime()
+                release.countDown()
+                withTimeout(5000) { recorder.state.first { it.statistics != null } }
+                assertTrue(calls[1] - releasedAt >= 80_000_000)
+                recorder.markStopRequested()
+                session.readyState.value = StreamSession.ReadyState.CLOSED
+                session.events.emit(StreamSessionEvent("session_closed"))
+                recorder.stop()
+                val history = recorder.history.value.single()
+                assertEquals(1, recorder.points(history.id).map { it.attemptId }.toSet().size)
+                assertEquals(2, recorder.events(history.id).filter { it.name == "connection_attempt" }.map { it.attemptId }.toSet().size)
+            } finally {
+                release.countDown()
+                recorder.stop()
+                scope.cancel()
+                session.stream.dispose()
+            }
+        }
+
+    @Test fun immediateStopDrainsEventsAndKeepsRapidDeliberateBroadcastsSeparate() =
+        runBlocking {
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val session = FakeSession(ordered = true)
+            val recorder = StreamSessionRecorder(temporary.newFolder(), scope)
+            try {
+                recorder.start(session) { StreamSessionRecordingMetadata("RTMP", "H.264", "AAC", 2_000_000) }
+                val expected = mutableListOf<Pair<Long, Long>>()
+                repeat(2) {
+                    val start = System.nanoTime()
+                    session.events.emit(StreamSessionEvent("connection_attempt", start))
+                    session.events.emit(StreamSessionEvent("connection_success"))
+                    session.events.emit(StreamSessionEvent("publish_started"))
+                    session.events.emit(StreamSessionEvent("media_written"))
+                    recorder.markStopRequested()
+                    val end = System.nanoTime()
+                    session.events.emit(StreamSessionEvent("session_closed", end))
+                    expected += start to end
+                }
+                recorder.stop()
+                val history = recorder.history.value.sortedBy { it.startedAtMillis }
+                assertEquals(2, history.size)
+                history.forEach { summary ->
+                    assertEquals("stopped", summary.status)
+                    val events = recorder.events(summary.id)
+                    assertEquals(1, events.count { it.name == "connection_success" })
+                    assertEquals(1, events.count { it.name == "publish_started" })
+                    assertEquals(1, events.count { it.name == "media_send_started" })
+                    val output = java.io.ByteArrayOutputStream()
+                    recorder.exportJsonLines(summary.id, output)
+                    val rows = output.toString("UTF-8").lineSequence().filter { it.isNotBlank() }.map { kotlinx.serialization.json.Json.parseToJsonElement(it).toString() }.toList()
+                    assertTrue(rows.last().contains("\"type\":\"end\""))
+                    val endOffset = events.single { it.name == "disconnected" }.elapsedNanos
+                    assertTrue(expected.any { it.second - it.first == endOffset })
+                }
+            } finally {
+                recorder.stop()
+                scope.cancel()
+                session.stream.dispose()
+            }
+        }
+
     @Test fun rapidRetriesPreserveOrderedAttemptsAndSourceTimestamps() =
         runBlocking {
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -107,7 +193,7 @@ class StreamSessionRecorderTest {
             }
         }
 
-    private class FakeSession(private val ordered: Boolean = false) : StreamSession {
+    private class FakeSession(private val ordered: Boolean = false, private val onStatistics: () -> Unit = {}) : StreamSession {
         override val hasLifecycleEvents get() = ordered
         override val readyState = MutableStateFlow(StreamSession.ReadyState.CLOSED)
         override val events = MutableSharedFlow<StreamSessionEvent>(replay = 16, extraBufferCapacity = 16)
@@ -119,6 +205,7 @@ class StreamSessionRecorderTest {
         val resets = java.util.concurrent.CopyOnWriteArrayList<Boolean>()
 
         override fun getStatistics(resetInterval: Boolean): StreamSessionStatistics {
+            onStatistics()
             resets += resetInterval
             return StreamSessionStatistics(System.nanoTime(), 100, 10, 8000.0, 800.0, 0)
         }
