@@ -170,6 +170,8 @@ include the OS fingerprint and benchmark source revision `d8e7b721`.
 | 1920×1080 | 60 | 59.90 (59.80–60.10) | 43.00 (42.20–45.30) |
 | 3840×2160 | 60 | 57.50 (57.40–57.50) | 31.00 (30.69–32.70) |
 
+![Pixel 8 synthetic-scene output fps, median and three-trial range](https://raw.githubusercontent.com/HaishinKit/HaishinKit.kt/6751f0465c85416c75d109f318c785b258e5b447/vulkan/benchmarks/synthetic-throughput.png)
+
 | Composition / target | OpenGL app CPU ms/s | Vulkan app CPU ms/s | OpenGL p95 output gap, ms | Vulkan p95 output gap, ms |
 |---|---:|---:|---:|---:|
 | 1280×720 / 60 fps | 552 | 787 | 22.2 | 26.1 |
@@ -236,7 +238,7 @@ file may be incomplete or retained from a previous run.
 ## 30 fps camera frame intervals
 
 Average fps can hide alternating short and long intervals. This separate experiment
-uses the Pixel 8's rear camera at 1920×1080 with Camera2 `TEMPLATE_RECORD` and a fixed
+uses the rear camera at 1920×1080 with Camera2 `TEMPLATE_RECORD` and a fixed
 AE target range of `[30, 30]`. Capture results verify that range for every recorded
 frame. A test-only `VideoSource` feeds the normal OpenGL SurfaceTexture or Vulkan
 HardwareBuffer path, then one encoder Surface. Both backends request 1080p/30 fps,
@@ -247,7 +249,8 @@ Each backend runs four 30-second windows after a 5-second warmup, alternating or
 and closing the camera/renderer between trials. A minimal foreground activity keeps
 camera access active and requests a 60 Hz display. The scene and ambient light are
 not calibrated; exposure and sensor frame duration are included in the raw data.
-The results cover one device and Android development build, not all camera hardware.
+The recordings cover a Pixel 8 on Android 17 DP11 and a Pixel 5a on Android 14;
+they do not establish behavior across all camera hardware or Android versions.
 
 ### Measurement points
 
@@ -276,7 +279,7 @@ The `HK.Input.GL` / `HK.Input.VK` app trace events are emitted only while app tr
 is enabled. Their overhead is included in this profiled experiment. The previous
 synthetic throughput experiment was untraced and uses a different workload.
 
-### Recorded interval distributions
+### Pixel 8 interval distributions
 
 Recorded on 2026-11-28 with benchmark source `3b3216d2`, encoder
 `c2.exynos.h264.encoder`, and Release libraries. The reported battery temperature
@@ -346,6 +349,77 @@ thread's scheduling from each other. It also does not identify which captured im
 was sampled by the renderer, so it cannot count repeated camera images from PTS alone.
 The persisted camera records contain numeric timing/settings rather than images.
 
+### Pixel 5a interval distributions
+
+Recorded on 2026-11-29 using the same measurement code and settings, built from
+`561e834c`, with Release libraries. The Pixel 5a runs Android 14
+(`AP2A.240805.005.S4`) and uses `c2.qti.avc.encoder`. All display readings are
+60 Hz, all applied capture ranges are `[30, 30]`, reported battery temperatures
+range from 22.8 to 23.3 °C, and Android thermal status is 0 at every boundary.
+Mean exposure is 33.35 ms in every trial. All 7,184 measured encoded outputs match
+recorded input PTS within ±1 µs, with no capture-result frame-number gaps or
+non-increasing output PTS values. The short setup trial is excluded.
+See the [readable per-trial statistics](https://github.com/HaishinKit/HaishinKit.kt/blob/6751f0465c85416c75d109f318c785b258e5b447/vulkan/benchmarks/2026-11-29-pixel5a-camera-intervals.summary.json)
+and [compressed numeric timing samples](https://github.com/HaishinKit/HaishinKit.kt/blob/6751f0465c85416c75d109f318c785b258e5b447/vulkan/benchmarks/2026-11-29-pixel5a-camera-intervals.json.gz).
+Quantiles, ranges, thresholds and observation-window rules are the same as above.
+
+| Stage / backend | p50 ms | p95 ms | p99 ms, median (min–max) | Worst interval ms |
+|---|---:|---:|---:|---:|
+| Camera sensor / OpenGL | 33.62 | 33.73 | 33.77 (33.74–33.77) | 33.80 |
+| Camera sensor / Vulkan | 33.61 | 33.71 | 33.73 (33.67–33.78) | 33.79 |
+| Camera callback / OpenGL | 33.71 | 37.99 | 40.43 (39.47–40.82) | 50.12 |
+| Camera callback / Vulkan | 33.58 | 38.07 | 40.34 (40.03–41.80) | 68.11 |
+| Surface call start / OpenGL | 33.47 | 35.69 | 38.62 (37.99–39.00) | 46.31 |
+| Surface call start / Vulkan | 33.49 | 40.05 | 47.05 (46.06–48.01) | 51.80 |
+| Surface call return / OpenGL | 33.50 | 36.36 | 40.72 (40.15–41.31) | 46.14 |
+| Surface call return / Vulkan | 33.51 | 41.17 | 46.84 (46.04–47.65) | 51.62 |
+| Encoded output received / OpenGL | 33.09 | 50.74 | 58.80 (57.61–59.87) | 70.30 |
+| Encoded output received / Vulkan | 32.82 | 53.50 | 60.35 (59.50–60.43) | 69.77 |
+| Encoded output PTS / OpenGL | 33.48 | 33.48 | 33.48 (33.48–33.48) | 42.84 |
+| Encoded output PTS / Vulkan | 33.48 | 33.48 | 33.48 (33.48–33.50) | 33.57 |
+
+| Stage / backend | <20 ms % | Within 33.333 ±5 ms % | >45 ms % | >66.667 ms % |
+|---|---:|---:|---:|---:|
+| Surface call return / OpenGL | 0.00 | 96.23 | 0.36 | 0.00 |
+| Surface call return / Vulkan | 1.67 | 84.82 | 2.17 | 0.00 |
+| Encoded output received / OpenGL | 3.55 | 59.16 | 10.84 | 0.03 |
+| Encoded output received / Vulkan | 6.17 | 45.69 | 14.63 | 0.06 |
+
+| Backend | Camera fps | Surface return fps | Output fps | Surface API p99 ms | Worst Surface API ms |
+|---|---:|---:|---:|---:|---:|
+| OpenGL | 29.75 | 29.87 | 29.87 | 6.35 | 13.09 |
+| Vulkan | 29.77 | 30.00 | 30.00 | 6.24 | 12.57 |
+
+On this Pixel 5a recording, OpenGL has both a lower Surface-return p99 and a larger
+share of input intervals within ±5 ms of the nominal period. Output reception is
+less regular on both paths: intervals exceed 45 ms in 10.84% / 14.63% of samples
+(OpenGL / Vulkan), despite approximately 30 fps average output and much steadier PTS.
+
+### Device comparison graphs
+
+The cumulative distributions pool intervals from the four trials per backend.
+A steep rise near the dotted 33.333 ms line means intervals cluster near the target;
+a broad rise shows more variation. All samples, including the longest intervals,
+are shown, and each column uses the same horizontal scale across devices.
+
+![Cumulative input, output-receive and output-PTS interval distributions on Pixel 8 and Pixel 5a](https://raw.githubusercontent.com/HaishinKit/HaishinKit.kt/6751f0465c85416c75d109f318c785b258e5b447/vulkan/benchmarks/camera-interval-distributions.png)
+
+The next graph shows the median of the four per-trial p99 values; whiskers show
+their minimum–maximum, rather than confidence intervals or the longest raw gap.
+The vertical scale is shared by all three panels.
+
+![Per-trial p99 median and range for Surface return, encoded output reception and PTS](https://raw.githubusercontent.com/HaishinKit/HaishinKit.kt/6751f0465c85416c75d109f318c785b258e5b447/vulkan/benchmarks/camera-interval-p99.png)
+
+Compared with the Pixel 8 recording, Pixel 5a OpenGL has steadier input submission
+in this experiment (Surface-return p99 40.72 vs 48.18 ms), but similar output-receive
+p99 (58.80 vs 58.69 ms). Pixel 5a Vulkan output-receive p99 is higher
+(60.35 vs 54.14 ms). This is not a controlled hardware-only comparison:
+the phones use different encoders and Android builds, were measured on different
+dates with uncontrolled scenes, and have different exposure and temperature readings.
+These observations do not establish that either phone or backend is universally
+steadier. The producer-side Surface boundary and output reception remain distinct
+from hardware input consumption and isolated codec processing time.
+
 ### Reproduce the camera comparison
 
 Build/install the Release instrumentation APK as above, then explicitly grant camera
@@ -371,7 +445,22 @@ To summarize the recorded archive directly:
 
 ```shell
 ruby vulkan/benchmarks/camera_interval_summary.rb vulkan/benchmarks/2026-11-28-pixel8-camera-intervals.json.gz
+ruby vulkan/benchmarks/camera_interval_summary.rb vulkan/benchmarks/2026-11-29-pixel5a-camera-intervals.json.gz
+ruby vulkan/benchmarks/verify_camera_intervals.rb vulkan/benchmarks/*-camera-intervals.json.gz
 ```
+
+To regenerate the three graphs from the committed numeric samples:
+
+```shell
+python3 -m venv /tmp/haishinkit-benchmark-plots
+/tmp/haishinkit-benchmark-plots/bin/pip install matplotlib==3.9.4
+MPLCONFIGDIR=/tmp/haishinkit-benchmark-mpl /tmp/haishinkit-benchmark-plots/bin/python vulkan/benchmarks/plot_camera_intervals.py
+```
+
+The repository also includes a reusable Codex skill,
+[android-renderer-benchmark](https://github.com/HaishinKit/HaishinKit.kt/blob/6751f0465c85416c75d109f318c785b258e5b447/.agents/skills/android-renderer-benchmark/SKILL.md),
+under `.agents/skills/`. Invoke `$android-renderer-benchmark` to repeat the device
+selection, measurement, validation and documentation workflow in another session.
 
 The analyzer requires a successful complete recording, Release builds, all expected
 trials, applied fixed `[30, 30]` camera settings, successful Surface submissions,
