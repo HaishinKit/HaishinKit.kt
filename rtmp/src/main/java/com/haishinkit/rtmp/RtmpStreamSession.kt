@@ -13,6 +13,7 @@ import com.haishinkit.stream.StreamSessionStatistics
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -21,6 +22,9 @@ internal class RtmpStreamSession(applicationContext: Context, uri: Uri, val mode
     override val stream: Stream get() = rtmpStream
     override val isConnected: Boolean get() = connection.isConnected
     override val readyState: StateFlow<ReadyState> get() = state.asStateFlow()
+
+    override val events get() = eventFlow.asSharedFlow()
+    private val eventFlow = kotlinx.coroutines.flow.MutableSharedFlow<com.haishinkit.stream.StreamSessionEvent>(replay = 16, extraBufferCapacity = 64, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
 
     private val guard = Any()
     private val state = MutableStateFlow(ReadyState.CLOSED)
@@ -34,6 +38,7 @@ internal class RtmpStreamSession(applicationContext: Context, uri: Uri, val mode
     private var continuation: CancellableContinuation<Result<Unit>>? = null
 
     init {
+        connection.mediaWriteListener = { time -> eventFlow.tryEmit(com.haishinkit.stream.StreamSessionEvent("media_written", time)) }
         connection.addEventListener(Event.RTMP_STATUS, this)
         connection.addEventListener(Event.IO_ERROR, this)
     }
@@ -42,6 +47,8 @@ internal class RtmpStreamSession(applicationContext: Context, uri: Uri, val mode
         if (state.value != ReadyState.OPEN) return null
         val report = connection.getNetworkReport(resetInterval) ?: return null
         return StreamSessionStatistics(
+            encoding = stream.getEncodingStatistics(resetInterval),
+            transportLayer = "tcp_transport",
             timestampNanos = System.nanoTime(),
             totalBytesSent = report.totalBytesOut,
             totalBytesReceived = report.totalBytesIn,
@@ -60,6 +67,7 @@ internal class RtmpStreamSession(applicationContext: Context, uri: Uri, val mode
                     } else {
                         continuation = pending
                         state.value = ReadyState.CONNECTING
+                        eventFlow.tryEmit(com.haishinkit.stream.StreamSessionEvent("connection_attempt"))
                         connection.connect(uri.tcUrl)
                         true
                     }
@@ -94,6 +102,7 @@ internal class RtmpStreamSession(applicationContext: Context, uri: Uri, val mode
         val code = data["code"] as? String
         if (code == RtmpConnection.Code.CONNECT_SUCCESS.rawValue) {
             if (state.value != ReadyState.CONNECTING) return
+            eventFlow.tryEmit(com.haishinkit.stream.StreamSessionEvent("connection_success", event.timestampNanos))
             when (mode) {
                 StreamSession.Mode.PUBLISH -> rtmpStream.publish(uri.streamName)
                 StreamSession.Mode.PLAYBACK -> rtmpStream.play(uri.streamName)
@@ -108,6 +117,7 @@ internal class RtmpStreamSession(applicationContext: Context, uri: Uri, val mode
                 state.value = if (closing) ReadyState.CLOSING else next
                 closing to continuation.also { continuation = null }
             }
+        if (!transition.first && state.value == ReadyState.OPEN) eventFlow.tryEmit(com.haishinkit.stream.StreamSessionEvent(if (mode == StreamSession.Mode.PUBLISH) "publish_started" else "playback_started", event.timestampNanos))
         if (transition.first) {
             finishClose(transition.second, code.orEmpty())
         } else {
@@ -122,6 +132,7 @@ internal class RtmpStreamSession(applicationContext: Context, uri: Uri, val mode
                 state.value = ReadyState.CLOSING
                 continuation.also { continuation = null }
             }
+        eventFlow.tryEmit(com.haishinkit.stream.StreamSessionEvent("connection_error", reason = code.ifBlank { "io_error" }))
         finishClose(pending, code)
     }
 
@@ -129,6 +140,7 @@ internal class RtmpStreamSession(applicationContext: Context, uri: Uri, val mode
         pending: CancellableContinuation<Result<Unit>>?,
         code: String,
     ) {
+        eventFlow.tryEmit(com.haishinkit.stream.StreamSessionEvent("connection_closed", reason = code.ifBlank { "transport_closed" }))
         try {
             connection.close()
         } finally {

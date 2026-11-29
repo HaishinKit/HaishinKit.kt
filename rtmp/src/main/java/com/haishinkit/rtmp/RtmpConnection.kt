@@ -159,6 +159,7 @@ class RtmpConnection : EventDispatcher(null) {
     internal val streams = ConcurrentHashMap<Int, RtmpStream>()
     internal val streamsmap = ConcurrentHashMap<Short, Int>()
     internal val responders = ConcurrentHashMap<Int, Responder>()
+    internal var mediaWriteListener: ((Long) -> Unit)? = null
     internal val socket = RtmpSocket(this)
     internal var transactionID = 0
     internal val messageFactory = RtmpMessageFactory(4)

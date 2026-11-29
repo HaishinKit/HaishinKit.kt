@@ -55,6 +55,7 @@ internal fun PublishControls(
     onOpenSettings: () -> Unit = {},
     onOpenIngest: (() -> Unit)? = null,
     onOpenAiChat: (() -> Unit)? = null,
+    telemetry: @Composable (compact: Boolean) -> Unit = {},
     settings: @Composable ColumnScope.() -> Unit,
     actions: @Composable () -> Unit,
 ) {
@@ -81,6 +82,7 @@ internal fun PublishControls(
                             }
                         }
                     }
+                    telemetry(false)
                     errorMessage?.let { StudioError(it, onDismiss = onDismissError) }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Text(
@@ -135,7 +137,10 @@ internal fun PublishControls(
                 .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
             contentAlignment = Alignment.BottomCenter,
         ) {
-            Box(Modifier.widthIn(max = 520.dp).fillMaxWidth()) { actions() }
+            Column(Modifier.widthIn(max = 520.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                telemetry(true)
+                actions()
+            }
         }
     }
     if (toolsExpanded) {

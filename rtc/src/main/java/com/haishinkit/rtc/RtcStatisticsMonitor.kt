@@ -17,6 +17,7 @@ internal class RtcStatisticsMonitor(private var intervalStarted: Long) {
         val seconds = (now - intervalStarted) / 1_000_000_000.0
         val result =
             StreamSessionStatistics(
+                transportLayer = "rtp_pre_srtp",
                 timestampNanos = now, totalBytesSent = sent, totalBytesReceived = received,
                 sendBitrate = if (seconds > 0) (sent - previousBytesSent) * 8 / seconds else 0.0,
                 receiveBitrate = if (seconds > 0) (received - previousBytesReceived) * 8 / seconds else 0.0,

@@ -423,7 +423,7 @@ Receiver feedback is the latest available remote observation and is not cleared 
 | Loss / retransmission totals | Unavailable | Native counters | Video loss from remote RTCP reports |
 | Video loss fraction / jitter | Unavailable | Unavailable | Remote RTCP reports |
 
-Missing measurements are `null`. RTC counters exclude ICE, DTLS, SRTP overhead, RTCP,
+RTMP socket counters exclude TCP/IP headers and TLS framing; RTMPS counts decrypted/plaintext application bytes. Missing measurements are `null`. RTC counters exclude ICE, DTLS, SRTP overhead, RTCP,
 data-channel traffic and NACK retransmissions, so they are not wire throughput. RTC queue
 bytes describe the application queue, not a kernel/network queue. SRT loss counts are
 transport events and differ from RTCP's signed cumulative receiver loss count.
@@ -438,3 +438,75 @@ without video loss data. No automatic bitrate controller is added by this API.
 
 Apply the chosen encoder target through `session.stream.videoSetting.bitRate` while publishing.
 For RTC, existing REMB handling also caps the encoder target at the configured bitrate.
+
+## Recording connection history
+
+`StreamSessionRecorder` is an opt-in SQLite recorder for any `StreamSession` that provides
+statistics. Ordinary sessions and connections do not start polling. Calling `start` observes
+lifecycle events and polls only while OPEN, at the caller-selected interval (default one second).
+The recorder calls `getStatistics(resetInterval = true)`, so use one recorder per session and
+coordinate other interval-resetting readers.
+
+```kotlin
+val recorder = StreamSessionRecorder(
+    File(context.filesDir, "stream-history"),
+    lifecycleScope,
+    intervalMillis = 1000,
+)
+recorder.start(session, capture = { cameraSource.captureStatistics }) {
+    StreamSessionRecordingMetadata(
+        protocol = "RTMP",
+        videoCodec = "H.264",
+        audioCodec = "AAC",
+        targetVideoBitrate = session.stream.videoSetting.bitRate,
+    )
+}
+session.connect()
+// Before deliberately ending this broadcast:
+recorder.markStopRequested()
+session.close()
+recorder.stop()
+```
+
+Observe `recorder.state` for live metrics and `recorder.history` for summaries. Use `points`,
+`latestSample`, `sampleAt`, `events`, and `export` for retrospective views. Export writes to a caller-owned `OutputStream`; it does not upload anything. `export` creates a standalone SQLite snapshot; `exportJsonLines` creates the interchange timeline. `stop` joins the recorder and closes the database.
+Do not start multiple recorder instances on the same database/session concurrently.
+
+A broadcast retains its `recordingId` through unexpected disconnection and reconnecting the
+same session. Each attempt gets a fresh `attemptId`. Marking a client-requested stop ends that
+broadcast; the next connect starts another. Replacing the watched session or restarting the
+process starts a new broadcast. No automatic reconnect is added.
+
+Encoding metrics are measured in `Codec.onOutputBufferAvailable`, before muxing or networking.
+They count compressed payload bytes and completed output access units; configuration/empty
+buffers are excluded, and partial access units are counted only at their final fragment.
+Audio access units are not PCM sample frames. Video access-unit rate is shown as encoder output
+FPS. Encoder restart changes its generation and begins a fresh rate baseline; its first rate
+sample is unmeasured (`null`), not zero. Subsequent idle intervals are measured zero.
+
+An optional Camera2 provider counts completed and failed capture requests independently of
+encoder output. Camera request completion does not prove that a frame reached the compositor
+or encoder. Other capture sources and GPU/encoder/muxer drop counters remain unmeasured.
+The existing `FrameTracker` is a debug logger with its own aggregation and is not reused as a
+capture FPS measurement. SRT supplies native send-buffer duration; RTMP/RTC queue residence
+time is not inferred from queue bytes.
+
+Lifecycle events distinguish transport connection success, protocol publication start, and
+media progress. With the default RTMP transport, `media_send_started`/`media_send_resumed`
+means that the first coded audio/video chunk completed a **local TCP write** in that attempt.
+It does not mean a full frame reached a server or viewer. Custom RTMP transports without write
+completion do not fabricate this event. RTC additionally reports `rtp_media_submitted` when
+its RTP-handler counters show media submission; this is not a wire-delivery confirmation.
+SRT transport readiness and media creation are recorded, but no exact media-write event is
+inferred from its aggregate counters. Failure reasons use protocol identifiers or numeric SRT
+codes; destination URLs, stream keys, authorization headers and raw error messages are excluded.
+
+Each broadcast is stored in its own UUID-named `.sqlite` file, containing indexed timelines and a summary. Reconnect attempts append to that same file. The history list reads these files; there is no shared history database. The default policy keeps the newest 20 broadcasts,
+limits sample payload per broadcast to about 8 MiB and retained payload to about 40 MiB. SQLite
+file/WAL overhead is additional; these are payload budgets, not physical-file-size promises.
+At the sample limit, live metrics continue and the UI reports that new samples are not saved.
+Older histories are pruned automatically. Interrupted processes leave readable partial history.
+The sample's history screen shows TX trends, time-selectable detailed samples, recent connection events,
+export and delete actions, without placing a large panel over the camera preview.
+
+See [Recording format](https://github.com/HaishinKit/HaishinKit.kt/blob/main/haishinkit/recording-format.md) for the shared Swift/Kotlin SQLite and JSON Lines contract.

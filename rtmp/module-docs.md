@@ -214,7 +214,7 @@ server you are using.
 
 ## On-demand statistics
 
-The library does not run a statistics timer. Call
+RTMP connections do not start a statistics timer. The optional core StreamSessionRecorder can poll explicitly for recording. Call
 `connection.getNetworkReport(resetInterval = true)` at an interval chosen by your application.
 It returns a fresh immutable snapshot, or `null` before the RTMP handshake completes and after closure.
 Cumulative transport byte totals include protocol overhead and the handshake; rates measure

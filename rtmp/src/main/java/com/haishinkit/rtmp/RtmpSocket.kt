@@ -42,6 +42,7 @@ internal class RtmpSocket(
         private set
 
     private var handshakeStartedAtNanos = 0L
+    private val mediaWritten = java.util.concurrent.atomic.AtomicBoolean(false)
     private var networkMonitor: NetworkMonitor? = null
 
     @Volatile
@@ -66,6 +67,7 @@ internal class RtmpSocket(
         socket = transport
         handshakeDurationMillis = null
         networkMonitor = null
+        mediaWritten.set(false)
         isConnected = false
         readyState = ReadyState.Uninitialized
         previousTransport?.listener = null
@@ -108,8 +110,31 @@ internal class RtmpSocket(
         networkMonitor = null
     }
 
-    fun doOutput(buffer: ByteBuffer) {
-        socket?.doOutput(buffer)
+    fun doOutput(
+        buffer: ByteBuffer,
+        media: Boolean = false,
+    ) {
+        val transport = socket ?: return
+        if (transport !is NetSocketImpl || !media) {
+            transport.doOutput(buffer)
+            return
+        }
+        transport.doOutput(
+            buffer,
+            if (media) {
+                (
+                    {
+                        val time =
+                            synchronized(this@RtmpSocket) {
+                                if (socket === transport && mediaWritten.compareAndSet(false, true)) nanoTime() else null
+                            }
+                        time?.let { connection.mediaWriteListener?.invoke(it) }
+                    }
+                )
+            } else {
+                null
+            },
+        )
     }
 
     fun createByteBuffer(capacity: Int): ByteBuffer = socket?.createByteBuffer(capacity) ?: ByteBuffer.allocate(capacity)

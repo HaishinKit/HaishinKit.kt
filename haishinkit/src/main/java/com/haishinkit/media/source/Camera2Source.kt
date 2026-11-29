@@ -69,7 +69,12 @@ class Camera2Source(
 
     override val dynamicRangeMode: DynamicRangeMode get() = selectedDynamicRangeMode
 
+    /** Counts camera request completions separately from encoder output. Null without an active capture session. */
+    val captureStatistics: CameraCaptureStatistics? get() = output?.captureStatistics
+
     private var selectedDynamicRangeMode = DynamicRangeMode.SDR
+
+    @Volatile
     private var output: Camera2Output? = null
         set(value) {
             if (field == value) return
