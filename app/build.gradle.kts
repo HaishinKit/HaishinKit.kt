@@ -32,6 +32,9 @@ android {
     }
 
     testBuildType = "uiTest"
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
     sourceSets.getByName("androidTest").assets.srcDir("../haishinkit/src/androidTest/assets")
 
     buildTypes {
@@ -125,6 +128,8 @@ dependencies {
     implementation(libs.androidx.material3)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
@@ -135,6 +140,7 @@ dependencies {
     implementation(libs.ktor.client.okhttp)
     implementation(libs.okhttp)
     debugImplementation(libs.androidx.ui.tooling)
+    debugImplementation(libs.androidx.ui.test.manifest)
     add("uiTestImplementation", libs.androidx.ui.test.manifest)
     // LeakCanary rejects non-debuggable APKs; keep it with the debugger test build.
     add("uiTestImplementation", libs.leakcanary.android)

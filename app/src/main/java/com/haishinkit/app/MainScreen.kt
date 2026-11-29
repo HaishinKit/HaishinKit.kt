@@ -81,7 +81,7 @@ fun MainScreen(
     BackHandler(enabled = navigationBlocked) {}
     val navController = rememberNavController()
     val entry by navController.currentBackStackEntryAsState()
-    val selectedRoute = entry?.destination?.route?.let { if (it == "main/codecs") MainScreenTab.Preference.id else it } ?: MainScreenTab.Camera.id
+    val selectedRoute = entry?.destination?.route?.let { if (it in setOf("main/codecs", "main/licenses")) MainScreenTab.Preference.id else it } ?: MainScreenTab.Camera.id
     val navigate: (MainScreenTab) -> Unit = { tab ->
         if (!changingRenderer && !sceneFileBusy) {
             navController.navigateToMainTab(tab)
@@ -98,6 +98,7 @@ fun MainScreen(
             composable(MainScreenTab.MediaProjection.id) { MediaProjectionScreen(onOpenSettings = { navigate(MainScreenTab.Preference) }) }
             composable(MainScreenTab.Playback.id) { PlaybackScreen(onOpenSettings = { navigate(MainScreenTab.Preference) }) }
             composable("main/codecs") { DeviceCodecScreen(onBack = { navController.popBackStack() }) }
+            composable("main/licenses") { LicenseScreen(onBack = { navController.popBackStack() }) }
             composable(MainScreenTab.Preference.id) {
                 PreferenceScreen(onApplyHdr = { settings ->
                     changingRenderer = true
@@ -106,7 +107,7 @@ fun MainScreen(
                     } finally {
                         changingRenderer = false
                     }
-                }, onOpenCodecs = { if (!changingRenderer) navController.navigate("main/codecs") }, onApplyRenderer = { renderer ->
+                }, onOpenCodecs = { if (!changingRenderer) navController.navigate("main/codecs") }, onOpenLicenses = { if (!changingRenderer) navController.navigate("main/licenses") }, onApplyRenderer = { renderer ->
                     changingRenderer = true
                     try {
                         onApplyRenderer(renderer)

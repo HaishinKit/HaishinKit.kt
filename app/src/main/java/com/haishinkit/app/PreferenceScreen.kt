@@ -54,6 +54,7 @@ import kotlinx.coroutines.launch
 fun PreferenceScreen(
     modifier: Modifier = Modifier,
     onOpenCodecs: () -> Unit,
+    onOpenLicenses: () -> Unit = {},
     onApplyHdr: suspend (HdrSettings) -> Unit = {},
     onApplyRenderer: suspend (Renderer) -> Unit,
 ) {
@@ -210,6 +211,7 @@ fun PreferenceScreen(
             StudioSection(stringResource(R.string.studio_codecs_title), stringResource(R.string.studio_codecs_help)) {
                 Button(onClick = onOpenCodecs) { Text(stringResource(R.string.studio_codecs_open)) }
             }
+            TextButton(onClick = onOpenLicenses) { Text(stringResource(R.string.licenses_title)) }
             if (BuildConfig.VQMETRIX_AVAILABLE) {
                 StudioSection(stringResource(R.string.studio_tools), stringResource(R.string.studio_tools_help)) {
                     val qualityToolContext = LocalContext.current

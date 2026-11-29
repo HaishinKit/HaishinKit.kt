@@ -170,7 +170,7 @@ class CameraViewModel(
         mixer.screen.addChild(text)
 
         val lottie = LottieScreen(application.applicationContext)
-        lottie.setAnimation(R.raw.a1707149669115)
+        lottie.setAnimation(R.raw.eight_bit_cat)
         lottie.frame.set(0, 0, 200, 200)
         lottie.horizontalAlignment = ScreenObject.HORIZONTAL_ALIGNMENT_RIGHT
         lottie.playAnimation()
@@ -343,7 +343,7 @@ class CameraViewModel(
                 ExampleScreenObjectKind.ANIMATION ->
                     LottieScreen(application.applicationContext).apply {
                         frame = Rect(0, 0, 200, 200)
-                        setAnimation(R.raw.a1707149669115)
+                        setAnimation(R.raw.eight_bit_cat)
                         playAnimation()
                     }
 

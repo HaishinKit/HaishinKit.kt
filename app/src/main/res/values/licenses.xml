@@ -1,0 +1,6 @@
+<resources>
+    <string name="licenses_title">Licenses</string>
+    <string name="licenses_intro">Software notices and sample animation credits included with this app.</string>
+    <string name="licenses_back">Back</string>
+    <string name="licenses_error">License notices could not be loaded.</string>
+</resources>
