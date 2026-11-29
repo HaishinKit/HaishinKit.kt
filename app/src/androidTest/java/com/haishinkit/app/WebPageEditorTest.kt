@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -40,9 +41,27 @@ class WebPageEditorTest {
     @Test
     fun japaneseDarkLandscapeSupportsHtmlAndScrolling() = verify(true)
 
+    @Test fun draftRemainsWhenEditorLeavesCompositionForPictureInPicture() {
+        val draft = WebPageEditorDraft(SampleWebPageSettings.example)
+        val visible = mutableStateOf(true)
+        compose.setContent {
+            MaterialTheme {
+                if (visible.value) ScreenObjectWebPageEditor(draft, false, null, {}, {})
+            }
+        }
+        val html = "<html><body>Unsaved draft</body></html>"
+        compose.onNode(hasSetTextAction() and hasText("HTML")).performScrollTo().performTextReplacement(html)
+        compose.runOnIdle { visible.value = false }
+        compose.waitForIdle()
+        compose.runOnIdle { visible.value = true }
+        compose.onNode(hasSetTextAction() and hasText("HTML")).assertExists()
+        assertEquals(html, draft.html)
+    }
+
     @Suppress("DEPRECATION")
     private fun verify(dark: Boolean) {
         var applied: SampleWebPageSettings? = null
+        val draft = WebPageEditorDraft(SampleWebPageSettings.example)
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
@@ -58,7 +77,7 @@ class WebPageEditorTest {
             compose.setContent {
                 CompositionLocalProvider(LocalContext provides context, LocalConfiguration provides configuration) {
                     MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
-                        ScreenObjectWebPageEditor(SampleWebPageSettings.example, false, null, { applied = it }, {})
+                        ScreenObjectWebPageEditor(draft, false, null, { applied = it }, {})
                     }
                 }
             }

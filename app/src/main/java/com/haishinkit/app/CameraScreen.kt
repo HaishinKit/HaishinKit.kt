@@ -231,7 +231,7 @@ fun CameraScreen(
         editingWeb?.let { request ->
             key(request.target?.id ?: "new-web-page") {
                 ScreenObjectWebPageEditor(
-                    initial = request.initial,
+                    draft = request.draft,
                     saving = viewModel.webEditorSaving,
                     saveError = viewModel.webEditorError,
                     onConfirm = viewModel::saveWebPageEditor,

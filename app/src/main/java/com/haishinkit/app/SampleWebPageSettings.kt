@@ -1,15 +1,17 @@
 package com.haishinkit.app
 
-import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.haishinkit.screen.WebViewScreenObject
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 internal data class SampleWebPageSettings(val url: String = "", val html: String = "", val frameRate: Int = 15) {
     val error: Int?
         get() {
             if (frameRate !in 1..30) return R.string.web_page_invalid_rate
             if (url.isNotBlank()) {
-                val parsed = Uri.parse(url.trim())
-                if (parsed.scheme?.lowercase() !in setOf("http", "https") || parsed.host.isNullOrBlank()) return R.string.web_page_invalid_url
+                if (url.trim().toHttpUrlOrNull() == null) return R.string.web_page_invalid_url
             } else if (html.isBlank()) {
                 return R.string.web_page_required
             }
@@ -41,4 +43,13 @@ internal data class WebPageEditRequest(
     val position: androidx.compose.ui.geometry.Offset?,
     val initial: SampleWebPageSettings,
     val generation: Int,
+    val draft: WebPageEditorDraft = WebPageEditorDraft(initial),
 )
+
+// Kept in the edit request, never in an Activity saved-state Bundle.
+internal class WebPageEditorDraft(initial: SampleWebPageSettings) {
+    var url by mutableStateOf(initial.url)
+    var html by mutableStateOf(initial.html)
+    var rate by mutableStateOf(initial.frameRate.toString())
+    var usesHTML by mutableStateOf(initial.html.isNotEmpty())
+}

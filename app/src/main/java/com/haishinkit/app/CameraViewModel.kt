@@ -49,7 +49,6 @@ import com.haishinkit.screen.WebViewScreenObject
 import com.haishinkit.srt.SrtStream
 import com.haishinkit.stream.StreamSession
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,9 +59,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 class CameraViewModel(
@@ -468,28 +465,15 @@ class CameraViewModel(
                 if (created == null) {
                     check(mixer.screen.findById(target.id) === target) { application.getString(R.string.web_page_not_found) }
                 } else {
-                    var pixels = 640L * 360
-
-                    fun visit(container: ScreenObjectContainer) {
-                        for (child in container.getChildren()) {
-                            if (child is WebViewScreenObject) {
-                                val width = if (child.frame.width() == 0 && child.frame.height() == 0) 1280 else child.bounds.width()
-                                val height = if (child.frame.width() == 0 && child.frame.height() == 0) 720 else child.bounds.height()
-                                pixels += width.toLong().coerceAtLeast(0) * height.toLong().coerceAtLeast(0)
-                            }
-                            if (child is ScreenObjectContainer) visit(child)
-                        }
-                    }
-                    visit(mixer.screen)
-                    check(pixels <= 8_388_608) { application.getString(R.string.web_page_limit) }
+                    check(SampleBitmapLayers.livePixels(mixer.screen) + 640L * 360 <= SampleBitmapLayers.MAXIMUM_PIXELS) { application.getString(R.string.web_page_limit) }
                 }
                 settings.applyTo(target)
                 if (created != null) {
-                    screenObjectDragController.register(target, checkNotNull(request.position))
                     mixer.screen.addChild(target)
                 }
                 installed = true
             }
+            if (created != null) screenObjectDragController.register(created, checkNotNull(request.position))
             Result.success(Unit)
         } catch (cause: CancellationException) {
             throw cause
@@ -726,20 +710,17 @@ class CameraViewModel(
     }
 
     private suspend fun <T : Any> onCompositionFrame(action: () -> T): T {
-        val result = CompletableDeferred<T>()
-        val captured = AtomicBoolean()
+        val request = WebPageFrameRequest(action)
         val callback =
             object : Screen.Callback() {
                 override fun onEnterFrame() {
-                    if (!captured.compareAndSet(false, true)) return
-                    runCatching(action).onSuccess { result.complete(it) }.onFailure { result.completeExceptionally(it) }
+                    request.run()
                 }
             }
         mixer.screen.registerCallback(callback)
         try {
-            return withTimeoutOrNull(5000) { result.await() } ?: error(application.getString(R.string.web_page_preview_not_ready))
+            return request.await(5000) ?: error(application.getString(R.string.web_page_preview_not_ready))
         } finally {
-            captured.set(true)
             mixer.screen.unregisterCallback(callback)
         }
     }

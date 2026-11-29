@@ -27,7 +27,22 @@ class SampleWebPageSettingsTest {
         assertEquals(R.string.web_page_required, SampleWebPageSettings().error)
         assertEquals(R.string.web_page_invalid_url, SampleWebPageSettings(url = "file:///tmp/page.html").error)
         assertEquals(R.string.web_page_invalid_url, SampleWebPageSettings(url = "https://").error)
+        assertEquals(R.string.web_page_invalid_url, SampleWebPageSettings(url = "https://foo bar/overlay").error)
+        assertEquals(R.string.web_page_invalid_url, SampleWebPageSettings(url = "https://example.org:nope/").error)
         assertEquals(R.string.web_page_invalid_rate, SampleWebPageSettings(html = "text", frameRate = 31).error)
+    }
+
+    @Test fun draftSurvivesEditorRemovalWithoutSavingHtmlInABundle() {
+        val request = WebPageEditRequest(null, null, SampleWebPageSettings.example, 0)
+        val draft = request.draft
+        draft.html = "<html>" + "x".repeat(1024 * 1024) + "</html>"
+        draft.url = "https://example.com/"
+        draft.rate = "24"
+        draft.usesHTML = false
+        assertSame(draft, request.draft)
+        assertEquals(1024 * 1024 + 13, request.draft.html.length)
+        assertEquals("24", request.draft.rate)
+        assertFalse(request.draft.usesHTML)
     }
 
     @Test fun editingPreservesGeometryAndCanSwitchFromHtmlToUrlInSceneFiles() {
