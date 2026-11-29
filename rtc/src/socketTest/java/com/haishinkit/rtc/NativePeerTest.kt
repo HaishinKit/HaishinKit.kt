@@ -2,6 +2,7 @@ package com.haishinkit.rtc
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -12,6 +13,25 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
 class NativePeerTest {
+    @Test fun receiverVideoOfferRetainsPliFeedbackAcrossCodecs() {
+        assumeTrue("Enable native integration tests", System.getProperty("haishinkit.rtc.nativeTests") == "true" || System.getProperty("java.vm.name") == "Dalvik")
+        for (codec in RtcVideoCodec.entries) {
+            val offers = LinkedBlockingQueue<String>()
+            val receiver =
+                NativePeer(false, false, true, emptyArray(), { kind, _, text ->
+                    if (kind == NativePeer.SDP) offers.offer(text)
+                }, { _, _, _ -> }, videoCodec = codec)
+            try {
+                receiver.offer()
+                val offer = requireNotNull(offers.poll(10, TimeUnit.SECONDS)) { "Receiver offer gathering timed out" }
+                assertTrue("Receiver must retain PLI feedback", offer.contains("nack pli"))
+                assertFalse("Receiver must not select unnegotiated FIR feedback", offer.contains("ccm fir"))
+            } finally {
+                receiver.close()
+            }
+        }
+    }
+
     @Test fun duplexOpusAndUnicodeDataChannelRoundTrip() {
         assumeTrue("Enable native integration tests", System.getProperty("haishinkit.rtc.nativeTests") == "true" || System.getProperty("java.vm.name") == "Dalvik")
         val offers = LinkedBlockingQueue<String>()

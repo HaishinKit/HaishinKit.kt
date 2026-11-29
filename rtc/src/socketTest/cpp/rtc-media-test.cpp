@@ -204,6 +204,17 @@ int main() {
     fir.incomingChain(feedbacks, [](rtc::message_ptr) {});
     require(keyframes == 2, "A PLI must request exactly one keyframe");
 
+    // A PLI-only receiving description must retain the legacy recovery packet.
+    rtc::Description::Video receiving("video", rtc::Description::Direction::RecvOnly);
+    receiving.addH264Codec(96);
+    receiving.rtpMap(96)->removeFeedback("ccm fir");
+    rtc::RtcpReceivingSession session;
+    session.media(receiving);
+    rtc::message_vector recovery;
+    require(session.requestKeyframe({}, false, [&](rtc::message_ptr message) { recovery.push_back(std::move(message)); }), "PLI recovery request failed");
+    require(recovery.size() == 1 && recovery.front()->size() == rtc::RtcpPli::Size(), "PLI-only recovery must emit one PLI");
+    require(std::to_integer<unsigned>((*recovery.front())[1]) == 206 && (std::to_integer<unsigned>((*recovery.front())[0]) & 31) == 1, "PLI-only recovery emitted FIR");
+
     // Holding a timestamp fixed without a marker must not retain unlimited data.
     BoundedH264Depacketizer bytes(64, 4096);
     for (int i = 0; i < 10000; ++i) {
