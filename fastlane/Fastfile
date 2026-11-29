@@ -96,7 +96,9 @@ lane :document do |options|
   gradle(task: 'dokkaGenerate', project_dir: source, flags: "--init-script #{Shellwords.escape(init_script)}")
   docs = File.join(source, 'docs')
   UI.user_error!('Generated documentation is missing') unless File.file?(File.join(docs, 'index.html'))
-  DocumentationReports.add_redirect(docs)
+  report_source = File.join(source, 'haishinkit', 'module-docs.md')
+  has_report = File.file?(report_source) && File.read(report_source).include?('id="streaming-compatibility"')
+  DocumentationReports.add_redirect(docs, required: has_report)
 
   # Dokka keeps the README's relative screenshot links but does not copy the images.
   # Use the release checkout so a republish keeps that release's screenshots.

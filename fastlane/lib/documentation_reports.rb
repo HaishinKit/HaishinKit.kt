@@ -1,9 +1,11 @@
 require 'fileutils'
 
 module DocumentationReports
-  def self.add_redirect(directory)
+  def self.add_redirect(directory, required: true)
     page = File.join(directory, 'haishinkit', 'index.html')
     unless File.file?(page) && File.read(page).match?(/id=["']streaming-compatibility["']/)
+      return false unless required
+
       raise 'Generated HaishinKit documentation is missing the compatibility report anchor'
     end
 

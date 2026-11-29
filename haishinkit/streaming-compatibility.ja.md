@@ -18,7 +18,7 @@
 
 ## MediaMTXの接続試験
 
-MediaMTX v1.21.4を同一LANのMacで実行しました。配信は各20秒、受信は1回あたり最大8秒です。
+[MediaMTX v1.21.4](https://github.com/bluenviron/mediamtx/releases/tag/v1.21.4)を同一LANのMacで実行しました。配信は各20秒、受信は1回あたり最大8秒です。
 
 | 配信 → 受信 | 映像・音声 | 有効マーカー | 中央値 ms | p95 ms | 最大 ms | 時計差補正の誤差 ms |
 |---|---|---:|---:|---:|---:|---|
@@ -32,7 +32,7 @@ MediaMTX v1.21.4を同一LANのMacで実行しました。配信は各20秒、�
 
 ## Cloudflare Streamの接続試験
 
-各方式を順番に50秒配信しました。HLSはメディア15秒、WHEPは20秒観測しました。
+[Cloudflare Stream](https://www.cloudflare.com/products/stream/)へ、各方式を順番に50秒配信しました。HLSはメディア15秒、WHEPは20秒観測しました。
 
 | 配信 → 受信 | 映像・音声 | 有効マーカー | 中央値 ms | p95 ms | 最大 ms | 時計差補正の誤差 ms |
 |---|---|---:|---:|---:|---:|---|

@@ -333,7 +333,7 @@ Latency runs from timestamp overlay to decoded video, before display. p95 means 
 
 ## MediaMTX connection tests
 
-MediaMTX v1.21.4 on a Mac on the same LAN. Publishing: 20 seconds per case; reception: up to 8 seconds per attempt.
+[MediaMTX v1.21.4](https://github.com/bluenviron/mediamtx/releases/tag/v1.21.4) on a Mac on the same LAN. Publishing: 20 seconds per case; reception: up to 8 seconds per attempt.
 
 | Publish → receive | Video / audio | Valid markers | Median ms | p95 ms | Max ms | Clock-correction error ms |
 |---|---|---:|---:|---:|---:|---|
@@ -347,7 +347,7 @@ MediaMTX v1.21.4 on a Mac on the same LAN. Publishing: 20 seconds per case; rece
 
 ## Cloudflare Stream connection tests
 
-Publishing: 50 seconds per case. HLS reception: 15 seconds of media; WHEP reception: 20 seconds. Methods ran sequentially.
+[Cloudflare Stream](https://www.cloudflare.com/products/stream/). Publishing: 50 seconds per case. HLS reception: 15 seconds of media; WHEP reception: 20 seconds. Methods ran sequentially.
 
 | Publish → receive | Video / audio | Valid markers | Median ms | p95 ms | Max ms | Clock-correction error ms |
 |---|---|---:|---:|---:|---:|---|
