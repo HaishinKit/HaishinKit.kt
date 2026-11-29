@@ -14,6 +14,7 @@ import com.haishinkit.media.MediaBuffer
 import com.haishinkit.media.MediaMixer
 import com.haishinkit.media.MediaType
 import com.haishinkit.media.audio.PcmAudioFormat
+import java.io.IOException
 import java.nio.ByteBuffer
 
 /**
@@ -89,6 +90,9 @@ class AudioRecordSource(
                 cachedAudioRecord
             }
 
+    /** Current capture session, without creating a recorder. Null while closed. */
+    val audioSessionId: Int? get() = cachedAudioRecord?.audioSessionId
+
     @Volatile
     private var cachedAudioRecord: AudioRecord? = null
     private val recorderLock = Any()
@@ -135,7 +139,20 @@ class AudioRecordSource(
         }
     }
 
-    override fun read(track: Int): MediaBuffer {
+    override fun read(track: Int): MediaBuffer = capture(track, false)
+
+    /**
+     * Reads PCM like [read], but throws [IOException] for negative AudioRecord error codes.
+     * A valid zero-byte read still returns an empty buffer. Use this when an input pipeline
+     * must retire a failed recorder rather than continue polling empty PCM.
+     */
+    @Throws(IOException::class)
+    fun readChecked(track: Int): MediaBuffer = capture(track, true)
+
+    private fun capture(
+        track: Int,
+        throwOnError: Boolean,
+    ): MediaBuffer {
         byteBuffer.clear()
         val recorder = cachedAudioRecord
         val result =
@@ -146,6 +163,10 @@ class AudioRecordSource(
             }
         // Direct-buffer reads do not advance position. Do not forward stale PCM after
         // short reads or input changes, and keep the downstream encoder running.
+        if (throwOnError && result < 0) {
+            byteBuffer.limit(0)
+            throw IOException("AudioRecord.read failed ($result)")
+        }
         byteBuffer.limit(result.coerceAtLeast(0))
         if (isMuted && result > 0) {
             for (index in 0 until result) byteBuffer.put(index, 0.toByte())
