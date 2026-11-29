@@ -87,11 +87,15 @@ class WebViewScreenObject(context: Context, id: String? = null) : ImageScreenObj
     private val result = AtomicReference<Frame?>(null)
     private val failedRevision = AtomicInteger(-1)
     private var extra: Map<String, String> = emptyMap()
+
+    @Volatile
     private var revision = 0
     private var lastRequestNanos: Long? = null
     private var imageWidth = 0
     private var imageHeight = 0
     private var imageRevision = -1
+
+    @Volatile
     private var needsClear = false
     private var uploadedTexture = -1
     private var uploadedRenderer: WeakReference<Renderer>? = null
@@ -188,13 +192,21 @@ class WebViewScreenObject(context: Context, id: String? = null) : ImageScreenObj
         val requestedHtml = html
         handler.post {
             try {
+                if (!isRunning || revision != version) return@post
                 if (pageRevision != version) {
                     page?.close()
                     page = Page(applicationContext, requestedUrl, requestedHtml) { failedRevision.set(version) }
                     pageRevision = version
                 }
+                if (!isRunning || revision != version) return@post
                 val image = page?.snapshot(width, height)
-                if (image != null) result.getAndSet(Frame(version, image))?.bitmap?.recycle()
+                if (image != null) {
+                    if (isRunning && revision == version) {
+                        result.getAndSet(Frame(version, image))?.bitmap?.recycle()
+                    } else {
+                        image.recycle()
+                    }
+                }
             } catch (_: RuntimeException) {
                 // A missing/failed browser provider must not terminate the application.
                 page?.close()

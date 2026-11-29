@@ -16,9 +16,46 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.nio.ByteBuffer
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 @RunWith(AndroidJUnit4::class)
 class WebViewRenderingTest {
+    @Test fun stopBeforeQueuedCaptureRunsDoesNotCreateTheRetiredPage() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val web =
+            WebViewScreenObject(instrumentation.targetContext).apply {
+                html = "<html><body>retired page</body></html>"
+                frame = Rect(0, 0, 64, 64)
+            }
+        val renderer =
+            object : Renderer {
+                override fun layout(screenObject: ScreenObject) {}
+
+                override fun draw(screenObject: ScreenObject) {}
+            }
+        val observed = CountDownLatch(1)
+        val createdPage = AtomicBoolean(true)
+        instrumentation.runOnMainSync {
+            // Hold the main looper while the compositor queues its first capture.
+            val composition = Thread { web.layout(renderer) }
+            composition.start()
+            composition.join(3000)
+            assertFalse(composition.isAlive)
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                val pageField = WebViewScreenObject::class.java.getDeclaredField("page").apply { isAccessible = true }
+                createdPage.set(pageField.get(web) != null)
+                observed.countDown()
+            }
+            // This cancellation occurs before both the capture and the observation above run.
+            web.stop()
+        }
+        assertTrue(observed.await(5, TimeUnit.SECONDS))
+        assertFalse(createdPage.get())
+        instrumentation.waitForIdleSync()
+    }
+
     @Test fun hiddenStopStartDoesNotCreateAPageDuringCleanup() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val web = WebViewScreenObject(instrumentation.targetContext).apply { html = "<b>hidden</b>" }
