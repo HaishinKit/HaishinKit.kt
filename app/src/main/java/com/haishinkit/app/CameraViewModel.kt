@@ -223,6 +223,7 @@ class CameraViewModel(
                     AssetScreenObject.findAssets(mixer.screen).forEach { it.close() }
                     pausedAssets.clear()
                     if (!assetPlaybackEnabled) {
+                        container.findByClass(WebViewScreenObject::class.java).forEach { it.stop() }
                         AssetScreenObject.findAssets(container).forEach { asset ->
                             if (asset.isReading) pausedAssets.add(asset)
                             asset.cancelReading()

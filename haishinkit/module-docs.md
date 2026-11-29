@@ -571,3 +571,5 @@ Only load trusted scenes: pages can run JavaScript and make network requests. Na
 **Web page playback audio is not imported into MediaMixer.** This object has no audio track. Media autoplay requires a user gesture; this feature is intended for captions and browser graphics. It does not use screen capture or playback-audio capture.
 
 Software snapshots may omit protected media, hardware-accelerated video, WebGL, and other browser surfaces. There is no pointer/keyboard interaction or guaranteed video-frame synchronization. Rendering depends on the installed Android System WebView and may differ from the Swift browser engine. Test each actual page on target devices.
+
+Stopping releases the browser on the main thread and schedules bitmap clearing on the next composition layout, even when hidden. Keep the object attached through that layout when retaining a stopped scene; discard detached objects rather than retaining their last bitmap indefinitely. On Android 8 or later, browser-renderer termination stops only the affected overlay; use `start()` to create a new browser after the failure has been observed by the compositor.

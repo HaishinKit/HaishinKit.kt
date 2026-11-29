@@ -4,12 +4,14 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.opengl.GLES20
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.haishinkit.gles.Framebuffer
 import com.haishinkit.gles.GraphicsContext
 import com.haishinkit.screen.scene.SceneFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,6 +19,62 @@ import java.nio.ByteBuffer
 
 @RunWith(AndroidJUnit4::class)
 class WebViewRenderingTest {
+    @SdkSuppress(minSdkVersion = 29)
+    @Test
+    fun rendererTerminationStopsOnlyTheOverlayAndCanRestart() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val web =
+            WebViewScreenObject(instrumentation.targetContext).apply {
+                html = "<html><body style='background:#ff0000'></body></html>"
+                frame = Rect(0, 0, 64, 64)
+            }
+        val parent =
+            ScreenObjectContainer().apply {
+                frame = Rect(0, 0, 64, 64)
+                addChild(web)
+            }
+        val renderer =
+            object : Renderer {
+                override fun layout(screenObject: ScreenObject) {}
+
+                override fun draw(screenObject: ScreenObject) {}
+            }
+        try {
+            for (i in 0 until 100) {
+                parent.layout(renderer)
+                if (web.bitmap?.getPixel(32, 32) == Color.RED) break
+                Thread.sleep(100)
+            }
+            assertEquals(Color.RED, web.bitmap?.getPixel(32, 32))
+            var terminated = false
+            instrumentation.runOnMainSync {
+                val pageField = WebViewScreenObject::class.java.getDeclaredField("page").apply { isAccessible = true }
+                val page = pageField.get(web)!!
+                val viewField = page.javaClass.getDeclaredField("view").apply { isAccessible = true }
+                terminated = (viewField.get(page) as android.webkit.WebView).webViewRenderProcess?.terminate() == true
+            }
+            assertTrue(terminated)
+            for (i in 0 until 100) {
+                parent.layout(renderer)
+                if (!web.isRunning) break
+                Thread.sleep(100)
+            }
+            assertFalse(web.isRunning)
+            assertNull(web.bitmap)
+            web.start()
+            for (i in 0 until 100) {
+                parent.layout(renderer)
+                if (web.bitmap?.getPixel(32, 32) == Color.RED) break
+                Thread.sleep(100)
+            }
+            assertEquals(Color.RED, web.bitmap?.getPixel(32, 32))
+        } finally {
+            web.stop()
+            parent.layout(renderer)
+            instrumentation.waitForIdleSync()
+        }
+    }
+
     @Test fun transparentScriptedPageCompositesWithoutDoublePremultiplication() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val graphics = GraphicsContext()
@@ -97,6 +155,11 @@ class WebViewRenderingTest {
             assertEquals(40, web.bitmap!!.height)
             web.stop()
             assertFalse(web.isRunning)
+            val parent = web.parent!!
+            parent.isVisible = false
+            parent.layout(renderer)
+            assertNull(web.bitmap)
+            parent.isVisible = true
             web.start()
             awaitColor(Color.BLUE)
         } finally {

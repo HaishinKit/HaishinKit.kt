@@ -61,6 +61,13 @@ class WebViewScreenObjectTest {
         parent.isVisible = true
         assertTrue(web.shouldInvalidateLayout)
         web.stop()
+        parent.layout(
+            object : Renderer {
+                override fun layout(screenObject: ScreenObject) {}
+
+                override fun draw(screenObject: ScreenObject) {}
+            },
+        )
         assertFalse(web.shouldInvalidateLayout)
         web.start()
         assertTrue(web.shouldInvalidateLayout)

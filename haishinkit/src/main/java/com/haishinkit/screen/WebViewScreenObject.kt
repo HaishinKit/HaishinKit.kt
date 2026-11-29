@@ -10,11 +10,13 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.View
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -71,6 +73,8 @@ class WebViewScreenObject(context: Context, id: String? = null) : ImageScreenObj
 
     override var shouldInvalidateLayout: Boolean
         get() {
+            if (failedRevision.get() == revision) return true
+            if (needsClear) return true
             if (!isRunning) return false
             var node: ScreenObject? = this
             while (node != null) {
@@ -85,12 +89,14 @@ class WebViewScreenObject(context: Context, id: String? = null) : ImageScreenObj
     private val handler = Handler(Looper.getMainLooper())
     private val inFlight = AtomicBoolean(false)
     private val result = AtomicReference<Frame?>(null)
+    private val failedRevision = AtomicInteger(-1)
     private var extra: Map<String, String> = emptyMap()
     private var revision = 0
     private var lastRequestNanos: Long? = null
     private var imageWidth = 0
     private var imageHeight = 0
     private var imageRevision = -1
+    private var needsClear = false
     private var uploadedTexture = -1
     private var uploadedRenderer: Renderer? = null
 
@@ -109,6 +115,7 @@ class WebViewScreenObject(context: Context, id: String? = null) : ImageScreenObj
     @Synchronized
     fun stop() {
         isRunning = false
+        needsClear = true
         // Do not recycle a GPU input from a lifecycle thread while it may still be in use.
         revision++
         lastRequestNanos = null
@@ -127,6 +134,7 @@ class WebViewScreenObject(context: Context, id: String? = null) : ImageScreenObj
 
     @Synchronized
     override fun layout(renderer: Renderer) {
+        if (failedRevision.getAndSet(-1) == revision) stop()
         val oldLeft = bounds.left
         val oldTop = bounds.top
         val oldRight = bounds.right
@@ -137,7 +145,13 @@ class WebViewScreenObject(context: Context, id: String? = null) : ImageScreenObj
         val height = bounds.height()
         if (!shouldInvalidateLayout || (html.isEmpty() && !allowed(url)) || width !in 1..4096 || height !in 1..4096 || width.toLong() * height > 8_388_608) {
             bitmap = null
+            needsClear = false
             return
+        }
+        if (!isRunning || needsClear) {
+            bitmap = null
+            needsClear = false
+            if (!isRunning) return
         }
         if (imageRevision != revision || imageWidth != width || imageHeight != height) bitmap = null
         var updated = false
@@ -170,7 +184,7 @@ class WebViewScreenObject(context: Context, id: String? = null) : ImageScreenObj
             try {
                 if (pageRevision != version) {
                     page?.close()
-                    page = Page(applicationContext, requestedUrl, requestedHtml)
+                    page = Page(applicationContext, requestedUrl, requestedHtml) { failedRevision.set(version) }
                     pageRevision = version
                 }
                 val image = page?.snapshot(width, height)
@@ -208,8 +222,9 @@ class WebViewScreenObject(context: Context, id: String? = null) : ImageScreenObj
     private data class Frame(val revision: Int, val bitmap: Bitmap)
 
     @SuppressLint("SetJavaScriptEnabled")
-    private class Page(context: Context, url: String, html: String) {
+    private class Page(context: Context, url: String, html: String, onGone: () -> Unit) {
         private val view = WebView(context)
+        private var closed = false
 
         init {
             view.setBackgroundColor(Color.TRANSPARENT)
@@ -224,6 +239,15 @@ class WebViewScreenObject(context: Context, id: String? = null) : ImageScreenObj
             }
             view.webViewClient =
                 object : WebViewClient() {
+                    override fun onRenderProcessGone(
+                        view: WebView,
+                        detail: RenderProcessGoneDetail,
+                    ): Boolean {
+                        close()
+                        onGone()
+                        return true
+                    }
+
                     override fun shouldOverrideUrlLoading(
                         view: WebView,
                         request: WebResourceRequest,
@@ -245,14 +269,16 @@ class WebViewScreenObject(context: Context, id: String? = null) : ImageScreenObj
         fun snapshot(
             width: Int,
             height: Int,
-        ): Bitmap {
+        ): Bitmap? {
+            if (closed) return null
             view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
             view.layout(0, 0, width, height)
             return Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
         }
 
         fun close() {
-            view.stopLoading()
+            if (closed) return
+            closed = true
             view.destroy()
         }
     }
