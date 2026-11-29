@@ -51,6 +51,7 @@ def main():
     fig, axes = plt.subplots(len(documents), 3, figsize=(13, 3.4 * len(documents)),
                              squeeze=False, sharex="col", constrained_layout=True)
     maxima = [0.0] * len(STAGES)
+    minima = [0.0] * len(STAGES)
     for row, doc in enumerate(documents):
         for column, (key, label) in enumerate(STAGES):
             ax = axes[row, column]
@@ -58,6 +59,7 @@ def main():
                 trials = [t for t in doc["results"] if t["backend"] == backend]
                 samples = np.sort(np.concatenate([intervals(t, key) for t in trials]))
                 maxima[column] = max(maxima[column], float(samples[-1]))
+                minima[column] = min(minima[column], float(samples[0]))
                 # Validate that the plotted samples reproduce the stored per-trial p99.
                 for trial in trials:
                     actual = np.quantile(intervals(trial, key), .99, method="inverted_cdf")
@@ -71,7 +73,9 @@ def main():
             ax.grid(alpha=.2)
             ax.legend(loc="lower right")
     for column, maximum in enumerate(maxima):
-        axes[0, column].set_xlim(0, maximum * 1.04)
+        minimum = minima[column]
+        left = minimum - (maximum - minimum) * .04 if minimum < 0 else 0
+        axes[0, column].set_xlim(left, max(maximum * 1.04, .04))
     fig.suptitle("1080p / 30 fps camera — pooled interval distributions\n"
                  "Recorded trials pooled per backend; dotted line = 33.333 ms", fontsize=13)
     save(fig, "camera-interval-distributions.png")

@@ -100,17 +100,20 @@ internal class BenchmarkCameraFeed(context: Context, override val videoSize: Siz
 
     fun stop() {
         if (!closing.compareAndSet(false, true)) return
-        check(
-            handler.post {
-                session?.close()
-                device?.close()
-                if (device == null) closed.countDown()
-            },
-        )
-        check(closed.await(10, TimeUnit.SECONDS)) { "Camera close timed out" }
-        thread.quitSafely()
-        thread.join(5000)
-        check(!thread.isAlive)
+        try {
+            check(
+                handler.post {
+                    session?.close()
+                    device?.close()
+                    if (device == null) closed.countDown()
+                },
+            )
+            check(closed.await(10, TimeUnit.SECONDS)) { "Camera close timed out" }
+        } finally {
+            thread.quitSafely()
+            thread.join(5000)
+            check(!thread.isAlive)
+        }
     }
 
     override suspend fun open(mixer: MediaMixer): Result<Unit> = runCatching { startDevice() }

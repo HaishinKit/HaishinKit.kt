@@ -26,6 +26,9 @@ import com.haishinkit.screen.Screen
 import com.haishinkit.screen.VideoScreenObject
 import org.json.JSONArray
 import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
@@ -91,6 +94,30 @@ class CameraCodecIntervalBenchmarkTest {
     fun exportLastResult() {
         assumeTrue(arguments.getString("cameraIntervalExport") == "true")
         emit(JSONObject(File(context.filesDir, "camera-codec-intervals.json").readText()))
+    }
+
+    @Test(timeout = 20_000)
+    fun closeTimeoutStopsCameraWorker() {
+        assumeTrue(arguments.getString("cameraIntervalCleanupTest") == "true")
+        val camera = BenchmarkCameraFeed(context, Size(1920, 1080))
+        // With no device, stop counts down once. Keep the close signal outstanding.
+        camera.javaClass.getDeclaredField("closed").apply { isAccessible = true }.set(camera, CountDownLatch(2))
+        var worker: Thread? = null
+        try {
+            try {
+                camera.stop()
+                fail("Expected a camera close timeout")
+            } catch (error: IllegalStateException) {
+                assertEquals("Camera close timed out", error.message)
+            }
+            worker = camera.javaClass.getDeclaredMethod("getThread").apply { isAccessible = true }.invoke(camera) as Thread
+            assertFalse("Camera worker survived the close timeout", worker.isAlive)
+        } finally {
+            // Also release the worker if this regression test fails on older code.
+            val thread = worker ?: camera.javaClass.getDeclaredMethod("getThread").apply { isAccessible = true }.invoke(camera) as Thread
+            (thread as android.os.HandlerThread).quitSafely()
+            thread.join(5000)
+        }
     }
 
     private fun emit(document: JSONObject) {
