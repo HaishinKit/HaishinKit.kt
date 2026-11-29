@@ -168,7 +168,6 @@ class NetSocketImpl :
                 val remaining = buffer.remaining().toLong()
                 outputStream.write(buffer.array(), 0, buffer.remaining())
                 outputStream.flush()
-                outputQueue.remove(write)
                 totalBytesOut.addAndGet(remaining)
                 queueBytesOut.addAndGet(remaining * -1)
                 runCatching { write.onWritten?.invoke() }.onFailure { Log.w(TAG, "Socket write completion callback failed", it) }
@@ -177,10 +176,10 @@ class NetSocketImpl :
                 }
             } catch (e: SocketException) {
                 Log.w(TAG, "Socket write failed; closing the connection", e)
-                close(false)
+                close(true)
             } catch (e: IOException) {
                 Log.w(TAG, "Socket write failed; closing the connection", e)
-                close(false)
+                close(true)
             }
         }
     }
