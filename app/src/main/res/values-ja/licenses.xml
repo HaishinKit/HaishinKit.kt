@@ -1,0 +1,6 @@
+<resources>
+    <string name="licenses_title">ライセンス</string>
+    <string name="licenses_intro">このアプリに含まれるソフトウェアの告知とサンプルアニメーションのクレジットです。</string>
+    <string name="licenses_back">戻る</string>
+    <string name="licenses_error">ライセンス情報を読み込めませんでした。</string>
+</resources>

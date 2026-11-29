@@ -4,6 +4,10 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+// Resource-backed license tests need the app manifest (API 29); existing JVM tests
+// deliberately cover API 28 without it. Run separately with -PlicenseUiTests=true.
+val licenseUiTests = providers.gradleProperty("licenseUiTests").orElse("false").map(String::toBoolean).get()
+
 android {
     namespace = "com.haishinkit.app"
     compileSdk = 37
@@ -32,6 +36,16 @@ android {
     }
 
     testBuildType = "uiTest"
+    testOptions {
+        unitTests.isIncludeAndroidResources = licenseUiTests
+        unitTests.all { test ->
+            if (licenseUiTests) {
+                test.include("**/LicenseCatalogTest.class", "**/LicenseScreenTest.class")
+            } else {
+                test.exclude("**/LicenseCatalogTest.class", "**/LicenseScreenTest.class")
+            }
+        }
+    }
     sourceSets.getByName("androidTest").assets.srcDir("../haishinkit/src/androidTest/assets")
 
     buildTypes {
@@ -125,6 +139,8 @@ dependencies {
     implementation(libs.androidx.material3)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
@@ -135,6 +151,7 @@ dependencies {
     implementation(libs.ktor.client.okhttp)
     implementation(libs.okhttp)
     debugImplementation(libs.androidx.ui.tooling)
+    debugImplementation(libs.androidx.ui.test.manifest)
     add("uiTestImplementation", libs.androidx.ui.test.manifest)
     // LeakCanary rejects non-debuggable APKs; keep it with the debugger test build.
     add("uiTestImplementation", libs.leakcanary.android)

@@ -1,0 +1,55 @@
+package com.haishinkit.app
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import com.airbnb.lottie.LottieCompositionFactory
+import com.airbnb.lottie.LottieDrawable
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [29], application = Application::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class LicenseCatalogTest {
+    @Test fun catCreditAndFullTermsAreAvailableOffline() {
+        val assets = RuntimeEnvironment.getApplication().assets
+        val entries = loadLicenseCatalog(assets)
+        assertEquals(entries.size, entries.map { it.path }.distinct().size)
+        val cat = entries.single { it.path == "licenses/8-bit-cat.txt" }
+        val text = assets.open(cat.path).bufferedReader().use { it.readText() }
+        assertTrue(text.contains("Yaamin Mohamed"))
+        assertTrue(text.contains("https://lottiefiles.com/free-animation/8-bit-cat-BSlQH8qg6q"))
+        assertTrue(text.contains("Permission is hereby granted"))
+        assertTrue(text.contains("FILES ARE PROVIDED"))
+        assertTrue(entries.any { it.title == "Lottie for Android" })
+        assertTrue(entries.any { it.title == "HaishinKit" })
+    }
+
+    @Test fun catResourceDecodesAndChangesPose() {
+        val context = RuntimeEnvironment.getApplication()
+        val result = context.resources.openRawResource(R.raw.eight_bit_cat).use { LottieCompositionFactory.fromJsonInputStreamSync(it, null) }
+        assertNotNull(result.value)
+        val drawable = LottieDrawable()
+        drawable.composition = result.value
+        drawable.setBounds(0, 0, 200, 200)
+        fun render(progress: Float): IntArray {
+            drawable.progress = progress
+            val bitmap = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888)
+            drawable.draw(Canvas(bitmap))
+            return IntArray(200 * 200).also { bitmap.getPixels(it, 0, 200, 0, 0, 200, 200) }
+        }
+        val first = render(0f)
+        val next = render(0.15f)
+        assertTrue(first.any { it ushr 24 != 0 })
+        assertFalse(first.contentEquals(next))
+    }
+}
