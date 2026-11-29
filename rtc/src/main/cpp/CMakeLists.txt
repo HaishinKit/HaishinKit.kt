@@ -35,10 +35,10 @@ set(NO_TESTS ON CACHE BOOL "" FORCE)
 set(NO_EXAMPLES ON CACHE BOOL "" FORCE)
 set(TEST_APPS OFF CACHE BOOL "" FORCE)
 # Keep the old patched checkout and its populate stamps out of this release.
-set(FETCHCONTENT_BASE_DIR "${FETCHCONTENT_BASE_DIR}/libdatachannel-0.24.8")
+set(FETCHCONTENT_BASE_DIR "${FETCHCONTENT_BASE_DIR}/libdatachannel-0.24.9")
 FetchContent_Declare(datachannel
     GIT_REPOSITORY https://github.com/paullouisageneau/libdatachannel.git
-    GIT_TAG 6c50b6d88fd691957f1d7df0d80875e9cd57606b
+    GIT_TAG bdd115e4f8f303591cb8d1932efed4375036a112
     GIT_SUBMODULES deps/json deps/libsrtp deps/plog deps/usrsctp
     GIT_SUBMODULES_RECURSE TRUE)
 FetchContent_GetProperties(datachannel)
@@ -48,8 +48,8 @@ if(NOT datachannel_POPULATED)
         # Use the exact libdatachannel gitlink revision without relying on
         # the runner's Git mirror to serve that submodule commit.
         FetchContent_Declare(rtc_libjuice
-            URL https://codeload.github.com/paullouisageneau/libjuice/tar.gz/4fa015bb029c254443e01f1ead24360df40ceb2e
-            URL_HASH SHA256=0178a47ffd103cc8735b8927a10af2d4ce25c2fb426b27af4bfe417b76c07485
+            URL https://codeload.github.com/paullouisageneau/libjuice/tar.gz/9924b454794e00237192c799b7d07d9c7b00af2e
+            URL_HASH SHA256=fae77ffe265e7d0634d70b19fe4d1b19de7268a2f89b48691a49768095f00338
             SOURCE_DIR "${datachannel_SOURCE_DIR}/deps/libjuice")
         FetchContent_Populate(rtc_libjuice)
     endif()
