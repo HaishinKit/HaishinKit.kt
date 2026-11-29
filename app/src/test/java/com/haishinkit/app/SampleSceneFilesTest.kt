@@ -368,6 +368,29 @@ class SampleSceneFilesTest {
         assertThrows(IllegalArgumentException::class.java) { SampleSceneFiles(RuntimeEnvironment.getApplication()).prepare(file) }
     }
 
+    @Test fun webViewRestoresAndReexportsWithoutMediaAndLimitsViewportBudget() {
+        val store = SampleSceneFiles(RuntimeEnvironment.getApplication())
+        val web = node("webView", "web", mapOf("html" to "<b>配信</b>", "url" to "https://example.com/", "frameRate" to "10"))
+        try {
+            val loaded = store.prepare(SceneFile(root(listOf(web))))
+            val container = store.create(loaded)
+            val restored = container.findById("web") as com.haishinkit.screen.WebViewScreenObject
+            assertEquals("<b>配信</b>", restored.html)
+            store.install(loaded)
+            val saved = SceneFile.read(store.encode(store.capture(container)))
+            assertEquals("webView", saved.snapshot.children.single().type)
+            assertEquals("<b>配信</b>", saved.snapshot.children.single().elements["html"])
+            assertEquals(0, saved.resources.size)
+            restored.stop()
+            val huge = web.copy(size = ScreenObjectSnapshot.Size(4096, 2048))
+            assertThrows(IllegalArgumentException::class.java) {
+                store.prepare(SceneFile(root(listOf(huge, huge.copy(id = "another")))))
+            }
+        } finally {
+            store.close()
+        }
+    }
+
     private fun root(children: List<ScreenObjectSnapshot>) = node("screen", "root").copy(size = ScreenObjectSnapshot.Size(1280, 720), children = children)
 
     private fun node(

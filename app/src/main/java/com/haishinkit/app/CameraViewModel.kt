@@ -39,6 +39,7 @@ import com.haishinkit.media.source.Camera2Source
 import com.haishinkit.rtc.RtcStream
 import com.haishinkit.screen.AssetScreenObject
 import com.haishinkit.screen.ImageScreenObject
+import com.haishinkit.screen.WebViewScreenObject
 import com.haishinkit.screen.Screen
 import com.haishinkit.screen.ScreenObject
 import com.haishinkit.screen.ScreenObjectContainer
@@ -218,6 +219,7 @@ class CameraViewModel(
                         mainCameraSource = source
                     }
                     mixer.screen.findByClass(LottieScreen::class.java).forEach { it.cancelAnimation() }
+                    mixer.screen.findByClass(WebViewScreenObject::class.java).forEach { it.stop() }
                     AssetScreenObject.findAssets(mixer.screen).forEach { it.close() }
                     pausedAssets.clear()
                     if (!assetPlaybackEnabled) {
@@ -550,6 +552,7 @@ class CameraViewModel(
     }
 
     fun startRunning() {
+        mixer.screen.findByClass(WebViewScreenObject::class.java).forEach { it.start() }
         assetPlaybackEnabled = true
         val current = AssetScreenObject.findAssets(mixer.screen).toSet()
         pausedAssets.filter { it in current }.forEach { asset -> asset.sourceUri?.let { asset.startReading(it) } }
@@ -569,6 +572,7 @@ class CameraViewModel(
     }
 
     fun stopRunning() {
+        mixer.screen.findByClass(WebViewScreenObject::class.java).forEach { it.stop() }
         onCompositionStopping?.invoke()
         assetPlaybackEnabled = false
         AssetScreenObject.findAssets(mixer.screen).forEach { asset ->
@@ -591,6 +595,7 @@ class CameraViewModel(
 
     override suspend fun stopForRendererChange() {
         onCompositionStopping?.invoke()
+        mixer.screen.findByClass(WebViewScreenObject::class.java).forEach { it.stop() }
         AssetScreenObject.findAssets(mixer.screen).forEach { it.close() }
         pausedAssets.clear()
 
@@ -616,6 +621,7 @@ class CameraViewModel(
         RendererPreference.unregister(this)
         super.onCleared()
         cameraDeviceManager.release()
+        mixer.screen.findByClass(WebViewScreenObject::class.java).forEach { it.stop() }
         AssetScreenObject.findAssets(mixer.screen).forEach { it.close() }
         pausedAssets.clear()
         mixer.dispose()
@@ -706,6 +712,8 @@ class CameraViewModel(
     }
 
     private fun cancelAnimations(target: ScreenObject) {
+        (target as? WebViewScreenObject)?.stop()
+        (target as? ScreenObjectContainer)?.findByClass(WebViewScreenObject::class.java)?.forEach { it.stop() }
         (target as? AssetScreenObject)?.let {
             pausedAssets.remove(it)
             it.close()
