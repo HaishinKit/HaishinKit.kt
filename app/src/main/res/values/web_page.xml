@@ -16,4 +16,5 @@
     <string name="web_page_not_found">This web page has been removed.</string>
     <string name="web_page_limit">Web page layers exceed the scene viewport limits.</string>
     <string name="web_page_preview_not_ready">Preview is not ready. Try again.</string>
+    <string name="web_page_content_limit">Web page content exceeds the scene JSON limit of 4 MiB. Reduce the HTML.</string>
 </resources>

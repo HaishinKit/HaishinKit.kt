@@ -11,7 +11,8 @@ internal data class SampleWebPageSettings(val url: String = "", val html: String
         get() {
             if (frameRate !in 1..30) return R.string.web_page_invalid_rate
             if (url.isNotBlank()) {
-                if (url.trim().toHttpUrlOrNull() == null) return R.string.web_page_invalid_url
+                val address = url.trim()
+                if ((!address.startsWith("https://", true) && !address.startsWith("http://", true)) || address.toHttpUrlOrNull() == null) return R.string.web_page_invalid_url
             } else if (html.isBlank()) {
                 return R.string.web_page_required
             }

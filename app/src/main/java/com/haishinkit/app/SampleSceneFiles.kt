@@ -183,6 +183,9 @@ internal class SampleSceneFiles(private val context: Context) {
                 val width = if (node.size.width > 0) node.size.width.toLong() else (parentWidth - node.layoutMargin.left - node.layoutMargin.right + node.size.width).coerceAtLeast(0)
                 val height = if (node.size.height > 0) node.size.height.toLong() else (parentHeight - node.layoutMargin.top - node.layoutMargin.bottom + node.size.height).coerceAtLeast(0)
                 val drawable = materialize && supported(node)
+                if (drawable && node.type == "text") {
+                    require(parentWidth in 0..Int.MAX_VALUE.toLong() && parentHeight in 0..Int.MAX_VALUE.toLong())
+                }
                 if (drawable) {
                     renderedPixels +=
                         SampleBitmapLayers.pixels(

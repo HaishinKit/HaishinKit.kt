@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -46,6 +47,9 @@ class WebPageEditorDeviceTest {
                     assertEquals("https://example.com/overlay", edited.initial.url)
                     assertEquals(10, edited.initial.frameRate)
                     assertEquals(previousFrame, web.frame)
+                    val rejected = model.applyWebPage(edited, SampleWebPageSettings(html = "x".repeat(4 * 1024 * 1024)))
+                    assertTrue(rejected.isFailure)
+                    assertEquals(edited.initial, model.editWebPage(web).getOrThrow().initial)
                     model.removeFocusedScreenObject()
                     assertFalse(web.isRunning)
                 } finally {

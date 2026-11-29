@@ -29,6 +29,8 @@ class SampleWebPageSettingsTest {
         assertEquals(R.string.web_page_invalid_url, SampleWebPageSettings(url = "https://").error)
         assertEquals(R.string.web_page_invalid_url, SampleWebPageSettings(url = "https://foo bar/overlay").error)
         assertEquals(R.string.web_page_invalid_url, SampleWebPageSettings(url = "https://example.org:nope/").error)
+        assertEquals(R.string.web_page_invalid_url, SampleWebPageSettings(url = "https:example.com").error)
+        assertEquals(R.string.web_page_invalid_url, SampleWebPageSettings(url = "https:/example.com").error)
         assertEquals(R.string.web_page_invalid_rate, SampleWebPageSettings(html = "text", frameRate = 31).error)
     }
 
@@ -43,6 +45,21 @@ class SampleWebPageSettingsTest {
         assertEquals(1024 * 1024 + 13, request.draft.html.length)
         assertEquals("24", request.draft.rate)
         assertFalse(request.draft.usesHTML)
+    }
+
+    @Test fun webContentBudgetIncludesOtherPagesAndJsonEscaping() {
+        val root = ScreenObjectContainer()
+        val context = RuntimeEnvironment.getApplication()
+        val first = WebViewScreenObject(context).apply { html = "a".repeat(2 * 1024 * 1024) }
+        val second = WebViewScreenObject(context).apply { html = "b".repeat(2 * 1024 * 1024) }
+        root.addChild(first)
+        root.addChild(second)
+        val replacement = SampleWebPageSettings(html = "\"".repeat(1024 * 1024))
+        assertTrue(SampleWebContentBudget.replacing(root, first, replacement) > SampleWebContentBudget.MAXIMUM_BYTES)
+        assertTrue(SampleWebContentBudget.replacing(root, first, SampleWebPageSettings.example) < SampleWebContentBudget.MAXIMUM_BYTES)
+        assertTrue(SampleWebContentBudget.bytes(SampleWebPageSettings(html = "あ".repeat(2 * 1024 * 1024))) > SampleWebContentBudget.MAXIMUM_BYTES)
+        first.stop()
+        second.stop()
     }
 
     @Test fun editingPreservesGeometryAndCanSwitchFromHtmlToUrlInSceneFiles() {

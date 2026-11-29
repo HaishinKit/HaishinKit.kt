@@ -16,4 +16,5 @@
     <string name="web_page_not_found">このWebページは削除されました。</string>
     <string name="web_page_limit">Webページのレイヤーがシーンの表示サイズの上限を超えています。</string>
     <string name="web_page_preview_not_ready">プレビューの準備ができていません。もう一度お試しください。</string>
+    <string name="web_page_content_limit">Webページの内容がシーンJSONの上限（4 MiB）を超えています。HTMLを短くしてください。</string>
 </resources>

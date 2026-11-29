@@ -462,6 +462,7 @@ class CameraViewModel(
             onCompositionFrame {
                 check(request.generation == webSceneGeneration.get()) { application.getString(R.string.web_page_changed_scene) }
                 val target = request.target ?: checkNotNull(created)
+                check(SampleWebContentBudget.replacing(mixer.screen, request.target, settings) <= SampleWebContentBudget.MAXIMUM_BYTES) { application.getString(R.string.web_page_content_limit) }
                 if (created == null) {
                     check(mixer.screen.findById(target.id) === target) { application.getString(R.string.web_page_not_found) }
                 } else {
