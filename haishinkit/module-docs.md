@@ -548,6 +548,8 @@ pattern, not a calibrated color, HDR or latency measurement source.
 
 ## Web page overlays
 
+In the Android example, tap an empty part of the publishing preview and choose **WebView**. Choose URL or HTML, set the snapshot rate, and apply. Tap an existing WebView to edit it. New sources use a local HTML clock; page settings are included when saving a `.scene` file.
+
 `WebViewScreenObject(context)` renders a web page as a video-only bitmap overlay. Set `url` to an HTTP(S) page, or `html` to inline HTML (`url` then supplies the base URL). Configure it on the composition thread. The default viewport is 1280 × 720; set `frame` to change it. `frameRate` limits snapshots to 1–30 per second, default 15. Browser work runs on the main thread with one request in flight, while composition uses the last completed bitmap. Viewports above 4096 pixels per dimension or 8,388,608 total pixels render nothing. Call `stop()` before removing or discarding the object to release its browser and clear its image; `start()` recreates the page when rendered again. Hidden objects skip snapshots, but scripts can continue until stopped.
 
 ```kotlin

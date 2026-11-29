@@ -1,0 +1,19 @@
+<resources>
+    <string name="web_page_label">WebView</string>
+    <string name="web_page_edit">Edit web page</string>
+    <string name="web_page_url">Page URL</string>
+    <string name="web_page_base_url">Base URL (optional)</string>
+    <string name="web_page_rate">Snapshot rate (1–30 fps)</string>
+    <string name="web_page_apply">Apply</string>
+    <string name="web_page_applying">Applying…</string>
+    <string name="web_page_cancel">Cancel</string>
+    <string name="web_page_audio_notice">Web page audio is not included.</string>
+    <string name="web_page_invalid_url">Enter a valid HTTP or HTTPS URL.</string>
+    <string name="web_page_invalid_rate">Use a snapshot rate between 1 and 30.</string>
+    <string name="web_page_html_required">Enter HTML to display.</string>
+    <string name="web_page_required">Enter a page URL or HTML.</string>
+    <string name="web_page_changed_scene">The scene changed. Reopen the editor.</string>
+    <string name="web_page_not_found">This web page has been removed.</string>
+    <string name="web_page_limit">Web page layers exceed the scene viewport limits.</string>
+    <string name="web_page_preview_not_ready">Preview is not ready. Try again.</string>
+</resources>

@@ -1,0 +1,75 @@
+package com.haishinkit.app
+
+import android.graphics.Bitmap
+import android.graphics.Rect
+import com.haishinkit.screen.ScreenObjectContainer
+import com.haishinkit.screen.ScreenObjectFactory
+import com.haishinkit.screen.WebViewScreenObject
+import com.haishinkit.screen.scene.SceneFile
+import com.haishinkit.screen.scene.ScreenObjectSnapshotFactory
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [29])
+class SampleWebPageSettingsTest {
+    @Test fun validatesSourceAndFrameRate() {
+        assertNull(SampleWebPageSettings.example.error)
+        assertNull(SampleWebPageSettings(url = " https://example.com/overlay ").error)
+        assertEquals(R.string.web_page_required, SampleWebPageSettings().error)
+        assertEquals(R.string.web_page_invalid_url, SampleWebPageSettings(url = "file:///tmp/page.html").error)
+        assertEquals(R.string.web_page_invalid_url, SampleWebPageSettings(url = "https://").error)
+        assertEquals(R.string.web_page_invalid_rate, SampleWebPageSettings(html = "text", frameRate = 31).error)
+    }
+
+    @Test fun editingPreservesGeometryAndCanSwitchFromHtmlToUrlInSceneFiles() {
+        val context = RuntimeEnvironment.getApplication()
+        val web =
+            WebViewScreenObject(context).apply {
+                frame = Rect(0, 0, 640, 360)
+                layoutMargin.left = 24
+                elements = mapOf("future" to "preserved")
+            }
+        SampleWebPageSettings.example.applyTo(web)
+        val root = ScreenObjectContainer().apply { addChild(web) }
+        SampleWebPageSettings(url = "https://example.com/overlay", frameRate = 10).applyTo(web)
+        val file = SceneFile.read(SceneFile(ScreenObjectSnapshotFactory().create(root)).write())
+        val restored = ScreenObjectFactory(context).create(file.snapshot).findById(web.id) as WebViewScreenObject
+        assertEquals("", restored.html)
+        assertEquals("https://example.com/overlay", restored.url)
+        assertEquals(10, restored.frameRate)
+        assertEquals("preserved", restored.elements["future"])
+        assertEquals(web.frame, restored.frame)
+        assertEquals(24, restored.layoutMargin.left)
+        assertTrue(file.resources.isEmpty())
+        restored.stop()
+        web.stop()
+    }
+
+    @Test fun sameContentAndRateChangesDoNotResetThePageAndNewPagesFollowLifecycle() {
+        val web = WebViewScreenObject(RuntimeEnvironment.getApplication())
+        val settings = SampleWebPageSettings.example
+        settings.applyTo(web)
+        val bitmap = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
+        web.bitmap = bitmap
+        settings.copy(frameRate = 10).applyTo(web)
+        assertSame(bitmap, web.bitmap)
+        val lifecycle = SampleWebOverlays()
+        lifecycle.add(web)
+        assertFalse(web.isRunning)
+        lifecycle.start()
+        assertTrue(web.isRunning)
+        lifecycle.remove(web.id)
+        lifecycle.start()
+        assertFalse(web.isRunning)
+        web.bitmap = null
+    }
+}

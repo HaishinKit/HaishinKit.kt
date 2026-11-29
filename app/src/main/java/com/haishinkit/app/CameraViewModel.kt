@@ -45,9 +45,11 @@ import com.haishinkit.screen.ScreenObjectContainer
 import com.haishinkit.screen.TestSignalScreenObject
 import com.haishinkit.screen.TextScreenObject
 import com.haishinkit.screen.VideoScreenObject
+import com.haishinkit.screen.WebViewScreenObject
 import com.haishinkit.srt.SrtStream
 import com.haishinkit.stream.StreamSession
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,7 +60,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 class CameraViewModel(
     application: Application,
@@ -103,6 +108,10 @@ class CameraViewModel(
 
     internal var sceneFileBusy by mutableStateOf(false)
         private set
+    internal var webEditorRequest by mutableStateOf<WebPageEditRequest?>(null)
+    internal var webEditorSaving by mutableStateOf(false)
+        private set
+    internal var webEditorError by mutableStateOf<String?>(null)
     internal var loadedSceneSize: Size? by mutableStateOf(null)
         private set
 
@@ -137,6 +146,7 @@ class CameraViewModel(
     private var assetPlaybackEnabled = false
     private val pausedAssets = mutableSetOf<AssetScreenObject>()
     private val webOverlays = SampleWebOverlays()
+    private val webSceneGeneration = AtomicInteger()
     private var currentVideoEffect: VideoEffect? = null
     private val sceneFiles = SampleSceneFiles(application.applicationContext)
 
@@ -333,6 +343,7 @@ class CameraViewModel(
         if (sceneFileBusy) return
         val target =
             when (kind) {
+                ExampleScreenObjectKind.WEB_VIEW -> return // Opens the page editor before creating a source.
                 ExampleScreenObjectKind.TEST_SIGNAL ->
                     TestSignalScreenObject().apply { frame = Rect(0, 0, 640, 360) }
                 ExampleScreenObjectKind.TEXT ->
@@ -405,6 +416,89 @@ class CameraViewModel(
             }
         screenObjectDragController.register(target, position)
         mixer.screen.addChild(target)
+    }
+
+    internal fun newWebPage(position: Offset): WebPageEditRequest =
+        WebPageEditRequest(null, position, SampleWebPageSettings.example, webSceneGeneration.get())
+
+    internal fun saveWebPageEditor(settings: SampleWebPageSettings) {
+        val request = webEditorRequest ?: return
+        if (webEditorSaving) return
+        webEditorSaving = true
+        webEditorError = null
+        viewModelScope.launch {
+            try {
+                applyWebPage(request, settings)
+                    .onSuccess { if (webEditorRequest === request) webEditorRequest = null }
+                    .onFailure { webEditorError = it.message }
+            } finally {
+                webEditorSaving = false
+            }
+        }
+    }
+
+    internal suspend fun editWebPage(target: WebViewScreenObject): Result<WebPageEditRequest> =
+        runCatching {
+            check(!sceneFileBusy) { application.getString(R.string.web_page_changed_scene) }
+            val generation = webSceneGeneration.get()
+            val settings =
+                onCompositionFrame {
+                    check(generation == webSceneGeneration.get()) { application.getString(R.string.web_page_changed_scene) }
+                    check(mixer.screen.findById(target.id) === target) { application.getString(R.string.web_page_not_found) }
+                    SampleWebPageSettings(target.url, target.html, target.frameRate)
+                }
+            check(generation == webSceneGeneration.get()) { application.getString(R.string.web_page_changed_scene) }
+            WebPageEditRequest(target, null, settings, generation)
+        }
+
+    internal suspend fun applyWebPage(
+        request: WebPageEditRequest,
+        settings: SampleWebPageSettings,
+    ): Result<Unit> {
+        if (sceneFileBusy) return Result.failure(IllegalStateException(application.getString(R.string.web_page_changed_scene)))
+        settings.error?.let { return Result.failure(IllegalArgumentException(application.getString(it))) }
+        sceneFileBusy = true
+        val created = if (request.target == null) WebViewScreenObject(application.applicationContext).apply { frame = Rect(0, 0, 640, 360) } else null
+        if (created != null) webOverlays.add(created)
+        var installed = false
+        return try {
+            onCompositionFrame {
+                check(request.generation == webSceneGeneration.get()) { application.getString(R.string.web_page_changed_scene) }
+                val target = request.target ?: checkNotNull(created)
+                if (created == null) {
+                    check(mixer.screen.findById(target.id) === target) { application.getString(R.string.web_page_not_found) }
+                } else {
+                    var pixels = 640L * 360
+
+                    fun visit(container: ScreenObjectContainer) {
+                        for (child in container.getChildren()) {
+                            if (child is WebViewScreenObject) {
+                                val width = if (child.frame.width() == 0 && child.frame.height() == 0) 1280 else child.bounds.width()
+                                val height = if (child.frame.width() == 0 && child.frame.height() == 0) 720 else child.bounds.height()
+                                pixels += width.toLong().coerceAtLeast(0) * height.toLong().coerceAtLeast(0)
+                            }
+                            if (child is ScreenObjectContainer) visit(child)
+                        }
+                    }
+                    visit(mixer.screen)
+                    check(pixels <= 8_388_608) { application.getString(R.string.web_page_limit) }
+                }
+                settings.applyTo(target)
+                if (created != null) {
+                    screenObjectDragController.register(target, checkNotNull(request.position))
+                    mixer.screen.addChild(target)
+                }
+                installed = true
+            }
+            Result.success(Unit)
+        } catch (cause: CancellationException) {
+            throw cause
+        } catch (cause: Exception) {
+            Result.failure(cause)
+        } finally {
+            if (created != null && !installed) webOverlays.remove(created.id)
+            sceneFileBusy = false
+        }
     }
 
     internal fun removeFocusedScreenObject() {
@@ -594,6 +688,8 @@ class CameraViewModel(
     }
 
     override suspend fun stopForRendererChange() {
+        webSceneGeneration.incrementAndGet()
+        webEditorRequest = null
         onCompositionStopping?.invoke()
         webOverlays.stop()
         AssetScreenObject.findAssets(mixer.screen).forEach { it.close() }
@@ -614,6 +710,7 @@ class CameraViewModel(
     }
 
     override fun onCleared() {
+        webSceneGeneration.incrementAndGet()
         onCompositionStopping?.invoke()
         ingestDiscovery.stop()
         DebugFrameCapture.detach(this)
@@ -626,6 +723,25 @@ class CameraViewModel(
         pausedAssets.clear()
         mixer.dispose()
         sceneFiles.close()
+    }
+
+    private suspend fun <T : Any> onCompositionFrame(action: () -> T): T {
+        val result = CompletableDeferred<T>()
+        val captured = AtomicBoolean()
+        val callback =
+            object : Screen.Callback() {
+                override fun onEnterFrame() {
+                    if (!captured.compareAndSet(false, true)) return
+                    runCatching(action).onSuccess { result.complete(it) }.onFailure { result.completeExceptionally(it) }
+                }
+            }
+        mixer.screen.registerCallback(callback)
+        try {
+            return withTimeoutOrNull(5000) { result.await() } ?: error(application.getString(R.string.web_page_preview_not_ready))
+        } finally {
+            captured.set(true)
+            mixer.screen.unregisterCallback(callback)
+        }
     }
 
     private suspend fun attachMicrophone(): Result<Unit> =
@@ -646,6 +762,8 @@ class CameraViewModel(
             return Result.failure(IllegalStateException("Stop publishing and recording before changing scene files."))
         }
         sceneFileBusy = true
+        webSceneGeneration.incrementAndGet()
+        webEditorRequest = null
         return try {
             block()
             Result.success(Unit)

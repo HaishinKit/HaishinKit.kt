@@ -41,6 +41,7 @@ import kotlin.math.roundToInt
 
 internal enum class ExampleScreenObjectKind(val label: String) {
     TEST_SIGNAL("Test signal"),
+    WEB_VIEW("WebView"),
     TEXT("Text"),
     IMAGE("Sample image"),
     VIDEO("Sample video"),
@@ -65,6 +66,7 @@ internal fun ScreenObjectAddDialog(
                             when (kind) {
                                 ExampleScreenObjectKind.VIDEO -> androidx.compose.ui.res.stringResource(R.string.asset_sample_video)
                                 ExampleScreenObjectKind.TEST_SIGNAL -> androidx.compose.ui.res.stringResource(R.string.test_signal_label)
+                                ExampleScreenObjectKind.WEB_VIEW -> androidx.compose.ui.res.stringResource(R.string.web_page_label)
                                 else -> kind.label
                             },
                         )
