@@ -124,11 +124,9 @@ void track(const std::shared_ptr<Peer> &p, bool audio, bool publishing, bool dup
         }
         else if (videoCodec == 2) description.addVP9Codec(96, "profile-id=0" + (limits.empty() ? "" : ";" + limits));
         else description.addH264Codec(96, "profile-level-id=42e01f;packetization-mode=1;level-asymmetry-allowed=1");
-        // Retain PLI recovery until FIR is selected from the negotiated remote answer.
-        if (!publishing) {
-            description.removeFeedback("ccm fir");
-            for (const auto payloadType : description.payloadTypes()) description.rtpMap(payloadType)->removeFeedback("ccm fir");
-        }
+        // Preserve 0.24.x PLI negotiation for both roles; legacy unsolicited FIR is still handled.
+        description.removeFeedback("ccm fir");
+        for (const auto payloadType : description.payloadTypes()) description.rtpMap(payloadType)->removeFeedback("ccm fir");
         return description;
     }();
     const uint32_t ssrc = std::random_device{}();

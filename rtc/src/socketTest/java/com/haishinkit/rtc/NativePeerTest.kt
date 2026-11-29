@@ -13,21 +13,23 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
 class NativePeerTest {
-    @Test fun receiverVideoOfferRetainsPliFeedbackAcrossCodecs() {
+    @Test fun videoOffersRetainLegacyPliFeedbackAcrossRolesAndCodecs() {
         assumeTrue("Enable native integration tests", System.getProperty("haishinkit.rtc.nativeTests") == "true" || System.getProperty("java.vm.name") == "Dalvik")
-        for (codec in RtcVideoCodec.entries) {
-            val offers = LinkedBlockingQueue<String>()
-            val receiver =
-                NativePeer(false, false, true, emptyArray(), { kind, _, text ->
-                    if (kind == NativePeer.SDP) offers.offer(text)
-                }, { _, _, _ -> }, videoCodec = codec)
-            try {
-                receiver.offer()
-                val offer = requireNotNull(offers.poll(10, TimeUnit.SECONDS)) { "Receiver offer gathering timed out" }
-                assertTrue("Receiver must retain PLI feedback", offer.contains("nack pli"))
-                assertFalse("Receiver must not select unnegotiated FIR feedback", offer.contains("ccm fir"))
-            } finally {
-                receiver.close()
+        for (publishing in listOf(false, true)) {
+            for (codec in RtcVideoCodec.entries) {
+                val offers = LinkedBlockingQueue<String>()
+                val peer =
+                    NativePeer(publishing, false, true, emptyArray(), { kind, _, text ->
+                        if (kind == NativePeer.SDP) offers.offer(text)
+                    }, { _, _, _ -> }, videoCodec = codec)
+                try {
+                    peer.offer()
+                    val offer = requireNotNull(offers.poll(10, TimeUnit.SECONDS)) { "Video offer gathering timed out" }
+                    assertTrue("Video must retain PLI feedback", offer.contains("nack pli"))
+                    assertFalse("Video must not advertise unsupported FIR semantics", offer.contains("ccm fir"))
+                } finally {
+                    peer.close()
+                }
             }
         }
     }
