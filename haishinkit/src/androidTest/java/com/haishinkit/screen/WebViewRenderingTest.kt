@@ -19,6 +19,84 @@ import java.nio.ByteBuffer
 
 @RunWith(AndroidJUnit4::class)
 class WebViewRenderingTest {
+    @Test fun hiddenStopStartDoesNotCreateAPageDuringCleanup() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val web = WebViewScreenObject(instrumentation.targetContext).apply { html = "<b>hidden</b>" }
+        val parent =
+            ScreenObjectContainer().apply {
+                addChild(web)
+                isVisible = false
+            }
+        web.stop()
+        web.start()
+        parent.layout(
+            object : Renderer {
+                override fun layout(screenObject: ScreenObject) {}
+
+                override fun draw(screenObject: ScreenObject) {}
+            },
+        )
+        instrumentation.waitForIdleSync()
+        val pageField = WebViewScreenObject::class.java.getDeclaredField("page").apply { isAccessible = true }
+        assertNull(pageField.get(web))
+        web.stop()
+    }
+
+    @Test fun snapshotFailureClearsTheFrameAndAllowsRestart() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val web =
+            WebViewScreenObject(instrumentation.targetContext).apply {
+                html = "<html><body style='background:#ff0000'></body></html>"
+                frame = Rect(0, 0, 64, 64)
+            }
+        val renderer =
+            object : Renderer {
+                override fun layout(screenObject: ScreenObject) {}
+
+                override fun draw(screenObject: ScreenObject) {}
+            }
+        try {
+            for (i in 0 until 100) {
+                web.layout(renderer)
+                if (web.bitmap?.getPixel(32, 32) == Color.RED) break
+                Thread.sleep(100)
+            }
+            assertEquals(Color.RED, web.bitmap?.getPixel(32, 32))
+            instrumentation.runOnMainSync {
+                val pageField = WebViewScreenObject::class.java.getDeclaredField("page").apply { isAccessible = true }
+                val page = pageField.get(web)!!
+                val viewField = page.javaClass.getDeclaredField("view").apply { isAccessible = true }
+                (viewField.get(page) as android.webkit.WebView).destroy()
+                viewField.set(
+                    page,
+                    object : android.webkit.WebView(instrumentation.targetContext) {
+                        override fun draw(canvas: android.graphics.Canvas) {
+                            throw IllegalStateException("Simulated draw failure")
+                        }
+                    },
+                )
+            }
+            for (i in 0 until 100) {
+                web.layout(renderer)
+                if (!web.isRunning) break
+                Thread.sleep(100)
+            }
+            assertFalse(web.isRunning)
+            assertNull(web.bitmap)
+            web.start()
+            for (i in 0 until 100) {
+                web.layout(renderer)
+                if (web.bitmap?.getPixel(32, 32) == Color.RED) break
+                Thread.sleep(100)
+            }
+            assertEquals(Color.RED, web.bitmap?.getPixel(32, 32))
+        } finally {
+            web.stop()
+            web.layout(renderer)
+            instrumentation.waitForIdleSync()
+        }
+    }
+
     @SdkSuppress(minSdkVersion = 29)
     @Test
     fun rendererTerminationStopsOnlyTheOverlayAndCanRestart() {

@@ -15,6 +15,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import java.lang.ref.WeakReference
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
@@ -76,12 +77,7 @@ class WebViewScreenObject(context: Context, id: String? = null) : ImageScreenObj
             if (failedRevision.get() == revision) return true
             if (needsClear) return true
             if (!isRunning) return false
-            var node: ScreenObject? = this
-            while (node != null) {
-                if (!node.isVisible) return false
-                node = node.parent
-            }
-            return true
+            return effectivelyVisible
         }
         protected set(value) {}
 
@@ -98,7 +94,16 @@ class WebViewScreenObject(context: Context, id: String? = null) : ImageScreenObj
     private var imageRevision = -1
     private var needsClear = false
     private var uploadedTexture = -1
-    private var uploadedRenderer: Renderer? = null
+    private var uploadedRenderer: WeakReference<Renderer>? = null
+    private val effectivelyVisible: Boolean
+        get() {
+            var node: ScreenObject? = this
+            while (node != null) {
+                if (!node.isVisible) return false
+                node = node.parent
+            }
+            return true
+        }
 
     // Accessed only on the main thread.
     private var page: Page? = null
@@ -153,6 +158,7 @@ class WebViewScreenObject(context: Context, id: String? = null) : ImageScreenObj
             needsClear = false
             if (!isRunning) return
         }
+        if (!effectivelyVisible) return
         if (imageRevision != revision || imageWidth != width || imageHeight != height) bitmap = null
         var updated = false
         result.getAndSet(null)?.let { frame ->
@@ -167,10 +173,10 @@ class WebViewScreenObject(context: Context, id: String? = null) : ImageScreenObj
             }
         }
         // Upload only on the composition thread. The browser never mutates an uploaded bitmap.
-        if (updated || geometryChanged || textureId != uploadedTexture || uploadedRenderer !== renderer) {
+        if (updated || geometryChanged || textureId != uploadedTexture || uploadedRenderer?.get() !== renderer) {
             renderer.layout(this)
             uploadedTexture = textureId
-            uploadedRenderer = renderer
+            uploadedRenderer = WeakReference(renderer)
         }
         val now = System.nanoTime()
         val previous = lastRequestNanos
@@ -194,6 +200,7 @@ class WebViewScreenObject(context: Context, id: String? = null) : ImageScreenObj
                 page?.close()
                 page = null
                 pageRevision = version
+                failedRevision.set(version)
                 Log.w("WebViewScreenObject", "Unable to capture the web overlay")
             } finally {
                 inFlight.set(false)
