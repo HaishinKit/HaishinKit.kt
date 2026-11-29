@@ -326,7 +326,7 @@ internal class SampleSceneFiles(private val context: Context) {
         return prepare(SceneFile.read(bytes))
     }
 
-    private fun supported(node: ScreenObjectSnapshot): Boolean = node.type in setOf("screen", "container", "video", "image", "text") || (node.type == "asset" && node.elements["format"] == "lottie") || videoAsset(node)
+    private fun supported(node: ScreenObjectSnapshot): Boolean = node.type in setOf("screen", "container", "video", "image", "text", "testSignal") || (node.type == "asset" && node.elements["format"] == "lottie") || videoAsset(node)
 
     private fun videoAsset(node: ScreenObjectSnapshot): Boolean = node.type == "asset" && node.elements["format"] in listOf(null, "video")
 

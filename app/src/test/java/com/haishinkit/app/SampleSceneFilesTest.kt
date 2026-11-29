@@ -60,7 +60,27 @@ class SampleSceneFilesTest {
         }
     }
 
-    @Test fun unsupportedObjectsAndResourcesSurviveAnEditRoundtrip() {
+    @Test fun testSignalRestoresWithoutAResourceAndCanBeExportedAgain() {
+        val store = SampleSceneFiles(RuntimeEnvironment.getApplication())
+        val file = SceneFile(root(listOf(node("testSignal", "signal", mapOf("frameRate" to "60")))))
+        val loaded = store.prepare(file)
+        try {
+            val objects = store.create(loaded)
+            val signal = objects.findById("signal") as com.haishinkit.screen.TestSignalScreenObject
+            assertEquals(60, signal.frameRate)
+            store.install(loaded)
+            val resaved = SceneFile.read(store.encode(ScreenObjectSnapshotFactory().create(objects)))
+            assertEquals("testSignal", resaved.snapshot.children.single().type)
+            assertEquals("60", resaved.snapshot.children.single().elements["frameRate"])
+            assertEquals(0, resaved.resources.size)
+        } finally {
+            store.close()
+            loaded.directory.deleteRecursively()
+        }
+    }
+
+    @Test fun unsupportedObjectsAndResourcesSurviveAnEditRoundtrip()
+ {
         val opaque = node("future", "future", mapOf("custom" to "retained"))
         val file = SceneFile(root(listOf(opaque)), mapOf("future.bin" to byteArrayOf(1, 2)))
         val store = SampleSceneFiles(RuntimeEnvironment.getApplication())
