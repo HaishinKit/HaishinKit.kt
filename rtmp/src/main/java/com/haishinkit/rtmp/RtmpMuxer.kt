@@ -88,7 +88,7 @@ internal class RtmpMuxer(
     }
 
     fun configureVideoEncoding() {
-        if (stream.videoSetting.profileLevel.mime != MediaFormat.MIMETYPE_VIDEO_AVC) return
+        if (!stream.hasVideo || stream.videoSetting.profileLevel.mime != MediaFormat.MIMETYPE_VIDEO_AVC) return
         val maxBFrames = stream.videoSetting.options.lastOrNull { it.key == MediaFormat.KEY_MAX_B_FRAMES }?.value as? Int ?: 0
         if (maxBFrames > 0) avcEncodeTimeline = AvcEncodeTimeline(stream.videoSetting.frameRate, maxBFrames)
     }
@@ -296,7 +296,12 @@ internal class RtmpMuxer(
                     videoTimestamp = info.presentationTimeUs
                 }
                 val timestamp = (info.presentationTimeUs - videoTimestamp).toInt()
-                val timing = avcEncodeTimeline?.next(info.presentationTimeUs)
+                val timing = avcEncodeTimeline?.let {
+                    it.next(info.presentationTimeUs) ?: run {
+                        Log.w(TAG, "Discarding AVC output with an unsupported timestamp discontinuity: presentationTimeUs=${info.presentationTimeUs}")
+                        return true
+                    }
+                }
                 val keyframe = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
                 val video = stream.messageFactory.createRtmpVideoMessage()
                 stream.doOutput(

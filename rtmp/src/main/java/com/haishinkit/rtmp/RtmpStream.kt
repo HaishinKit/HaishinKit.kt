@@ -251,6 +251,7 @@ class RtmpStream(
     internal var id = 0
     internal var readyState = ReadyState.INITIALIZED
         set(value) {
+            if (field == ReadyState.PUBLISHING && value == ReadyState.PUBLISHING) return
             Log.d(TAG, "RTMP stream state change: streamId=$id, previous=$field, requested=$value")
             when (field) {
                 ReadyState.PLAYING -> {

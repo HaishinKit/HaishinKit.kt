@@ -18,7 +18,9 @@ numeric FourCC in `audiocodecid`. H.264 and AAC retain their legacy numeric IDs.
 
 ## H.264 Main with B frames
 
-On API 29 and later, an encoder supporting H.264 Main can be asked to use B frames:
+Main Profile availability depends on the device encoder. API 29 is the minimum for
+the `KEY_MAX_B_FRAMES` control below, not the introduction of Main Profile itself.
+An encoder supporting H.264 Main can be asked to use B frames:
 
 ```kotlin
 stream.videoSetting.profileLevel = VideoCodecProfileLevel.H264_MAIN_3_1
@@ -34,6 +36,8 @@ MediaCodec provides presentation timestamps (PTS), not decoding timestamps (DTS)
 For H.264 with an explicit positive B-frame limit, RTMP reconstructs DTS in encoder
 output order using the configured cadence, carries PTS minus DTS as the signed
 composition offset, and adds a shared presentation headroom to video and audio.
+The reconstructed decode clock is bounded by observed presentation progress, so
+faster-than-configured input does not make it run ahead of the media clock.
 At 30 fps with a limit of two, that headroom is 67 ms. It is additional timestamp
 headroom, not a measured end-to-end latency or A/V synchronization guarantee.
 The reconstruction does not recover unavailable native DTS or infer arbitrary

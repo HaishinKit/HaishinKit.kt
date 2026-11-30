@@ -17,6 +17,7 @@ internal class AvcEncodeTimeline(
     private var decodeTimeUs = 0L
     private var cadenceRemainder = 0L
     private var previousDecodeMillis = 0L
+    private var maximumPresentationUs = 0L
 
     init {
         require(frameRate > 0)
@@ -25,18 +26,23 @@ internal class AvcEncodeTimeline(
         require(presentationDelayMillis <= 0x7fffff)
     }
 
-    fun next(presentationTimeUs: Long): AvcEncodeTimestamp {
-        val origin = originUs ?: presentationTimeUs.also { originUs = it }
+    fun next(presentationTimeUs: Long): AvcEncodeTimestamp? {
+        val origin = originUs ?: presentationTimeUs
         val relativeUs = presentationTimeUs - origin
         // Keep the decode clock close to the source after a capture gap, without following
         // backwards B-frame PTS. An integer remainder avoids 30/60 fps rounding drift.
-        decodeTimeUs = maxOf(decodeTimeUs, relativeUs - presentationDelayMillis * 1000)
-        val decodeMillis = decodeTimeUs / 1000
+        val maximumPresentation = maxOf(maximumPresentationUs, relativeUs)
+        val candidate = minOf(maxOf(decodeTimeUs, relativeUs - presentationDelayMillis * 1000), maximumPresentation)
+        val decodeMillis = candidate / 1000
         val presentationMillis = relativeUs / 1000 + presentationDelayMillis
         val composition = presentationMillis - decodeMillis
-        check(composition in -0x800000L..0x7fffffL) { "AVC composition offset exceeds the signed RTMP range" }
+        if (composition !in -0x800000L..0x7fffffL) return null
         val delta = decodeMillis - previousDecodeMillis
-        check(delta in 0..Int.MAX_VALUE.toLong()) { "AVC decoding timestamp delta exceeds the RTMP range" }
+        // The current chunk serializer does not emit extended timestamps.
+        if (delta !in 0..0xfffffeL) return null
+        originUs = origin
+        maximumPresentationUs = maximumPresentation
+        decodeTimeUs = candidate
         previousDecodeMillis = decodeMillis
         decodeTimeUs += 1_000_000L / frameRate
         cadenceRemainder += 1_000_000L % frameRate
