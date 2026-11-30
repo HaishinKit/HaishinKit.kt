@@ -33,16 +33,27 @@ Set the profile, frame rate and limit before publishing and keep them fixed for 
 publication. This does not change the default Baseline/B-frame-free settings.
 
 MediaCodec provides presentation timestamps (PTS), not decoding timestamps (DTS).
-For H.264 with an explicit positive B-frame limit, RTMP reconstructs DTS in encoder
-output order using the configured cadence, carries PTS minus DTS as the signed
-composition offset, and adds a shared presentation headroom to video and audio.
-The reconstructed decode clock is bounded by observed presentation progress, so
-faster-than-configured input does not make it run ahead of the media clock.
-At 30 fps with a limit of two, that headroom is 67 ms. It is additional timestamp
-headroom, not a measured end-to-end latency or A/V synchronization guarantee.
-The reconstruction does not recover unavailable native DTS or infer arbitrary
-encoder drops/reordering depths. This mode is scoped to AVC; it does not enable
-B-frame timing for other publishing codecs/transports. Verify encoder output and
+For AVC with an explicit positive B-frame limit, the sender first retains
+`maxBFrames + 2` encoded pictures to observe the actual presentation intervals.
+It then uses a bounded lookahead of `maxBFrames` pictures to assign increasing DTS
+in coded output order from those observed timestamps. PTS minus DTS is carried as
+the composition offset; pictures are never sorted into presentation order for sending.
+
+Audio waits for the same initial timing decision. Both tracks receive a common
+presentation headroom based on the measured frame interval and B-frame limit,
+rounded up to milliseconds (typically 67 ms for two B frames at 30 fps). This is
+not native DTS reported by the encoder or a measured end-to-end latency/A/V-sync
+guarantee. Initial buffering and continued lookahead add latency. Configured FPS
+may differ from the observed cadence; the clock does not fabricate timestamps
+from the configured rate.
+
+This mode accepts limits from 1 to 16. Timing must be established within two
+seconds; pending encoded audio/video together are limited to eight MiB. Invalid
+or unrepresentable timing reports `NetStream.Failed`, rather than sending wrapped
+timestamps or retaining native encoder slots. Stop discards any pending lookahead;
+a new publication starts with fresh timing and storage. Keep cadence and codec
+settings fixed while publishing; arbitrary encoder drops, large midstream timing
+changes and other codec/transport B-frame timing are outside this mode. Verify
 server/player compatibility on the target device. A receiver may also need a
 playback buffer for reordered pictures.
 

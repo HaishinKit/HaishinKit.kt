@@ -3,6 +3,8 @@ package com.haishinkit.rtmp
 import android.media.MediaCodec
 import android.media.MediaFormat
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.util.Size
@@ -43,7 +45,11 @@ internal class RtmpMuxer(
     @Volatile
     private var opusConfigurationSent = false
     private var videoTimestamp = 0L
-    private var avcEncodeTimeline: AvcEncodeTimeline? = null
+    @Volatile
+    private var avcEncodeBuffer: AvcEncodeBuffer? = null
+    private val avcLifecycleGuard = Any()
+    private val avcHandler by lazy { Handler(Looper.getMainLooper()) }
+    private var avcStartupTimeout: Runnable? = null
     private var frameTracker: FrameTracker? = null
         get() {
             if (field == null && BuildConfig.DEBUG) {
@@ -77,11 +83,16 @@ internal class RtmpMuxer(
         vpxConfigurationSent = false
         pendingAv1Configuration = null
         av1ConfigurationSent = false
-        audioTimestamp = 0L
-        audioTimestampInitialized = false
+        synchronized(avcLifecycleGuard) {
+            avcEncodeBuffer?.let { synchronized(it) { it.clear() } }
+            avcEncodeBuffer = null
+            avcStartupTimeout?.let { avcHandler.removeCallbacks(it) }
+            avcStartupTimeout = null
+            audioTimestamp = 0L
+            audioTimestampInitialized = false
+        }
         opusConfigurationSent = false
         videoTimestamp = 0L
-        avcEncodeTimeline = null
         frameTracker?.clear()
         audioBufferController.clear()
         videoBufferController.clear()
@@ -90,7 +101,22 @@ internal class RtmpMuxer(
     fun configureVideoEncoding() {
         if (!stream.hasVideo || stream.videoSetting.profileLevel.mime != MediaFormat.MIMETYPE_VIDEO_AVC) return
         val maxBFrames = stream.videoSetting.options.lastOrNull { it.key == MediaFormat.KEY_MAX_B_FRAMES }?.value as? Int ?: 0
-        if (maxBFrames > 0) avcEncodeTimeline = AvcEncodeTimeline(stream.videoSetting.frameRate, maxBFrames)
+        if (maxBFrames <= 0) return
+        synchronized(avcLifecycleGuard) {
+            val state = AvcEncodeBuffer(maxBFrames)
+            avcEncodeBuffer = state
+            val timeout = Runnable {
+                synchronized(avcLifecycleGuard) {
+                    if (avcEncodeBuffer === state) {
+                        synchronized(state) { state.expireStartup() }
+                        reportAvcFailure(state)
+                    }
+                }
+            }
+            avcStartupTimeout = timeout
+            avcHandler.postDelayed(timeout, AvcEncodeBuffer.STARTUP_TIMEOUT_NANOS / 1_000_000)
+            reportAvcFailure(state)
+        }
     }
 
     override fun onInputBufferAvailable(
@@ -291,17 +317,12 @@ internal class RtmpMuxer(
                 if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) {
                     return true
                 }
+                avcEncodeBuffer?.let { return outputBufferedAvc(it, info, buffer) }
                 frameTracker?.track(FrameTracker.TYPE_VIDEO, SystemClock.uptimeMillis())
                 if (videoTimestamp == 0L) {
                     videoTimestamp = info.presentationTimeUs
                 }
                 val timestamp = (info.presentationTimeUs - videoTimestamp).toInt()
-                val timing = avcEncodeTimeline?.let {
-                    it.next(info.presentationTimeUs) ?: run {
-                        Log.w(TAG, "Discarding AVC output with an unsupported timestamp discontinuity: presentationTimeUs=${info.presentationTimeUs}")
-                        return true
-                    }
-                }
                 val keyframe = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
                 val video = stream.messageFactory.createRtmpVideoMessage()
                 stream.doOutput(
@@ -313,9 +334,9 @@ internal class RtmpMuxer(
                         codec = FLV_VIDEO_CODEC_AVC
                         data = buffer
                         chunkStreamID = RtmpChunk.VIDEO
-                        this.timestamp = timing?.deltaMillis ?: (timestamp / 1000)
+                        this.timestamp = timestamp / 1000
                         streamID = stream.id
-                        compositeTime = timing?.compositionMillis ?: 0
+                        compositeTime = 0
                     },
                 )
                 stream.frameCount.incrementAndGet()
@@ -445,27 +466,20 @@ internal class RtmpMuxer(
                         limit(info.offset + info.size)
                         position(info.offset)
                     }.slice()
-                frameTracker?.track(FrameTracker.TYPE_AUDIO, SystemClock.uptimeMillis())
-                if (!audioTimestampInitialized) {
-                    audioTimestamp = info.presentationTimeUs - (avcEncodeTimeline?.presentationDelayMillis ?: 0L) * 1000
-                    audioTimestampInitialized = true
+                val state = avcEncodeBuffer
+                if (state != null) {
+                    synchronized(state) {
+                        if (avcEncodeBuffer !== state || state.retired) return true
+                        val delay = state.presentationDelayMillis
+                        if (state.failure == null) {
+                            if (delay == null) state.appendAudio(mime, info.presentationTimeUs, codedBuffer)
+                            else outputEncodedAudio(mime, info.presentationTimeUs, codedBuffer, delay)
+                        }
+                    }
+                    reportAvcFailure(state)
+                } else {
+                    outputEncodedAudio(mime, info.presentationTimeUs, codedBuffer, 0)
                 }
-                val timestamp = (info.presentationTimeUs - audioTimestamp) / 1000
-                if (timestamp < 0 || timestamp > Int.MAX_VALUE) return true
-                val audio = stream.messageFactory.createRtmpAudioMessage()
-                stream.doOutput(
-                    RtmpChunk.ONE,
-                    audio.apply {
-                        codec = if (mime == MediaFormat.MIMETYPE_AUDIO_OPUS) FLV_AUDIO_CODEC_EX_HEADER else FLV_AUDIO_CODEC_AAC
-                        fourCC = if (mime == MediaFormat.MIMETYPE_AUDIO_OPUS) FLV_AUDIO_FOUR_CC_OPUS else 0
-                        aacPacketType = FLV_AAC_PACKET_TYPE_RAW
-                        data = codedBuffer
-                        chunkStreamID = RtmpChunk.AUDIO
-                        this.timestamp = timestamp.toInt()
-                        streamID = stream.id
-                    },
-                )
-                audioTimestamp += audio.timestamp.toLong() * 1000
                 return true
             }
         }
@@ -492,6 +506,77 @@ internal class RtmpMuxer(
             }
         }
         stream.dispatchEventWith(Event.RTMP_STATUS, false, RtmpStream.Code.BUFFER_EMPTY.data(""))
+    }
+
+    private fun outputBufferedAvc(state: AvcEncodeBuffer, info: MediaCodec.BufferInfo, buffer: ByteBuffer): Boolean {
+        if (info.offset < 0 || info.size <= 0 || info.size > buffer.capacity() - info.offset) return true
+        val payload = buffer.duplicate().apply { position(info.offset); limit(info.offset + info.size) }.slice()
+        frameTracker?.track(FrameTracker.TYPE_VIDEO, SystemClock.uptimeMillis())
+        synchronized(state) {
+            if (avcEncodeBuffer !== state || state.retired) return true
+            val frames = state.appendVideo(info.presentationTimeUs, info.flags, payload)
+            if (state.failure == null) {
+                frames.forEach { frame ->
+                    val timing = requireNotNull(frame.timing)
+                    stream.doOutput(RtmpChunk.ONE, stream.messageFactory.createRtmpVideoMessage().apply {
+                        isExHeader = false
+                        packetType = FLV_AVC_PACKET_TYPE_NAL
+                        this.frame = if (frame.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0) FLV_FRAME_TYPE_KEY else FLV_FRAME_TYPE_INTER
+                        codec = FLV_VIDEO_CODEC_AVC
+                        data = frame.data
+                        chunkStreamID = RtmpChunk.VIDEO
+                        streamID = stream.id
+                        timestamp = timing.deltaMillis
+                        compositeTime = timing.compositionMillis
+                    })
+                    stream.frameCount.incrementAndGet()
+                }
+                val delay = state.presentationDelayMillis
+                if (delay != null) state.takeAudio().forEach { outputEncodedAudio(it.mime, it.presentationTimeUs, it.data, delay) }
+            }
+        }
+        reportAvcFailure(state)
+        return true
+    }
+
+    private fun outputEncodedAudio(mime: String, timeUs: Long, data: ByteBuffer, delayMillis: Long) {
+        frameTracker?.track(FrameTracker.TYPE_AUDIO, SystemClock.uptimeMillis())
+        if (!audioTimestampInitialized) {
+            audioTimestamp = timeUs - delayMillis * 1000
+            audioTimestampInitialized = true
+        }
+        val delta = (timeUs - audioTimestamp) / 1000
+        if (delta < 0 || delta > Int.MAX_VALUE) return
+        val audio = stream.messageFactory.createRtmpAudioMessage()
+        stream.doOutput(RtmpChunk.ONE, audio.apply {
+            codec = if (mime == MediaFormat.MIMETYPE_AUDIO_OPUS) FLV_AUDIO_CODEC_EX_HEADER else FLV_AUDIO_CODEC_AAC
+            fourCC = if (mime == MediaFormat.MIMETYPE_AUDIO_OPUS) FLV_AUDIO_FOUR_CC_OPUS else 0
+            aacPacketType = FLV_AAC_PACKET_TYPE_RAW
+            this.data = data
+            chunkStreamID = RtmpChunk.AUDIO
+            streamID = stream.id
+            timestamp = delta.toInt()
+        })
+        audioTimestamp += audio.timestamp.toLong() * 1000
+    }
+
+    private fun reportAvcFailure(state: AvcEncodeBuffer) {
+        val reason = synchronized(state) {
+            if (state.retired || state.failureReported) return
+            val failure = state.failure ?: return
+            state.failureReported = true
+            failure
+        }
+        Log.w(TAG, "Unable to establish AVC publishing timing: $reason")
+        // Never close a codec synchronously from its own output callback. Configuration,
+        // retirement and this notification share a lock that output callbacks do not acquire.
+        avcHandler.post {
+            synchronized(avcLifecycleGuard) {
+                if (avcEncodeBuffer === state && !state.retired) {
+                    stream.dispatchEventWith(Event.RTMP_STATUS, false, RtmpStream.Code.FAILED.data(reason))
+                }
+            }
+        }
     }
 
     @Suppress("UNUSED")

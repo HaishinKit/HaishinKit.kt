@@ -1,55 +1,35 @@
 package com.haishinkit.rtmp
 
-/**
- * Reconstructs an AVC decoding clock because MediaCodec exposes PTS, but no DTS.
- *
- * Encoded callback order is decoding order. Cadence comes from the configured frame rate;
- * the requested maximum B-frame count reserves presentation headroom. The same headroom
- * must be added to audio. Original presentation intervals are preserved in CTS, including
- * capture gaps. This does not infer arbitrary encoder frame drops or a new reordering depth.
- */
-internal class AvcEncodeTimeline(
-    private val frameRate: Int,
-    maxBFrames: Int,
+/** Uses observed presentation instants as a decoding clock, preserving coded output order. */
+internal class AvcEncodeTimeline private constructor(
+    private val originUs: Long,
+    val presentationDelayMillis: Long,
 ) {
-    val presentationDelayMillis: Long
-    private var originUs: Long? = null
-    private var decodeTimeUs = 0L
-    private var cadenceRemainder = 0L
-    private var previousDecodeMillis = 0L
-    private var maximumPresentationUs = 0L
+    private var previousDecodeMillis: Long? = null
 
-    init {
-        require(frameRate > 0)
-        require(maxBFrames > 0)
-        presentationDelayMillis = (maxBFrames.toLong() * 1000 + frameRate - 1) / frameRate
-        require(presentationDelayMillis <= 0x7fffff)
+    /** Rejects unrepresentable samples without changing the last valid clock state. */
+    fun next(presentationTimeUs: Long, decodingTimeUs: Long): AvcEncodeTimestamp? {
+        val relativeDecodeUs = decodingTimeUs - originUs
+        if (relativeDecodeUs < 0) return null
+        val decodeMillis = relativeDecodeUs / 1000
+        val composition = (presentationTimeUs - originUs) / 1000 + presentationDelayMillis - decodeMillis
+        val previous = previousDecodeMillis
+        val delta = previous?.let { decodeMillis - it } ?: decodeMillis
+        if (composition !in 0..0x7fffffL || delta !in 0..0xfffffeL || (previous != null && delta == 0L)) return null
+        previousDecodeMillis = decodeMillis
+        return AvcEncodeTimestamp(delta.toInt(), composition.toInt())
     }
 
-    fun next(presentationTimeUs: Long): AvcEncodeTimestamp? {
-        val origin = originUs ?: presentationTimeUs
-        val relativeUs = presentationTimeUs - origin
-        // Keep the decode clock close to the source after a capture gap, without following
-        // backwards B-frame PTS. An integer remainder avoids 30/60 fps rounding drift.
-        val maximumPresentation = maxOf(maximumPresentationUs, relativeUs)
-        val candidate = minOf(maxOf(decodeTimeUs, relativeUs - presentationDelayMillis * 1000), maximumPresentation)
-        val decodeMillis = candidate / 1000
-        val presentationMillis = relativeUs / 1000 + presentationDelayMillis
-        val composition = presentationMillis - decodeMillis
-        if (composition !in -0x800000L..0x7fffffL) return null
-        val delta = decodeMillis - previousDecodeMillis
-        // The current chunk serializer does not emit extended timestamps.
-        if (delta !in 0..0xfffffeL) return null
-        originUs = origin
-        maximumPresentationUs = maximumPresentation
-        decodeTimeUs = candidate
-        previousDecodeMillis = decodeMillis
-        decodeTimeUs += 1_000_000L / frameRate
-        cadenceRemainder += 1_000_000L % frameRate
-        if (cadenceRemainder >= frameRate) {
-            decodeTimeUs++
-            cadenceRemainder -= frameRate
+    companion object {
+        fun create(presentationTimesUs: List<Long>, maxBFrames: Int): AvcEncodeTimeline? {
+            if (maxBFrames !in 1..16 || presentationTimesUs.size < maxBFrames + 2) return null
+            val sorted = presentationTimesUs.sorted()
+            val gaps = sorted.zipWithNext { a, b -> b - a }
+            if (gaps.any { it < 1000 }) return null
+            val largestGap = gaps.maxOrNull() ?: return null
+            if (largestGap > 0x7fffffL * 1000 / maxBFrames) return null
+            val delay = (largestGap * maxBFrames + 999) / 1000
+            return AvcEncodeTimeline(sorted.first(), delay)
         }
-        return AvcEncodeTimestamp(delta.toInt(), composition.toInt())
     }
 }
