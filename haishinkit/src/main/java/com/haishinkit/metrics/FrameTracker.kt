@@ -66,7 +66,7 @@ class FrameTracker {
     private var audio = Frame("audio")
     private var video = Frame("video")
 
-/**
+    /**
      * Records one frame in the selected track. Concurrent reset cannot invalidate its statistics.
      * @param type [TYPE_AUDIO] or [TYPE_VIDEO]. Other values are ignored.
      * @param timestamp Monotonic timestamp in milliseconds, using one clock per track.
