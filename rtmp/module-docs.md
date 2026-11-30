@@ -16,6 +16,32 @@ Publishing sends `onMetaData` as an AMF ECMA array. Enhanced video codecs use
 numeric FourCC values in `videocodecid` (HEVC, AV1, VP8 and VP9), and Opus uses its
 numeric FourCC in `audiocodecid`. H.264 and AAC retain their legacy numeric IDs.
 
+## H.264 Main with B frames
+
+On API 29 and later, an encoder supporting H.264 Main can be asked to use B frames:
+
+```kotlin
+stream.videoSetting.profileLevel = VideoCodecProfileLevel.H264_MAIN_3_1
+stream.videoSetting.frameRate = 30
+stream.videoSetting.options = listOf(CodecOption(MediaFormat.KEY_MAX_B_FRAMES, 2))
+```
+
+A positive limit permits B frames; Android does not guarantee their generation.
+Set the profile, frame rate and limit before publishing and keep them fixed for that
+publication. This does not change the default Baseline/B-frame-free settings.
+
+MediaCodec provides presentation timestamps (PTS), not decoding timestamps (DTS).
+For H.264 with an explicit positive B-frame limit, RTMP reconstructs DTS in encoder
+output order using the configured cadence, carries PTS minus DTS as the signed
+composition offset, and adds a shared presentation headroom to video and audio.
+At 30 fps with a limit of two, that headroom is 67 ms. It is additional timestamp
+headroom, not a measured end-to-end latency or A/V synchronization guarantee.
+The reconstruction does not recover unavailable native DTS or infer arbitrary
+encoder drops/reordering depths. This mode is scoped to AVC; it does not enable
+B-frame timing for other publishing codecs/transports. Verify encoder output and
+server/player compatibility on the target device. A receiver may also need a
+playback buffer for reordered pictures.
+
 ## [Enhanced RTMP v1 support](https://github.com/veovera/enhanced-rtmp/blob/main/docs/enhanced/enhanced-rtmp-v1.md)
 
 | Video codec | Publishing | Playback |

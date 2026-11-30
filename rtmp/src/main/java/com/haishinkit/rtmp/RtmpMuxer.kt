@@ -43,6 +43,7 @@ internal class RtmpMuxer(
     @Volatile
     private var opusConfigurationSent = false
     private var videoTimestamp = 0L
+    private var avcEncodeTimeline: AvcEncodeTimeline? = null
     private var frameTracker: FrameTracker? = null
         get() {
             if (field == null && BuildConfig.DEBUG) {
@@ -80,9 +81,16 @@ internal class RtmpMuxer(
         audioTimestampInitialized = false
         opusConfigurationSent = false
         videoTimestamp = 0L
+        avcEncodeTimeline = null
         frameTracker?.clear()
         audioBufferController.clear()
         videoBufferController.clear()
+    }
+
+    fun configureVideoEncoding() {
+        if (stream.videoSetting.profileLevel.mime != MediaFormat.MIMETYPE_VIDEO_AVC) return
+        val maxBFrames = stream.videoSetting.options.lastOrNull { it.key == MediaFormat.KEY_MAX_B_FRAMES }?.value as? Int ?: 0
+        if (maxBFrames > 0) avcEncodeTimeline = AvcEncodeTimeline(stream.videoSetting.frameRate, maxBFrames)
     }
 
     override fun onInputBufferAvailable(
@@ -288,6 +296,7 @@ internal class RtmpMuxer(
                     videoTimestamp = info.presentationTimeUs
                 }
                 val timestamp = (info.presentationTimeUs - videoTimestamp).toInt()
+                val timing = avcEncodeTimeline?.next(info.presentationTimeUs)
                 val keyframe = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
                 val video = stream.messageFactory.createRtmpVideoMessage()
                 stream.doOutput(
@@ -299,9 +308,9 @@ internal class RtmpMuxer(
                         codec = FLV_VIDEO_CODEC_AVC
                         data = buffer
                         chunkStreamID = RtmpChunk.VIDEO
-                        this.timestamp = timestamp / 1000
+                        this.timestamp = timing?.deltaMillis ?: (timestamp / 1000)
                         streamID = stream.id
-                        compositeTime = 0
+                        compositeTime = timing?.compositionMillis ?: 0
                     },
                 )
                 stream.frameCount.incrementAndGet()
@@ -433,7 +442,7 @@ internal class RtmpMuxer(
                     }.slice()
                 frameTracker?.track(FrameTracker.TYPE_AUDIO, SystemClock.uptimeMillis())
                 if (!audioTimestampInitialized) {
-                    audioTimestamp = info.presentationTimeUs
+                    audioTimestamp = info.presentationTimeUs - (avcEncodeTimeline?.presentationDelayMillis ?: 0L) * 1000
                     audioTimestampInitialized = true
                 }
                 val timestamp = (info.presentationTimeUs - audioTimestamp) / 1000

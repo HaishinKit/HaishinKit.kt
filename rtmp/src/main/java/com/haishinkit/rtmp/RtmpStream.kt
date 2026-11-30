@@ -575,6 +575,7 @@ class RtmpStream(
         audioSequenceEnded = false
         audioCodec.options = audioSetting.options
         if (mode == Codec.MODE_ENCODE) {
+            muxer.configureVideoEncoding()
             audioCodec.inputMimeType = MediaFormat.MIMETYPE_AUDIO_RAW
             audioCodec.outputMimeType = audioSetting.mimeType
             audioCodec.sampleRate = audioSetting.sampleRate
