@@ -315,7 +315,7 @@ and playback positions are not part of a portable scene.
 
 ## Streaming compatibility
 
-**0.21.2 candidate · fixed sender `3b783c1a` / formatting-only `864b6eba` · measured 2026-12-01 · no release tag.** Original-main Baseline results remain identified as `73260a5a`.
+**0.21.2 candidate · reviewed sender `f7a63e3e` · measured 2026-12-01 · no release tag.** Earlier fixed-sender results identify `3b783c1a` / `864b6eba`. Original-main Baseline results remain identified as `73260a5a`.
 
 - **Verified:** MediaMTX and Cloudflare Stream delivered progressing decoded video and non-silent stereo PCM on the routes below. Cloudflare RTMPS/SRT Main+B each passed twice. A separate zero-B RTMPS trial crashed in existing debug statistics; its fresh retry passed.
 - **Settings:** B-frame publishing explicitly requests `KEY_MAX_B_FRAMES=2` on a supporting device. The fixed RTMP/SRT sender reconstructs DTS from observed PTS with bounded startup/lookahead. Local final trials use a 300 ms **Swift receiver** playback buffer, adding latency; this is not an Android playback-API result. Default no-B publishing is retained.
@@ -366,7 +366,7 @@ Selected HLS output is H.264 High/720p and AAC-LC/48 kHz stereo. HEVC was not te
 
 ### Measurement details
 
-Existing measurements are reformatted here; this documentation update adds no connection trial. Fixed-sender trials comprise **18 OK / 1 NG**, with the failed zero-B RTMPS trial and successful retry retained separately. Original-main Baseline has 12 OK trials, reported separately. Earlier/intermediate diagnostics are excluded from those counts.
+Existing measurements are reformatted here; this documentation update adds no connection trial. The earlier fixed-sender sweep comprises **18 OK / 1 NG**, with the failed zero-B RTMPS trial and successful retry retained separately. Original-main Baseline has 12 OK trials, reported separately. Earlier/intermediate diagnostics are excluded from those counts.
 
 #### Conditions and limits
 
@@ -377,6 +377,32 @@ Existing measurements are reformatted here; this documentation update adds no co
 - Runtime marker latency is corrected using ADB midpoint clock measurements before/after each case. The supplement retains median/p95/**maximum**, marker counts, PCM duration and per-trial clock uncertainty. First video/PCM decode-time differences are not perceptual A/V-sync measurements.
 - In the 19 fixed-sender trials, every complete one-second PCM window was checked for RMS and tone energy (±2 Hz): 629 windows passed, including received audio from the failed sender trial; the final partial second is excluded. Original-main Baseline checked a central one-second excerpt only. Neither check measures speaker output or packet loss.
 - Physical display, audible output, audio playback-clock progress, perceptual A/V sync, Android receiving, HDR, long-duration operation, timestamp wrap, same-instance reuse, network-loss recovery, arbitrary midstream drops/cadence changes and bandwidth starvation remain unverified/outside scope.
+
+#### Post-review sender checks
+
+Reviewed executable `f7a63e3ea29e475f8b5a2b00adb6f5f9b09b028e` was additionally measured on December 1, 2026: **8/8 OK**. The revision tolerates representable ordinary PTS jitter and calibrates initial cadence only from resolved timestamps, including when first audio is delayed. Fresh connections/StreamSessions and the same device, source, codecs, 60-second publication and receiver boundaries were used. Local Swift receivers retain 300 ms buffering. The earlier 19-trial sweep and its NG remain separate evidence; the charts below retain their earlier measured revisions, not this post-review rerun.
+
+Local MediaMTX:
+
+| Route / condition | Result | Frames | Marker / PTS backsteps | Median / p95 latency, ms |
+|---|---|---:|---:|---:|
+| local-rtmps-avc-b1-review | OK | 993 | 0 / 0 | 563.1 / 585.1 |
+| local-rtmps-hevc-b2-review | OK | 994 | 0 / 0 | 615.0 / 620.5 |
+| local-srt-avc-b1-review | OK | 988 | 0 / 0 | 860.6 / 864.5 |
+| local-srt-hevc-b2-review | OK | 981 | 0 / 0 | 888.8 / 896.6 |
+
+Cloudflare Stream (H.264/AAC publishing, H.264 High/AAC-LC HLS output):
+
+| Route / condition | Result | Frames | Marker / PTS backsteps | Median / p95 latency, ms |
+|---|---|---:|---:|---:|
+| cloudflare-rtmps-avc-b1-review | OK | 898 | 0 / — | 9171.8 / 14227.0 |
+| cloudflare-rtmps-avc-b2-review | OK | 899 | 0 / — | 9169.7 / 13959.8 |
+| cloudflare-srt-avc-b1-review | OK | 899 | 0 / — | 9137.2 / 27244.4 |
+| cloudflare-srt-avc-b2-review | OK | 840 | 0 / — | 9169.6 / 27390.6 |
+
+AVC B pictures were observed in all six H.264 publishers. Direct HEVC RTMP publisher bytes and the HEVC SRT read capture independently confirm actual B pictures. Every complete one-second PCM window passed (256 additional windows); physical output and perceptual A/V sync remain unmeasured. The numerical supplement retains the clock uncertainty, maximum latency, attempt count, observed codecs and exact revision for each case.
+
+Local checks for the reviewed revision passed: 8 common timing tests, 147 RTMP tests, and 29 SRT tests with 38 skips/zero failures. Earlier test counts below belong to the original sweep.
 
 #### Local basic routes and restart
 
@@ -461,7 +487,7 @@ Direct publisher-ingress captures before MediaMTX contain 4,599 AVC/AAC and 4,59
 
 The dashed line is 33.3 ms at 30 fps. Output batches and callback gaps do not describe display refresh or speaker timing. Codec metadata identifies hardware `c2.exynos.h264.encoder` / `c2.exynos.hevc.encoder` and software `c2.android.aac.encoder` / `c2.android.opus.encoder`. Baseline AVC SPS is profile_idc 66/level_idc 31; Main AVC is 77/31. Swift decoder hardware/software selection and WHEP compressed payload/profile mapping are unverified.
 
-[Sanitized per-trial numeric data](https://github.com/HaishinKit/HaishinKit.kt/blob/94703f9e6a19291fbbdaca121a6a391cf7832348/haishinkit/reports/streaming-0.21.2-measurements.json) retains failed trials and missing values. Fixed SDK: `3b783c1ad4c2737f939af0c563ea3e19fc3fbb53`; formatting-only extra/retry SDK: `864b6eba6a5b1467ec058527bd7965160583f1c9`. Baseline SDK: `73260a5a67055243613060189d0a2b3ca6f7c67a`; Swift receiver: `3f209822387d64e404a1998c428402aca77912b8`. Source SHA-256: `9586eb2dc7f64adb3d423a98b1ff451e1d03d9df0a227da01608eca95f16cfd1`. Tools, raw endpoint logs and recordings stay private.
+[Sanitized per-trial numeric data](https://github.com/HaishinKit/HaishinKit.kt/blob/0e75f258cce06b420f4f123d807c8f6b328dfccb/haishinkit/reports/streaming-0.21.2-measurements.json) retains failed trials and missing values. Fixed SDK: `3b783c1ad4c2737f939af0c563ea3e19fc3fbb53`; formatting-only extra/retry SDK: `864b6eba6a5b1467ec058527bd7965160583f1c9`. Baseline SDK: `73260a5a67055243613060189d0a2b3ca6f7c67a`; Swift receiver: `3f209822387d64e404a1998c428402aca77912b8`. Source SHA-256: `9586eb2dc7f64adb3d423a98b1ff451e1d03d9df0a227da01608eca95f16cfd1`. Tools, raw endpoint logs and recordings stay private.
 
 Focused timing tests: 6 passed; RTMP: 146 passed; SRT: 28 passed/38 skipped/zero failures. Skips are not successes, and unit checks are separate from live interoperability. Affected Kotlin style, Android lint, Dokka and probe APK builds passed.
 
