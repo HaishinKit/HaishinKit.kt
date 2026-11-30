@@ -27,7 +27,10 @@ internal class EncodedVideoTimeline private constructor(val originUs: Long, val 
         ): EncodedVideoTimeline? {
             if (maxBFrames !in 1..16 || times.size < maxBFrames + 2) return null
             val sorted = times.sorted()
-            val gaps = sorted.zipWithNext { a, b -> b - a }
+            // The greatest N timestamps can still have B pictures before them in flight.
+            // Calibrate only the resolved prefix, even if startup waits for delayed audio.
+            val resolved = sorted.dropLast(maxBFrames)
+            val gaps = resolved.zipWithNext { a, b -> b - a }
             if (gaps.any { it < 1000 }) return null
             val gap = gaps.maxOrNull() ?: return null
             if (gap > 2_000_000L) return null

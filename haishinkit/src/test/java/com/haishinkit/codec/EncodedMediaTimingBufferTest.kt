@@ -9,6 +9,45 @@ import java.nio.ByteBuffer
 
 class EncodedMediaTimingBufferTest {
     @Test
+    fun delayedFirstAudioDoesNotTurnAnUnresolvedReferenceGapIntoPresentationHeadroom() {
+        for (maxB in listOf(1, 2, 8, 16)) {
+            for (delayAudio in listOf(false, true)) {
+                val timing = EncodedMediaTimingBuffer(maxB, true) { 0 }
+                val output = ArrayList<EncodedMediaSample>()
+                var audioIndex = 0L
+
+                fun audioUntil(time: Long) {
+                    while (audioIndex * 20_000 <= time) {
+                        output += timing.appendAudio("audio/aac", audioIndex++ * 20_000, 0, bytes(1))
+                    }
+                }
+                if (!delayAudio) audioUntil(0)
+                output += timing.appendVideo("video/avc", 0, 1, bytes(1))
+                for (group in 1..100) {
+                    val reference = group * (maxB + 1)
+                    val indices = listOf(reference) + ((reference - maxB) until reference)
+                    indices.forEach { picture ->
+                        val time = picture * 1_000_000L / 30
+                        output += timing.appendVideo("video/avc", time, 0, bytes(1))
+                        // Start the audio callback immediately after the second reference,
+                        // before that reference's B pictures have arrived.
+                        if (!delayAudio || group >= 2) audioUntil(time)
+                    }
+                }
+                assertNull("B=$maxB, delayedAudio=$delayAudio: ${timing.failure}", timing.failure)
+                val expected = (((1_000_000L + 29) / 30 * maxB + 999) / 1000) * 1000
+                assertEquals(expected, timing.presentationDelayUs)
+                val video = output.filter { !it.isAudio }
+                assertTrue(video.size > 100)
+                assertTrue(output.zipWithNext().all { (a, b) -> b.decodeTimeUs >= a.decodeTimeUs })
+                assertTrue(video.zipWithNext().all { (a, b) -> b.decodeTimeUs > a.decodeTimeUs })
+                assertTrue(video.all { it.presentationTimeUs == it.sourceTimeUs + expected })
+                assertEquals(0L, video.first().presentationTimeUs - output.first { it.isAudio }.presentationTimeUs)
+            }
+        }
+    }
+
+    @Test
     fun aSingleBFrameToleratesOrdinaryTimestampJitterWithoutMovingPresentationTime() {
         val times = listOf(0L, 66_667, 33_333, 133_500, 99_200, 200_000, 166_667, 266_667, 233_333, 333_333, 300_000)
         for (mime in listOf("video/avc", "video/hevc")) {
