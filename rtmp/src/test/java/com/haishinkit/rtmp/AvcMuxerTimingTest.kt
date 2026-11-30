@@ -4,6 +4,7 @@ import android.media.MediaCodec
 import android.media.MediaFormat
 import android.os.Looper
 import com.haishinkit.codec.CodecOption
+import com.haishinkit.graphics.PixelTransform
 import com.haishinkit.rtmp.event.Event
 import com.haishinkit.rtmp.event.EventUtils
 import com.haishinkit.rtmp.event.IEventListener
@@ -87,6 +88,35 @@ class AvcMuxerTimingTest {
         assertEquals(1, failures.size)
     }
 
+    @Test
+    fun disposalCancelsStartupAndDropsOwnedPayloads() = withStream { stream ->
+        val failures = observeFailures(stream)
+        stream.hasVideo = true
+        stream.muxer.configureVideoEncoding()
+        val state = requireNotNull(buffer(stream))
+        state.appendAudio("audio/aac", 0, ByteBuffer.wrap(byteArrayOf(1)))
+        state.appendVideo(0, 1, ByteBuffer.wrap(byteArrayOf(1)))
+        stream.dispose()
+        shadowOf(Looper.getMainLooper()).idleFor(3, TimeUnit.SECONDS)
+        assertTrue(failures.isEmpty())
+        assertTrue(state.retired)
+        assertTrue(state.takeAudio().isEmpty())
+    }
+
+    @Test
+    fun oldEncoderOutputCannotFallBackToZeroCtsAfterRetirement() = withStream { stream ->
+        stream.hasVideo = true
+        stream.muxer.configureVideoEncoding()
+        val state = requireNotNull(buffer(stream))
+        stream.muxer.clear()
+        assertSame(state, buffer(stream))
+        assertTrue(state.retired)
+        val frame = byteArrayOf(0, 0, 0, 1, 0x65, 1)
+        val info = MediaCodec.BufferInfo().apply { set(0, frame.size, 100_000, MediaCodec.BUFFER_FLAG_KEY_FRAME) }
+        assertTrue(stream.muxer.onSampleOutput(MediaFormat.MIMETYPE_VIDEO_AVC, 0, info, ByteBuffer.wrap(frame)))
+        assertEquals(0, stream.frameCount.get())
+    }
+
     private fun observeFailures(stream: RtmpStream): MutableList<String> = mutableListOf<String>().also { failures ->
         stream.addEventListener(Event.RTMP_STATUS, object : IEventListener {
             override fun handleEvent(event: Event) {
@@ -101,13 +131,16 @@ class AvcMuxerTimingTest {
 
     private fun withStream(action: (RtmpStream) -> Unit) {
         val original = Screen.factory
+        val pixelFactory = PixelTransform.factory
         try {
             Screen.factory = { AvcTimingTestScreen(it) }
+            PixelTransform.factory = { AvcTimingTestPixelTransform(it) }
             val stream = RtmpStream(RuntimeEnvironment.getApplication(), RtmpConnection())
             stream.videoSetting.options = listOf(CodecOption(MediaFormat.KEY_MAX_B_FRAMES, 2))
             try { action(stream) } finally { stream.muxer.clear() }
         } finally {
             Screen.factory = original
+            PixelTransform.factory = pixelFactory
         }
     }
 }

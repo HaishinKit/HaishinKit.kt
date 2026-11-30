@@ -85,7 +85,6 @@ internal class RtmpMuxer(
         av1ConfigurationSent = false
         synchronized(avcLifecycleGuard) {
             avcEncodeBuffer?.let { synchronized(it) { it.clear() } }
-            avcEncodeBuffer = null
             avcStartupTimeout?.let { avcHandler.removeCallbacks(it) }
             avcStartupTimeout = null
             audioTimestamp = 0L
@@ -98,24 +97,40 @@ internal class RtmpMuxer(
         videoBufferController.clear()
     }
 
-    fun configureVideoEncoding() {
-        if (!stream.hasVideo || stream.videoSetting.profileLevel.mime != MediaFormat.MIMETYPE_VIDEO_AVC) return
-        val maxBFrames = stream.videoSetting.options.lastOrNull { it.key == MediaFormat.KEY_MAX_B_FRAMES }?.value as? Int ?: 0
-        if (maxBFrames <= 0) return
+    fun retireVideoEncoding() {
         synchronized(avcLifecycleGuard) {
-            val state = AvcEncodeBuffer(maxBFrames)
-            avcEncodeBuffer = state
-            val timeout = Runnable {
-                synchronized(avcLifecycleGuard) {
-                    if (avcEncodeBuffer === state) {
-                        synchronized(state) { state.expireStartup() }
-                        reportAvcFailure(state)
+            avcEncodeBuffer?.let { synchronized(it) { it.clear() } }
+            avcStartupTimeout?.let { avcHandler.removeCallbacks(it) }
+            avcStartupTimeout = null
+        }
+    }
+
+    fun configureVideoEncoding() {
+        val maxBFrames = if (!stream.hasVideo || stream.videoSetting.profileLevel.mime != MediaFormat.MIMETYPE_VIDEO_AVC) 0
+            else stream.videoSetting.options.lastOrNull { it.key == MediaFormat.KEY_MAX_B_FRAMES }?.value as? Int ?: 0
+        synchronized(stream) {
+            synchronized(avcLifecycleGuard) {
+                avcEncodeBuffer?.let { synchronized(it) { it.clear() } }
+                avcStartupTimeout?.let { avcHandler.removeCallbacks(it) }
+                avcStartupTimeout = null
+                if (maxBFrames <= 0) {
+                    avcEncodeBuffer = null
+                    return
+                }
+                val state = AvcEncodeBuffer(maxBFrames)
+                avcEncodeBuffer = state
+                val timeout = Runnable {
+                    synchronized(avcLifecycleGuard) {
+                        if (avcEncodeBuffer === state) {
+                            synchronized(state) { state.expireStartup() }
+                            reportAvcFailure(state)
+                        }
                     }
                 }
+                avcStartupTimeout = timeout
+                avcHandler.postDelayed(timeout, AvcEncodeBuffer.STARTUP_TIMEOUT_NANOS / 1_000_000)
+                reportAvcFailure(state)
             }
-            avcStartupTimeout = timeout
-            avcHandler.postDelayed(timeout, AvcEncodeBuffer.STARTUP_TIMEOUT_NANOS / 1_000_000)
-            reportAvcFailure(state)
         }
     }
 
@@ -568,11 +583,12 @@ internal class RtmpMuxer(
             failure
         }
         Log.w(TAG, "Unable to establish AVC publishing timing: $reason")
-        // Never close a codec synchronously from its own output callback. Configuration,
-        // retirement and this notification share a lock that output callbacks do not acquire.
+        // Never close a codec from its own callback. Use stream -> lifecycle lock order,
+        // matching stopRunning. Release the lifecycle lock before dispatch can stop codecs.
         avcHandler.post {
-            synchronized(avcLifecycleGuard) {
-                if (avcEncodeBuffer === state && !state.retired) {
+            synchronized(stream) {
+                val current = synchronized(avcLifecycleGuard) { avcEncodeBuffer === state && !state.retired }
+                if (current) {
                     stream.dispatchEventWith(Event.RTMP_STATUS, false, RtmpStream.Code.FAILED.data(reason))
                 }
             }

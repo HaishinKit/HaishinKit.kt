@@ -594,6 +594,7 @@ class RtmpStream(
 
     @Synchronized
     override fun stopRunning() {
+        muxer.retireVideoEncoding()
         super.stopRunning()
         audioConfigurationAccepted = false
         audioCodec.options = audioSetting.options
