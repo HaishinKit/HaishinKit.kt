@@ -9,6 +9,7 @@ import org.robolectric.annotation.Config
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [28])
@@ -19,7 +20,7 @@ class FrameTrackerTest {
         tracker.track(FrameTracker.TYPE_AUDIO, 0)
         val iterating = CountDownLatch(1)
         val release = CountDownLatch(1)
-        val cleared = CountDownLatch(1)
+        val clearingThread = AtomicReference<Thread>()
         // Pause a real average() iterator so reset deterministically overlaps the same read.
         val timestamps =
             object : ArrayList<Long>() {
@@ -38,11 +39,23 @@ class FrameTrackerTest {
             assertTrue(iterating.await(3, TimeUnit.SECONDS))
             val clearing =
                 executor.submit {
+                    clearingThread.set(Thread.currentThread())
                     tracker.clear()
-                    cleared.countDown()
                 }
             try {
-                assertFalse("Reset must not mutate the list during statistics calculation", cleared.await(200, TimeUnit.MILLISECONDS))
+                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3)
+                var blockedInReset = false
+                while (!clearing.isDone && System.nanoTime() < deadline) {
+                    val thread = clearingThread.get()
+                    blockedInReset = thread?.state == Thread.State.BLOCKED &&
+                        thread.stackTrace.any {
+                            it.className == "com.haishinkit.metrics.FrameTracker\$Frame" && it.methodName == "clear"
+                        }
+                    if (blockedInReset) break
+                    Thread.sleep(1)
+                }
+                assertFalse("Reset must not finish during statistics calculation", clearing.isDone)
+                assertTrue("Reset worker must reach the guarded Frame.clear before release", blockedInReset)
             } finally {
                 release.countDown()
             }
