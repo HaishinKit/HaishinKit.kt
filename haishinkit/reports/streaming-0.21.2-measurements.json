@@ -5396,6 +5396,1239 @@
       "serverReadFrameTypes": {
       },
       "serverReadPacketTiming": null
+    },
+    {
+      "id": "cloudflare-rtmps-avc-b1-review",
+      "group": "post-review",
+      "sourceRevision": "f7a63e3ea29e475f8b5a2b00adb6f5f9b09b028e",
+      "toolRevision": "790af7e852c599b580080e514de51d2ff41aff42",
+      "runnerPassed": true,
+      "publisherCompleted": true,
+      "requestedProfile": "main",
+      "requestedVideoCodec": "avc",
+      "requestedMaxBFrames": 1,
+      "clockErrorMs": 53.4847412109375,
+      "encoderEvidence": {
+        "video": {
+          "name": "c2.exynos.h264.encoder",
+          "hardwareAccelerated": true,
+          "softwareOnly": false,
+          "mime": "video/avc",
+          "width": 1280,
+          "height": 720,
+          "profile": 2,
+          "level": 512,
+          "bitrate": 3000000,
+          "frame-rate": 30,
+          "spsProfileIdc": 77,
+          "spsConstraintFlags": 0,
+          "spsLevelIdc": 31,
+          "measured": true
+        },
+        "audio": {
+          "name": "c2.android.aac.encoder",
+          "hardwareAccelerated": false,
+          "softwareOnly": true,
+          "mime": "audio/mp4a-latm",
+          "profile": 2,
+          "level": 0,
+          "sample-rate": 48000,
+          "channel-count": 2,
+          "bitrate": 128000,
+          "measured": true
+        }
+      },
+      "encodedSliceCounts": {
+        "I": 28,
+        "P": 855,
+        "B": 826,
+        "unparsed": 0,
+        "presentationSpanSeconds": 56.977896,
+        "codedOutputsPerSecond": 29.976536866155957
+      },
+      "attempts": [
+        {
+          "index": 1,
+          "runnerPassed": true,
+          "receiver": {
+            "firstDecodedVideoMs": 5517.080000019632,
+            "firstPcmFileWriteMs": 5524.657000089064,
+            "decodedVideoFrames": 898,
+            "validTimestampMarkers": 898,
+            "markerCounterBacksteps": 0,
+            "latencyBoundary": "publisher timestamp overlay to receiver decoded RGB pipe; display scanout not measured",
+            "latencyP50Ms": 9171.81884765625,
+            "latencyP95Ms": 14226.9619140625,
+            "latencyMaxMs": 14978.6708984375,
+            "decodedGapsOver500Ms": 13,
+            "audio": {
+              "durationSeconds": 30.000666666666667,
+              "sampleRate": 48000,
+              "analyzedStartSeconds": 14.500333333333334,
+              "analyzedSeconds": 1.0,
+              "channels": [
+                {
+                  "channel": 0,
+                  "rms": 0.056368946863074844,
+                  "expectedHz": 440.0,
+                  "toneFraction": 0.9998304354929345,
+                  "passed": true
+                },
+                {
+                  "channel": 1,
+                  "rms": 0.0564273392414667,
+                  "expectedHz": 880.0,
+                  "toneFraction": 0.9998676994134716,
+                  "passed": true
+                }
+              ],
+              "passed": true
+            },
+            "timedOut": false,
+            "processSuccess": true
+          },
+          "pcmContinuity": {
+            "boundary": "Decoded interleaved s16le PCM, not speaker output or source timestamp continuity",
+            "sampleRate": 48000,
+            "channels": 2,
+            "durationSeconds": 30.000666666666667,
+            "analyzedOneSecondWindows": 30,
+            "unexaminedTailSeconds": 0.0006666666666666666,
+            "channelMinimums": [
+              {
+                "channel": 0,
+                "expectedHz": 440,
+                "minimumRms": 0.055174058233388744,
+                "minimumToneFraction": 0.3520457535579148
+              },
+              {
+                "channel": 1,
+                "expectedHz": 880,
+                "minimumRms": 0.05510473922927355,
+                "minimumToneFraction": 0.2897660887290574
+              }
+            ],
+            "passed": true
+          },
+          "hlsStartup": {
+            "helperSourceSha256": "923af1486964416dbab7ab19daee603c798ecf8e7e1b19350bbecd5f801fea99",
+            "requests": [
+              {
+                "elapsedMs": 1281.7260000156239,
+                "status": 200,
+                "bodyBytes": 1360
+              }
+            ]
+          }
+        }
+      ],
+      "observedCompressedStreams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "profile": "High",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "profile": "LC",
+          "sample_rate": 48000,
+          "channels": 2
+        }
+      ],
+      "observedFrameTypes": {
+      },
+      "compressedObservationBoundary": "Cloudflare HLS decoder input"
+    },
+    {
+      "id": "cloudflare-rtmps-avc-b2-review",
+      "group": "post-review",
+      "sourceRevision": "f7a63e3ea29e475f8b5a2b00adb6f5f9b09b028e",
+      "toolRevision": "790af7e852c599b580080e514de51d2ff41aff42",
+      "runnerPassed": true,
+      "publisherCompleted": true,
+      "requestedProfile": "main",
+      "requestedVideoCodec": "avc",
+      "requestedMaxBFrames": 2,
+      "clockErrorMs": 56.7227783203125,
+      "encoderEvidence": {
+        "video": {
+          "name": "c2.exynos.h264.encoder",
+          "hardwareAccelerated": true,
+          "softwareOnly": false,
+          "mime": "video/avc",
+          "width": 1280,
+          "height": 720,
+          "profile": 2,
+          "level": 512,
+          "bitrate": 3000000,
+          "frame-rate": 30,
+          "spsProfileIdc": 77,
+          "spsConstraintFlags": 0,
+          "spsLevelIdc": 31,
+          "measured": true
+        },
+        "audio": {
+          "name": "c2.android.aac.encoder",
+          "hardwareAccelerated": false,
+          "softwareOnly": true,
+          "mime": "audio/mp4a-latm",
+          "profile": 2,
+          "level": 0,
+          "sample-rate": 48000,
+          "channel-count": 2,
+          "bitrate": 128000,
+          "measured": true
+        }
+      },
+      "encodedSliceCounts": {
+        "I": 28,
+        "P": 598,
+        "B": 1083,
+        "unparsed": 0,
+        "presentationSpanSeconds": 56.993359,
+        "codedOutputsPerSecond": 29.96840386263249
+      },
+      "attempts": [
+        {
+          "index": 1,
+          "runnerPassed": true,
+          "receiver": {
+            "firstDecodedVideoMs": 4020.069000078365,
+            "firstPcmFileWriteMs": 4028.193000005558,
+            "decodedVideoFrames": 899,
+            "validTimestampMarkers": 899,
+            "markerCounterBacksteps": 0,
+            "latencyBoundary": "publisher timestamp overlay to receiver decoded RGB pipe; display scanout not measured",
+            "latencyP50Ms": 9169.676025390625,
+            "latencyP95Ms": 13959.821533203125,
+            "latencyMaxMs": 14848.607177734375,
+            "decodedGapsOver500Ms": 12,
+            "audio": {
+              "durationSeconds": 30.000666666666667,
+              "sampleRate": 48000,
+              "analyzedStartSeconds": 14.500333333333334,
+              "analyzedSeconds": 1.0,
+              "channels": [
+                {
+                  "channel": 0,
+                  "rms": 0.05635129891540334,
+                  "expectedHz": 440.0,
+                  "toneFraction": 0.9998270714790455,
+                  "passed": true
+                },
+                {
+                  "channel": 1,
+                  "rms": 0.05641275607781752,
+                  "expectedHz": 880.0,
+                  "toneFraction": 0.9998727331384566,
+                  "passed": true
+                }
+              ],
+              "passed": true
+            },
+            "timedOut": false,
+            "processSuccess": true
+          },
+          "pcmContinuity": {
+            "boundary": "Decoded interleaved s16le PCM, not speaker output or source timestamp continuity",
+            "sampleRate": 48000,
+            "channels": 2,
+            "durationSeconds": 30.000666666666667,
+            "analyzedOneSecondWindows": 30,
+            "unexaminedTailSeconds": 0.0006666666666666666,
+            "channelMinimums": [
+              {
+                "channel": 0,
+                "expectedHz": 440,
+                "minimumRms": 0.05518508235249238,
+                "minimumToneFraction": 0.37867218433665945
+              },
+              {
+                "channel": 1,
+                "expectedHz": 880,
+                "minimumRms": 0.05514130141015168,
+                "minimumToneFraction": 0.5463323845291167
+              }
+            ],
+            "passed": true
+          },
+          "hlsStartup": {
+            "helperSourceSha256": "923af1486964416dbab7ab19daee603c798ecf8e7e1b19350bbecd5f801fea99",
+            "requests": [
+              {
+                "elapsedMs": 705.1519999513403,
+                "status": 200,
+                "bodyBytes": 1360
+              }
+            ]
+          }
+        }
+      ],
+      "observedCompressedStreams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "profile": "High",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "profile": "LC",
+          "sample_rate": 48000,
+          "channels": 2
+        }
+      ],
+      "observedFrameTypes": {
+      },
+      "compressedObservationBoundary": "Cloudflare HLS decoder input"
+    },
+    {
+      "id": "cloudflare-srt-avc-b1-review",
+      "group": "post-review",
+      "sourceRevision": "f7a63e3ea29e475f8b5a2b00adb6f5f9b09b028e",
+      "toolRevision": "790af7e852c599b580080e514de51d2ff41aff42",
+      "runnerPassed": true,
+      "publisherCompleted": true,
+      "requestedProfile": "main",
+      "requestedVideoCodec": "avc",
+      "requestedMaxBFrames": 1,
+      "clockErrorMs": 49.5767822265625,
+      "encoderEvidence": {
+        "video": {
+          "name": "c2.exynos.h264.encoder",
+          "hardwareAccelerated": true,
+          "softwareOnly": false,
+          "mime": "video/avc",
+          "width": 1280,
+          "height": 720,
+          "profile": 2,
+          "level": 512,
+          "bitrate": 3000000,
+          "frame-rate": 30,
+          "spsProfileIdc": 77,
+          "spsConstraintFlags": 0,
+          "spsLevelIdc": 31,
+          "measured": true
+        },
+        "audio": {
+          "name": "c2.android.aac.encoder",
+          "hardwareAccelerated": false,
+          "softwareOnly": true,
+          "mime": "audio/mp4a-latm",
+          "profile": 2,
+          "level": 0,
+          "sample-rate": 48000,
+          "channel-count": 2,
+          "bitrate": 128000,
+          "measured": true
+        }
+      },
+      "encodedSliceCounts": {
+        "I": 28,
+        "P": 855,
+        "B": 827,
+        "unparsed": 0,
+        "presentationSpanSeconds": 57.051051,
+        "codedOutputsPerSecond": 29.955626934900813
+      },
+      "attempts": [
+        {
+          "index": 1,
+          "runnerPassed": false,
+          "receiver": {
+            "firstDecodedVideoMs": 1790.1879999553785,
+            "firstPcmFileWriteMs": 1798.2899999478832,
+            "decodedVideoFrames": 898,
+            "validTimestampMarkers": 778,
+            "markerCounterBacksteps": 0,
+            "latencyBoundary": "publisher timestamp overlay to receiver decoded RGB pipe; display scanout not measured",
+            "latencyP50Ms": 8943.242431640625,
+            "latencyP95Ms": 11132.72021484375,
+            "latencyMaxMs": 12143.51416015625,
+            "decodedGapsOver500Ms": 13,
+            "audio": {
+              "durationSeconds": 29.9673125,
+              "sampleRate": 48000,
+              "analyzedStartSeconds": 14.483645833333334,
+              "analyzedSeconds": 1.0,
+              "channels": [
+                {
+                  "channel": 0,
+                  "rms": 0.05628613174132409,
+                  "expectedHz": 440.0,
+                  "toneFraction": 0.7743925140161549,
+                  "passed": true
+                },
+                {
+                  "channel": 1,
+                  "rms": 0.05618600835297067,
+                  "expectedHz": 880.0,
+                  "toneFraction": 0.3445715779944954,
+                  "passed": true
+                }
+              ],
+              "passed": true
+            },
+            "timedOut": false,
+            "processSuccess": true
+          },
+          "pcmContinuity": null,
+          "hlsStartup": {
+            "helperSourceSha256": "923af1486964416dbab7ab19daee603c798ecf8e7e1b19350bbecd5f801fea99",
+            "requests": [
+              {
+                "elapsedMs": 847.7710000006482,
+                "status": 200,
+                "bodyBytes": 1360
+              }
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "runnerPassed": true,
+          "receiver": {
+            "firstDecodedVideoMs": 1312.3869999544695,
+            "firstPcmFileWriteMs": 1322.5920000113547,
+            "decodedVideoFrames": 899,
+            "validTimestampMarkers": 899,
+            "markerCounterBacksteps": 0,
+            "latencyBoundary": "publisher timestamp overlay to receiver decoded RGB pipe; display scanout not measured",
+            "latencyP50Ms": 9137.156494140625,
+            "latencyP95Ms": 27244.391357421875,
+            "latencyMaxMs": 28686.56640625,
+            "decodedGapsOver500Ms": 12,
+            "audio": {
+              "durationSeconds": 30.000979166666667,
+              "sampleRate": 48000,
+              "analyzedStartSeconds": 14.500479166666667,
+              "analyzedSeconds": 1.0,
+              "channels": [
+                {
+                  "channel": 0,
+                  "rms": 0.056506033172221255,
+                  "expectedHz": 440.0,
+                  "toneFraction": 0.9998649001267276,
+                  "passed": true
+                },
+                {
+                  "channel": 1,
+                  "rms": 0.05628137138992414,
+                  "expectedHz": 880.0,
+                  "toneFraction": 0.9998647165890769,
+                  "passed": true
+                }
+              ],
+              "passed": true
+            },
+            "timedOut": false,
+            "processSuccess": true
+          },
+          "pcmContinuity": {
+            "boundary": "Decoded interleaved s16le PCM, not speaker output or source timestamp continuity",
+            "sampleRate": 48000,
+            "channels": 2,
+            "durationSeconds": 30.000979166666667,
+            "analyzedOneSecondWindows": 30,
+            "unexaminedTailSeconds": 0.0009791666666666666,
+            "channelMinimums": [
+              {
+                "channel": 0,
+                "expectedHz": 440,
+                "minimumRms": 0.056307421892296164,
+                "minimumToneFraction": 0.9937300043879397
+              },
+              {
+                "channel": 1,
+                "expectedHz": 880,
+                "minimumRms": 0.05597998480722334,
+                "minimumToneFraction": 0.9886226493932324
+              }
+            ],
+            "passed": true
+          },
+          "hlsStartup": {
+            "helperSourceSha256": "923af1486964416dbab7ab19daee603c798ecf8e7e1b19350bbecd5f801fea99",
+            "requests": [
+              {
+                "elapsedMs": 213.8600000180304,
+                "status": 200,
+                "bodyBytes": 1360
+              }
+            ]
+          }
+        }
+      ],
+      "observedCompressedStreams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "profile": "High",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "profile": "LC",
+          "sample_rate": 48000,
+          "channels": 2
+        }
+      ],
+      "observedFrameTypes": {
+      },
+      "compressedObservationBoundary": "Cloudflare HLS decoder input"
+    },
+    {
+      "id": "cloudflare-srt-avc-b2-review",
+      "group": "post-review",
+      "sourceRevision": "f7a63e3ea29e475f8b5a2b00adb6f5f9b09b028e",
+      "toolRevision": "790af7e852c599b580080e514de51d2ff41aff42",
+      "runnerPassed": true,
+      "publisherCompleted": true,
+      "requestedProfile": "main",
+      "requestedVideoCodec": "avc",
+      "requestedMaxBFrames": 2,
+      "clockErrorMs": 51.20703125,
+      "encoderEvidence": {
+        "video": {
+          "name": "c2.exynos.h264.encoder",
+          "hardwareAccelerated": true,
+          "softwareOnly": false,
+          "mime": "video/avc",
+          "width": 1280,
+          "height": 720,
+          "profile": 2,
+          "level": 512,
+          "bitrate": 3000000,
+          "frame-rate": 30,
+          "spsProfileIdc": 77,
+          "spsConstraintFlags": 0,
+          "spsLevelIdc": 31,
+          "measured": true
+        },
+        "audio": {
+          "name": "c2.android.aac.encoder",
+          "hardwareAccelerated": false,
+          "softwareOnly": true,
+          "mime": "audio/mp4a-latm",
+          "profile": 2,
+          "level": 0,
+          "sample-rate": 48000,
+          "channel-count": 2,
+          "bitrate": 128000,
+          "measured": true
+        }
+      },
+      "encodedSliceCounts": {
+        "I": 28,
+        "P": 598,
+        "B": 1084,
+        "unparsed": 0,
+        "presentationSpanSeconds": 56.971716,
+        "codedOutputsPerSecond": 29.997341136784435
+      },
+      "attempts": [
+        {
+          "index": 1,
+          "runnerPassed": false,
+          "receiver": {
+            "firstDecodedVideoMs": 2437.9600000102073,
+            "firstPcmFileWriteMs": 2446.3509999914095,
+            "decodedVideoFrames": 899,
+            "validTimestampMarkers": 779,
+            "markerCounterBacksteps": 0,
+            "latencyBoundary": "publisher timestamp overlay to receiver decoded RGB pipe; display scanout not measured",
+            "latencyP50Ms": 9012.488037109375,
+            "latencyP95Ms": 11202.821044921875,
+            "latencyMaxMs": 12024.847900390625,
+            "decodedGapsOver500Ms": 9,
+            "audio": {
+              "durationSeconds": 29.9613125,
+              "sampleRate": 48000,
+              "analyzedStartSeconds": 14.480645833333334,
+              "analyzedSeconds": 1.0,
+              "channels": [
+                {
+                  "channel": 0,
+                  "rms": 0.05632438399543455,
+                  "expectedHz": 440.0,
+                  "toneFraction": 0.7452171656109715,
+                  "passed": true
+                },
+                {
+                  "channel": 1,
+                  "rms": 0.05636550692742628,
+                  "expectedHz": 880.0,
+                  "toneFraction": 0.6294275155342326,
+                  "passed": true
+                }
+              ],
+              "passed": true
+            },
+            "timedOut": false,
+            "processSuccess": true
+          },
+          "pcmContinuity": null,
+          "hlsStartup": {
+            "helperSourceSha256": "923af1486964416dbab7ab19daee603c798ecf8e7e1b19350bbecd5f801fea99",
+            "requests": [
+              {
+                "elapsedMs": 451.05899998452514,
+                "status": 200,
+                "bodyBytes": 1360
+              }
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "runnerPassed": true,
+          "receiver": {
+            "firstDecodedVideoMs": 2319.7399999480695,
+            "firstPcmFileWriteMs": 2332.687999936752,
+            "decodedVideoFrames": 840,
+            "validTimestampMarkers": 840,
+            "markerCounterBacksteps": 0,
+            "latencyBoundary": "publisher timestamp overlay to receiver decoded RGB pipe; display scanout not measured",
+            "latencyP50Ms": 9169.594970703125,
+            "latencyP95Ms": 27390.61376953125,
+            "latencyMaxMs": 28737.012939453125,
+            "decodedGapsOver500Ms": 9,
+            "audio": {
+              "durationSeconds": 27.989333333333335,
+              "sampleRate": 48000,
+              "analyzedStartSeconds": 13.494666666666667,
+              "analyzedSeconds": 1.0,
+              "channels": [
+                {
+                  "channel": 0,
+                  "rms": 0.056352361384531924,
+                  "expectedHz": 440.0,
+                  "toneFraction": 0.9998367454267061,
+                  "passed": true
+                },
+                {
+                  "channel": 1,
+                  "rms": 0.05634808166526916,
+                  "expectedHz": 880.0,
+                  "toneFraction": 0.9998555864474349,
+                  "passed": true
+                }
+              ],
+              "passed": true
+            },
+            "timedOut": false,
+            "processSuccess": true
+          },
+          "pcmContinuity": {
+            "boundary": "Decoded interleaved s16le PCM, not speaker output or source timestamp continuity",
+            "sampleRate": 48000,
+            "channels": 2,
+            "durationSeconds": 27.989333333333335,
+            "analyzedOneSecondWindows": 27,
+            "unexaminedTailSeconds": 0.9893333333333333,
+            "channelMinimums": [
+              {
+                "channel": 0,
+                "expectedHz": 440,
+                "minimumRms": 0.0560696617373516,
+                "minimumToneFraction": 0.8634108876550077
+              },
+              {
+                "channel": 1,
+                "expectedHz": 880,
+                "minimumRms": 0.05597274804195261,
+                "minimumToneFraction": 0.5318233324993709
+              }
+            ],
+            "passed": true
+          },
+          "hlsStartup": {
+            "helperSourceSha256": "923af1486964416dbab7ab19daee603c798ecf8e7e1b19350bbecd5f801fea99",
+            "requests": [
+              {
+                "elapsedMs": 340.14400001615286,
+                "status": 200,
+                "bodyBytes": 1360
+              }
+            ]
+          }
+        }
+      ],
+      "observedCompressedStreams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "profile": "High",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "profile": "LC",
+          "sample_rate": 48000,
+          "channels": 2
+        }
+      ],
+      "observedFrameTypes": {
+      },
+      "compressedObservationBoundary": "Cloudflare HLS decoder input"
+    },
+    {
+      "id": "local-rtmps-avc-b1-review",
+      "group": "post-review",
+      "sourceRevision": "f7a63e3ea29e475f8b5a2b00adb6f5f9b09b028e",
+      "toolRevision": "790af7e852c599b580080e514de51d2ff41aff42",
+      "runnerPassed": true,
+      "publisherCompleted": true,
+      "requestedProfile": "main",
+      "requestedVideoCodec": "avc",
+      "requestedMaxBFrames": 1,
+      "clockErrorMs": 48.7867431640625,
+      "encoderEvidence": {
+        "video": {
+          "name": "c2.exynos.h264.encoder",
+          "hardwareAccelerated": true,
+          "softwareOnly": false,
+          "mime": "video/avc",
+          "width": 1280,
+          "height": 720,
+          "profile": 2,
+          "level": 512,
+          "bitrate": 3000000,
+          "frame-rate": 30,
+          "spsProfileIdc": 77,
+          "spsConstraintFlags": 0,
+          "spsLevelIdc": 31,
+          "measured": true
+        },
+        "audio": {
+          "name": "c2.android.aac.encoder",
+          "hardwareAccelerated": false,
+          "softwareOnly": true,
+          "mime": "audio/mp4a-latm",
+          "profile": 2,
+          "level": 0,
+          "sample-rate": 48000,
+          "channel-count": 2,
+          "bitrate": 128000,
+          "measured": true
+        }
+      },
+      "encodedSliceCounts": {
+        "I": 28,
+        "P": 854,
+        "B": 827,
+        "unparsed": 0,
+        "presentationSpanSeconds": 57.059659,
+        "codedOutputsPerSecond": 29.93358232302089
+      },
+      "attempts": [
+        {
+          "index": 1,
+          "runnerPassed": true,
+          "receiver": {
+            "channels": [
+              2
+            ],
+            "decodedAudioFrames": 1692672,
+            "decodedGapsOver500Ms": 0,
+            "decodedVideoDimensions": [
+              "1280x720"
+            ],
+            "decodedVideoFrames": 993,
+            "firstDecodedAudioMs": 122.8752916213125,
+            "firstDecodedVideoMs": 2171.044999966398,
+            "latencyBoundary": "publisher runtime timestamp overlay to StreamOutput video after MediaLink queue; not display scanout",
+            "latencyMaxMs": 600.5673828125,
+            "latencyP50Ms": 563.10009765625,
+            "latencyP95Ms": 585.107177734375,
+            "markerCounterBacksteps": 0,
+            "observedVideoSeconds": 33.08040741668083,
+            "presentationTimeBacksteps": 0,
+            "sampleRates": [
+              48000
+            ],
+            "validTimestampMarkers": 993,
+            "audio": {
+              "durationSeconds": 35.264,
+              "sampleRate": 48000,
+              "analyzedStartSeconds": 17.132,
+              "analyzedSeconds": 1.0,
+              "channels": [
+                {
+                  "channel": 0,
+                  "rms": 0.05640501579589526,
+                  "expectedHz": 440.0,
+                  "toneFraction": 0.999842275148299,
+                  "passed": true
+                },
+                {
+                  "channel": 1,
+                  "rms": 0.056330493187219215,
+                  "expectedHz": 880.0,
+                  "toneFraction": 0.9998767260446618,
+                  "passed": true
+                }
+              ],
+              "passed": true
+            }
+          },
+          "pcmContinuity": {
+            "boundary": "Decoded interleaved s16le PCM, not speaker output or source timestamp continuity",
+            "sampleRate": 48000,
+            "channels": 2,
+            "durationSeconds": 35.264,
+            "analyzedOneSecondWindows": 35,
+            "unexaminedTailSeconds": 0.264,
+            "channelMinimums": [
+              {
+                "channel": 0,
+                "expectedHz": 440,
+                "minimumRms": 0.05608763511422172,
+                "minimumToneFraction": 0.8459926516409457
+              },
+              {
+                "channel": 1,
+                "expectedHz": 880,
+                "minimumRms": 0.05600353121820544,
+                "minimumToneFraction": 0.93622517865676
+              }
+            ],
+            "passed": true
+          },
+          "hlsStartup": null
+        }
+      ],
+      "observedCompressedStreams": [
+
+      ],
+      "observedFrameTypes": {
+      },
+      "compressedObservationBoundary": "Independent receiver compressed format unverified; sender diagnostics retained"
+    },
+    {
+      "id": "local-rtmps-hevc-b2-review",
+      "group": "post-review",
+      "sourceRevision": "f7a63e3ea29e475f8b5a2b00adb6f5f9b09b028e",
+      "toolRevision": "790af7e852c599b580080e514de51d2ff41aff42",
+      "runnerPassed": true,
+      "publisherCompleted": true,
+      "requestedProfile": "main",
+      "requestedVideoCodec": "hevc",
+      "requestedMaxBFrames": 2,
+      "clockErrorMs": 54.8203125,
+      "encoderEvidence": {
+        "video": {
+          "name": "c2.exynos.hevc.encoder",
+          "hardwareAccelerated": true,
+          "softwareOnly": false,
+          "mime": "video/hevc",
+          "width": 1280,
+          "height": 720,
+          "profile": 1,
+          "level": 256,
+          "bitrate": 3000000,
+          "frame-rate": 30,
+          "measured": true
+        },
+        "audio": {
+          "name": "c2.android.aac.encoder",
+          "hardwareAccelerated": false,
+          "softwareOnly": true,
+          "mime": "audio/mp4a-latm",
+          "profile": 2,
+          "level": 0,
+          "sample-rate": 48000,
+          "channel-count": 2,
+          "bitrate": 128000,
+          "measured": true
+        }
+      },
+      "encodedSliceCounts": null,
+      "attempts": [
+        {
+          "index": 1,
+          "runnerPassed": true,
+          "receiver": {
+            "channels": [
+              2
+            ],
+            "decodedAudioFrames": 1692672,
+            "decodedGapsOver500Ms": 0,
+            "decodedVideoDimensions": [
+              "1280x720"
+            ],
+            "decodedVideoFrames": 994,
+            "firstDecodedAudioMs": 131.5091249998659,
+            "firstDecodedVideoMs": 2196.69879169669,
+            "latencyBoundary": "publisher runtime timestamp overlay to StreamOutput video after MediaLink queue; not display scanout",
+            "latencyMaxMs": 626.2509765625,
+            "latencyP50Ms": 614.968017578125,
+            "latencyP95Ms": 620.5048828125,
+            "markerCounterBacksteps": 0,
+            "observedVideoSeconds": 33.10611912503373,
+            "presentationTimeBacksteps": 0,
+            "sampleRates": [
+              48000
+            ],
+            "validTimestampMarkers": 994,
+            "audio": {
+              "durationSeconds": 35.264,
+              "sampleRate": 48000,
+              "analyzedStartSeconds": 17.132,
+              "analyzedSeconds": 1.0,
+              "channels": [
+                {
+                  "channel": 0,
+                  "rms": 0.05634326411866488,
+                  "expectedHz": 440.0,
+                  "toneFraction": 0.9998336917220325,
+                  "passed": true
+                },
+                {
+                  "channel": 1,
+                  "rms": 0.0563487006503991,
+                  "expectedHz": 880.0,
+                  "toneFraction": 0.9998545191631157,
+                  "passed": true
+                }
+              ],
+              "passed": true
+            }
+          },
+          "pcmContinuity": {
+            "boundary": "Decoded interleaved s16le PCM, not speaker output or source timestamp continuity",
+            "sampleRate": 48000,
+            "channels": 2,
+            "durationSeconds": 35.264,
+            "analyzedOneSecondWindows": 35,
+            "unexaminedTailSeconds": 0.264,
+            "channelMinimums": [
+              {
+                "channel": 0,
+                "expectedHz": 440,
+                "minimumRms": 0.056270296024393374,
+                "minimumToneFraction": 0.845837087081278
+              },
+              {
+                "channel": 1,
+                "expectedHz": 880,
+                "minimumRms": 0.0560970512512798,
+                "minimumToneFraction": 0.9450440881825568
+              }
+            ],
+            "passed": true
+          },
+          "hlsStartup": null
+        }
+      ],
+      "observedCompressedStreams": [
+        {
+          "codec_name": "aac",
+          "profile": "LC",
+          "codec_type": "audio",
+          "sample_rate": "48000",
+          "channels": 2
+        },
+        {
+          "codec_name": "hevc",
+          "profile": "Main",
+          "codec_type": "video",
+          "width": 1280,
+          "height": 720,
+          "has_b_frames": 1,
+          "level": 93
+        }
+      ],
+      "observedFrameTypes": {
+        "I": 30,
+        "B": 868,
+        "P": 898
+      },
+      "compressedObservationBoundary": "Direct Android publisher bytes before MediaMTX"
+    },
+    {
+      "id": "local-srt-avc-b1-review",
+      "group": "post-review",
+      "sourceRevision": "f7a63e3ea29e475f8b5a2b00adb6f5f9b09b028e",
+      "toolRevision": "790af7e852c599b580080e514de51d2ff41aff42",
+      "runnerPassed": true,
+      "publisherCompleted": true,
+      "requestedProfile": "main",
+      "requestedVideoCodec": "avc",
+      "requestedMaxBFrames": 1,
+      "clockErrorMs": 54.4150390625,
+      "encoderEvidence": {
+        "video": {
+          "name": "c2.exynos.h264.encoder",
+          "hardwareAccelerated": true,
+          "softwareOnly": false,
+          "mime": "video/avc",
+          "width": 1280,
+          "height": 720,
+          "profile": 2,
+          "level": 512,
+          "bitrate": 3000000,
+          "frame-rate": 30,
+          "spsProfileIdc": 77,
+          "spsConstraintFlags": 0,
+          "spsLevelIdc": 31,
+          "measured": true
+        },
+        "audio": {
+          "name": "c2.android.aac.encoder",
+          "hardwareAccelerated": false,
+          "softwareOnly": true,
+          "mime": "audio/mp4a-latm",
+          "profile": 2,
+          "level": 0,
+          "sample-rate": 48000,
+          "channel-count": 2,
+          "bitrate": 128000,
+          "measured": true
+        }
+      },
+      "encodedSliceCounts": {
+        "I": 28,
+        "P": 854,
+        "B": 826,
+        "unparsed": 0,
+        "presentationSpanSeconds": 56.977044,
+        "codedOutputsPerSecond": 29.95943418896916
+      },
+      "attempts": [
+        {
+          "index": 1,
+          "runnerPassed": true,
+          "receiver": {
+            "channels": [
+              2
+            ],
+            "decodedAudioFrames": 1686528,
+            "decodedGapsOver500Ms": 0,
+            "decodedVideoDimensions": [
+              "1280x720"
+            ],
+            "decodedVideoFrames": 988,
+            "firstDecodedAudioMs": 160.0791667588055,
+            "firstDecodedVideoMs": 2331.0397083405405,
+            "latencyBoundary": "publisher runtime timestamp overlay to StreamOutput video after MediaLink queue; not display scanout",
+            "latencyMaxMs": 875.970947265625,
+            "latencyP50Ms": 860.551025390625,
+            "latencyP95Ms": 864.5419921875,
+            "markerCounterBacksteps": 0,
+            "observedVideoSeconds": 32.94548795837909,
+            "presentationTimeBacksteps": 0,
+            "sampleRates": [
+              48000
+            ],
+            "validTimestampMarkers": 988,
+            "audio": {
+              "durationSeconds": 35.136,
+              "sampleRate": 48000,
+              "analyzedStartSeconds": 17.068,
+              "analyzedSeconds": 1.0,
+              "channels": [
+                {
+                  "channel": 0,
+                  "rms": 0.056316678866060434,
+                  "expectedHz": 440.0,
+                  "toneFraction": 0.9998294328465875,
+                  "passed": true
+                },
+                {
+                  "channel": 1,
+                  "rms": 0.05634782132811031,
+                  "expectedHz": 880.0,
+                  "toneFraction": 0.9998613811019278,
+                  "passed": true
+                }
+              ],
+              "passed": true
+            }
+          },
+          "pcmContinuity": {
+            "boundary": "Decoded interleaved s16le PCM, not speaker output or source timestamp continuity",
+            "sampleRate": 48000,
+            "channels": 2,
+            "durationSeconds": 35.136,
+            "analyzedOneSecondWindows": 35,
+            "unexaminedTailSeconds": 0.136,
+            "channelMinimums": [
+              {
+                "channel": 0,
+                "expectedHz": 440,
+                "minimumRms": 0.05597783883562424,
+                "minimumToneFraction": 0.6139146942807702
+              },
+              {
+                "channel": 1,
+                "expectedHz": 880,
+                "minimumRms": 0.05589889941045078,
+                "minimumToneFraction": 0.2870467710265905
+              }
+            ],
+            "passed": true
+          },
+          "hlsStartup": null
+        }
+      ],
+      "observedCompressedStreams": [
+
+      ],
+      "observedFrameTypes": {
+      },
+      "compressedObservationBoundary": "Independent receiver compressed format unverified; sender diagnostics retained"
+    },
+    {
+      "id": "local-srt-hevc-b2-review",
+      "group": "post-review",
+      "sourceRevision": "f7a63e3ea29e475f8b5a2b00adb6f5f9b09b028e",
+      "toolRevision": "790af7e852c599b580080e514de51d2ff41aff42",
+      "runnerPassed": true,
+      "publisherCompleted": true,
+      "requestedProfile": "main",
+      "requestedVideoCodec": "hevc",
+      "requestedMaxBFrames": 2,
+      "clockErrorMs": 54.905517578125,
+      "encoderEvidence": {
+        "video": {
+          "name": "c2.exynos.hevc.encoder",
+          "hardwareAccelerated": true,
+          "softwareOnly": false,
+          "mime": "video/hevc",
+          "width": 1280,
+          "height": 720,
+          "profile": 1,
+          "level": 256,
+          "bitrate": 3000000,
+          "frame-rate": 30,
+          "measured": true
+        },
+        "audio": {
+          "name": "c2.android.aac.encoder",
+          "hardwareAccelerated": false,
+          "softwareOnly": true,
+          "mime": "audio/mp4a-latm",
+          "profile": 2,
+          "level": 0,
+          "sample-rate": 48000,
+          "channel-count": 2,
+          "bitrate": 128000,
+          "measured": true
+        }
+      },
+      "encodedSliceCounts": null,
+      "attempts": [
+        {
+          "index": 1,
+          "runnerPassed": true,
+          "receiver": {
+            "channels": [
+              2
+            ],
+            "decodedAudioFrames": 1678336,
+            "decodedGapsOver500Ms": 0,
+            "decodedVideoDimensions": [
+              "1280x720"
+            ],
+            "decodedVideoFrames": 981,
+            "firstDecodedAudioMs": 156.82104171719402,
+            "firstDecodedVideoMs": 2405.391125008464,
+            "latencyBoundary": "publisher runtime timestamp overlay to StreamOutput video after MediaLink queue; not display scanout",
+            "latencyMaxMs": 917.2509765625,
+            "latencyP50Ms": 888.80712890625,
+            "latencyP95Ms": 896.64697265625,
+            "markerCounterBacksteps": 0,
+            "observedVideoSeconds": 32.6660834166687,
+            "presentationTimeBacksteps": 0,
+            "sampleRates": [
+              48000
+            ],
+            "validTimestampMarkers": 981,
+            "audio": {
+              "durationSeconds": 34.965333333333334,
+              "sampleRate": 48000,
+              "analyzedStartSeconds": 16.982666666666667,
+              "analyzedSeconds": 1.0,
+              "channels": [
+                {
+                  "channel": 0,
+                  "rms": 0.05648329023482238,
+                  "expectedHz": 440.0,
+                  "toneFraction": 0.9998642927000337,
+                  "passed": true
+                },
+                {
+                  "channel": 1,
+                  "rms": 0.056290006589705885,
+                  "expectedHz": 880.0,
+                  "toneFraction": 0.9998692203379608,
+                  "passed": true
+                }
+              ],
+              "passed": true
+            }
+          },
+          "pcmContinuity": {
+            "boundary": "Decoded interleaved s16le PCM, not speaker output or source timestamp continuity",
+            "sampleRate": 48000,
+            "channels": 2,
+            "durationSeconds": 34.965333333333334,
+            "analyzedOneSecondWindows": 34,
+            "unexaminedTailSeconds": 0.9653333333333334,
+            "channelMinimums": [
+              {
+                "channel": 0,
+                "expectedHz": 440,
+                "minimumRms": 0.056123066753444556,
+                "minimumToneFraction": 0.32687620500513964
+              },
+              {
+                "channel": 1,
+                "expectedHz": 880,
+                "minimumRms": 0.055984338715444476,
+                "minimumToneFraction": 0.5128404157871466
+              }
+            ],
+            "passed": true
+          },
+          "hlsStartup": null
+        }
+      ],
+      "observedCompressedStreams": [
+        {
+          "codec_name": "hevc",
+          "profile": "Main",
+          "codec_type": "video",
+          "width": 1280,
+          "height": 720,
+          "has_b_frames": 1,
+          "level": 93
+        },
+        {
+          "codec_name": "aac",
+          "profile": "LC",
+          "codec_type": "audio",
+          "sample_rate": "48000",
+          "channels": 2
+        }
+      ],
+      "observedFrameTypes": {
+        "I": 7,
+        "B": 202,
+        "P": 208
+      },
+      "compressedObservationBoundary": "MediaMTX read"
     }
-  ]
+  ],
+  "postReviewRevision": "f7a63e3ea29e475f8b5a2b00adb6f5f9b09b028e"
 }
