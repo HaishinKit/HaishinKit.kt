@@ -20,6 +20,9 @@ DTS/PTS to MPEG-TS PES packets. Audio and video keep one input-clock origin and 
 interleaved by DTS, so the program clock does not follow backwards B-frame PTS.
 MediaMixer provides that common monotonic microsecond clock; custom sources must
 use the same time base.
+For ordinary timestamp jitter, a synthesized DTS may move earlier to the picture's
+shifted PTS if it still advances the decode clock. Source PTS and the common audio/video
+headroom are unchanged; timing that cannot maintain increasing DTS is rejected.
 
 Startup waits for `maxBFrames + 2` video pictures and the first audio unit when audio
 is expected. Continued lookahead retains at most the configured B-frame count of

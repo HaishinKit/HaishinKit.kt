@@ -12,6 +12,8 @@ import java.util.TreeMap
  * MediaCodec supplies PTS but no DTS. This helper preserves coded video order and assigns DTS
  * from observed presentation instants. Both tracks retain their initial phase in one monotonic
  * microsecond clock. Output is interleaved by DTS and never invents cadence from configured FPS.
+ * Ordinary timestamp jitter can move a synthesized DTS earlier to that picture's shifted PTS,
+ * provided DTS still increases. Source PTS and the common audio/video headroom are preserved.
  *
  * The owning transport must serialize calls and delivery of returned samples, for example by
  * synchronizing on this instance. Inputs are copied before return, so native slots can be released.

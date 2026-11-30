@@ -7,12 +7,16 @@ internal class EncodedVideoTimeline private constructor(val originUs: Long, val 
         frame: EncodedTimingInput,
         decodeUs: Long,
     ): EncodedMediaSample? {
-        val previous = previousDecodeUs
-        if (decodeUs < originUs || (previous != null && decodeUs <= previous)) return null
         val pts = frame.timeUs + delayUs
-        if (pts < frame.timeUs || pts < decodeUs) return null
-        previousDecodeUs = decodeUs
-        return EncodedMediaSample(frame.mime, frame.data, pts, decodeUs, frame.flags, frame.timeUs)
+        if (pts < frame.timeUs) return null
+        // Surface timestamps have normal sub-frame jitter. The observed decode slot may
+        // slightly exceed this picture's shifted PTS; use an earlier representable DTS
+        // without moving PTS, changing the common A/V headroom, or losing coded order.
+        val actualDecodeUs = minOf(decodeUs, pts)
+        val previous = previousDecodeUs
+        if (actualDecodeUs < originUs || (previous != null && actualDecodeUs <= previous)) return null
+        previousDecodeUs = actualDecodeUs
+        return EncodedMediaSample(frame.mime, frame.data, pts, actualDecodeUs, frame.flags, frame.timeUs)
     }
 
     companion object {

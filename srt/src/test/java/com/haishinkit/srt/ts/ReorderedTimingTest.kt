@@ -10,6 +10,30 @@ import java.nio.ByteBuffer
 
 class ReorderedTimingTest {
     @Test
+    fun fractionalJitterWithOneBFrameRemainsRepresentableInPes() {
+        for (codec in listOf(TSCodec.AVC, TSCodec.HEVC)) {
+            val timing = EncodedMediaTimingBuffer(1, false)
+            val times = listOf(0L, 66_667, 33_333, 133_500, 99_200, 200_000, 166_667, 266_667, 233_333)
+            val output =
+                times.flatMap { time ->
+                    val unit = if (codec == TSCodec.AVC) byteArrayOf(0x41, 1) else byteArrayOf(0x26, 1, 1)
+                    timing.appendVideo(codec.mime, time, 0, ByteBuffer.wrap(TSVideo.annexB(listOf(unit))))
+                }
+            assertNull(timing.failure)
+            val writer = TSWriter(setOf(codec))
+            val reader = TSReader()
+            val decoded = output.flatMap { reader.read(writer.write(TSSample(codec, it.data, it.presentationTimeUs, it.decodeTimeUs))) } + reader.flush()
+            assertEquals(output.size, decoded.size)
+            assertTrue(decoded.zipWithNext().all { (a, b) -> b.decodeTimeUs > a.decodeTimeUs })
+            assertTrue(decoded.all { it.presentationTimeUs >= it.decodeTimeUs })
+            output.zip(decoded).forEach { (before, after) ->
+                assertTrue(kotlin.math.abs(before.presentationTimeUs + 100_000 - after.presentationTimeUs) <= 12)
+                assertTrue(kotlin.math.abs(before.decodeTimeUs + 100_000 - after.decodeTimeUs) <= 12)
+            }
+        }
+    }
+
+    @Test
     fun reorderedAvcAndHevcCarryDistinctDtsAndSharedAudioPhaseThroughPesAndPcr() {
         for (codec in listOf(TSCodec.AVC, TSCodec.HEVC)) {
             val timing = EncodedMediaTimingBuffer(2, true)

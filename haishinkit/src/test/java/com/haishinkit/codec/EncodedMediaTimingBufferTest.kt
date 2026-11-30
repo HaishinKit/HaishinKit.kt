@@ -9,6 +9,28 @@ import java.nio.ByteBuffer
 
 class EncodedMediaTimingBufferTest {
     @Test
+    fun aSingleBFrameToleratesOrdinaryTimestampJitterWithoutMovingPresentationTime() {
+        val times = listOf(0L, 66_667, 33_333, 133_500, 99_200, 200_000, 166_667, 266_667, 233_333, 333_333, 300_000)
+        for (mime in listOf("video/avc", "video/hevc")) {
+            val timing = EncodedMediaTimingBuffer(1, true)
+            val output = ArrayList<EncodedMediaSample>()
+            repeat(31) { output += timing.appendAudio("audio/aac", it * 20_000L, 0, bytes(1)) }
+            times.forEach { output += timing.appendVideo(mime, 200_000 + it, 0, bytes(1)) }
+            assertNull(timing.failure)
+            assertEquals(34_000L, timing.presentationDelayUs)
+            val video = output.filter { !it.isAudio }
+            assertEquals(times.size - 1, video.size)
+            video.forEachIndexed { index, sample -> assertEquals(234_000 + times[index], sample.presentationTimeUs) }
+            assertTrue(video.zipWithNext().all { (a, b) -> b.decodeTimeUs / 1000 > a.decodeTimeUs / 1000 })
+            assertTrue(output.zipWithNext().all { (a, b) -> b.decodeTimeUs >= a.decodeTimeUs })
+            val jittered = video.first { it.sourceTimeUs == 299_200L }
+            assertEquals(333_200L, jittered.decodeTimeUs)
+            assertEquals(jittered.presentationTimeUs, jittered.decodeTimeUs)
+            assertEquals(200_000L, video.first().presentationTimeUs - output.first { it.isAudio }.presentationTimeUs)
+        }
+    }
+
+    @Test
     fun actualReorderedCadenceProducesStrictDtsAndNonnegativeComposition() {
         for (rate in listOf(15, 30, 60)) {
             val buffer = EncodedMediaTimingBuffer(2, false)

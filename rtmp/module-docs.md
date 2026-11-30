@@ -38,6 +38,9 @@ For AVC/HEVC with an explicit positive B-frame limit, the sender first retains
 It then uses a bounded lookahead of `maxBFrames` pictures to assign increasing DTS
 in coded output order from those observed timestamps. PTS minus DTS is carried as
 the composition offset; pictures are never sorted into presentation order for sending.
+For ordinary timestamp jitter, a synthesized DTS can move earlier to the picture's
+shifted PTS only while retaining increasing DTS. Source PTS and shared headroom stay fixed;
+timing that cannot preserve representable increasing wire timestamps is rejected.
 
 Audio waits for the same initial timing decision. Both tracks retain their initial phase in a common monotonic microsecond clock, and pending audio/video are interleaved by DTS. Both tracks receive a common
 presentation headroom based on the measured frame interval and B-frame limit,
