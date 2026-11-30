@@ -12,16 +12,24 @@ class EncodedMediaTimingBufferTest {
     fun actualReorderedCadenceProducesStrictDtsAndNonnegativeComposition() {
         for (rate in listOf(15, 30, 60)) {
             val buffer = EncodedMediaTimingBuffer(2, false)
-            val times = buildList { add(0L); for (g in 1..150) { add(g*3*1_000_000L/rate); add((g*3-2)*1_000_000L/rate); add((g*3-1)*1_000_000L/rate) } }
-            val output = times.flatMap { buffer.appendVideo("video/avc", 3_000_000_000_000L+it, 0, bytes(1)) }
+            val times =
+                buildList {
+                    add(0L)
+                    for (g in 1..150) {
+                        add(g * 3 * 1_000_000L / rate)
+                        add((g * 3 - 2) * 1_000_000L / rate)
+                        add((g * 3 - 1) * 1_000_000L / rate)
+                    }
+                }
+            val output = times.flatMap { buffer.appendVideo("video/avc", 3_000_000_000_000L + it, 0, bytes(1)) }
             assertNull(buffer.failure)
-            assertEquals(times.size-2, output.size)
+            assertEquals(times.size - 2, output.size)
             output.forEachIndexed { index, sample ->
-                assertEquals(index*1_000_000L/rate, sample.decodeTimeUs-3_000_000_000_000L)
+                assertEquals(index * 1_000_000L / rate, sample.decodeTimeUs - 3_000_000_000_000L)
                 assertTrue(sample.presentationTimeUs >= sample.decodeTimeUs)
-                assertEquals(sample.sourceTimeUs+requireNotNull(buffer.presentationDelayUs), sample.presentationTimeUs)
+                assertEquals(sample.sourceTimeUs + requireNotNull(buffer.presentationDelayUs), sample.presentationTimeUs)
             }
-            assertTrue(output.zipWithNext().all { (a,b) -> b.decodeTimeUs > a.decodeTimeUs })
+            assertTrue(output.zipWithNext().all { (a, b) -> b.decodeTimeUs > a.decodeTimeUs })
         }
     }
 
@@ -30,19 +38,20 @@ class EncodedMediaTimingBufferTest {
         for ((videoStart, audioStart) in listOf(200_000L to 0L, 0L to 200_000L)) {
             val buffer = EncodedMediaTimingBuffer(2, true)
             val output = ArrayList<EncodedMediaSample>()
-            for (index in listOf(0,3,1,2)) output += buffer.appendVideo("video/avc", videoStart+index*100_000L/3, index, bytes(index))
+            for (index in listOf(0, 3, 1, 2)) output += buffer.appendVideo("video/avc", videoStart + index * 100_000L / 3, index, bytes(index))
             assertTrue(output.isEmpty())
             for (i in 0..35) {
-                repeat(5) { j -> output += buffer.appendAudio("audio/aac", audioStart+(i*5+j)*20_000L, 0, bytes(i)) }
-                val group = i+2
-                for (index in listOf(group*3,group*3-2,group*3-1)) output += buffer.appendVideo("video/avc", videoStart+index*100_000L/3, index, bytes(index))
+                repeat(5) { j -> output += buffer.appendAudio("audio/aac", audioStart + (i * 5 + j) * 20_000L, 0, bytes(i)) }
+                val group = i + 2
+                for (index in listOf(group * 3, group * 3 - 2, group * 3 - 1)) output += buffer.appendVideo("video/avc", videoStart + index * 100_000L / 3, index, bytes(index))
             }
             assertNull(buffer.failure)
-            assertEquals(minOf(videoStart,audioStart), buffer.originUs)
-            assertTrue(output.zipWithNext().all { (a,b) -> b.decodeTimeUs >= a.decodeTimeUs })
-            val video = output.filter { !it.isAudio }; val audio = output.filter { it.isAudio }
-            assertEquals(videoStart-audioStart, video.first().presentationTimeUs-audio.first().presentationTimeUs)
-            assertTrue(video.zipWithNext().all { (a,b) -> b.decodeTimeUs > a.decodeTimeUs })
+            assertEquals(minOf(videoStart, audioStart), buffer.originUs)
+            assertTrue(output.zipWithNext().all { (a, b) -> b.decodeTimeUs >= a.decodeTimeUs })
+            val video = output.filter { !it.isAudio }
+            val audio = output.filter { it.isAudio }
+            assertEquals(videoStart - audioStart, video.first().presentationTimeUs - audio.first().presentationTimeUs)
+            assertTrue(video.zipWithNext().all { (a, b) -> b.decodeTimeUs > a.decodeTimeUs })
             assertTrue(output.all { it.presentationTimeUs >= it.decodeTimeUs })
         }
     }
@@ -51,43 +60,55 @@ class EncodedMediaTimingBufferTest {
     fun nativeStorageCanBeReusedBeforeStartupCompletes() {
         val buffer = EncodedMediaTimingBuffer(2, false)
         val source = bytes(7)
-        buffer.appendVideo("video/avc",0,1,source); source.put(0,99)
-        buffer.appendVideo("video/avc",100_000,0,source)
-        buffer.appendVideo("video/avc",33_333,0,source)
-        val output=buffer.appendVideo("video/avc",66_666,0,source)
+        buffer.appendVideo("video/avc", 0, 1, source)
+        source.put(0, 99)
+        buffer.appendVideo("video/avc", 100_000, 0, source)
+        buffer.appendVideo("video/avc", 33_333, 0, source)
+        val output = buffer.appendVideo("video/avc", 66_666, 0, source)
         assertEquals(7, output.first().data[0].toInt())
         assertEquals(67_000L, buffer.presentationDelayUs)
     }
 
     @Test
     fun wallClockPayloadAndMediaSpanBoundsFailWithoutRetainingData() {
-        var now=0L
-        val timeout=EncodedMediaTimingBuffer(2,true) { now }
-        timeout.appendAudio("audio/aac",0,0,bytes(1));now=EncodedMediaTimingBuffer.STARTUP_TIMEOUT_NANOS
-        assertTrue(timeout.appendVideo("video/avc",0,0,bytes(1)).isEmpty())
-        assertNotNull(timeout.takeFailure());assertNull(timeout.takeFailure())
-        val oversized=EncodedMediaTimingBuffer(2,false)
-        oversized.appendVideo("video/avc",0,0,ByteBuffer.allocate(8*1024*1024+1));assertNotNull(oversized.failure)
-        val span=EncodedMediaTimingBuffer(2,true)
-        span.appendAudio("audio/aac",0,0,bytes(1));span.appendVideo("video/avc",3_000_000,0,bytes(1));assertNotNull(span.failure)
+        var now = 0L
+        val timeout = EncodedMediaTimingBuffer(2, true) { now }
+        timeout.appendAudio("audio/aac", 0, 0, bytes(1))
+        now = EncodedMediaTimingBuffer.STARTUP_TIMEOUT_NANOS
+        assertTrue(timeout.appendVideo("video/avc", 0, 0, bytes(1)).isEmpty())
+        assertNotNull(timeout.takeFailure())
+        assertNull(timeout.takeFailure())
+        val oversized = EncodedMediaTimingBuffer(2, false)
+        oversized.appendVideo("video/avc", 0, 0, ByteBuffer.allocate(8 * 1024 * 1024 + 1))
+        assertNotNull(oversized.failure)
+        val span = EncodedMediaTimingBuffer(2, true)
+        span.appendAudio("audio/aac", 0, 0, bytes(1))
+        span.appendVideo("video/avc", 3_000_000, 0, bytes(1))
+        assertNotNull(span.failure)
     }
 
     @Test
     fun retirementDiscardsLookaheadAndCannotAffectAFreshPublication() {
-        val old=EncodedMediaTimingBuffer(2,true)
-        old.appendAudio("audio/aac",0,0,bytes(1));old.appendVideo("video/avc",0,0,bytes(1));old.clear();old.expireStartup()
-        assertTrue(old.retired);assertNull(old.takeFailure())
-        assertTrue(old.appendAudio("audio/aac",0,0,bytes(1)).isEmpty())
-        assertTrue(old.appendVideo("video/avc",0,0,bytes(1)).isEmpty())
-        val fresh=EncodedMediaTimingBuffer(2,false);assertNull(fresh.originUs);assertNull(fresh.failure)
+        val old = EncodedMediaTimingBuffer(2, true)
+        old.appendAudio("audio/aac", 0, 0, bytes(1))
+        old.appendVideo("video/avc", 0, 0, bytes(1))
+        old.clear()
+        old.expireStartup()
+        assertTrue(old.retired)
+        assertNull(old.takeFailure())
+        assertTrue(old.appendAudio("audio/aac", 0, 0, bytes(1)).isEmpty())
+        assertTrue(old.appendVideo("video/avc", 0, 0, bytes(1)).isEmpty())
+        val fresh = EncodedMediaTimingBuffer(2, false)
+        assertNull(fresh.originUs)
+        assertNull(fresh.failure)
     }
 
     @Test
     fun invalidStartupCadenceIsNotReplacedWithAnInventedRate() {
-        val buffer=EncodedMediaTimingBuffer(2,false)
-        repeat(4) { buffer.appendVideo("video/avc",0,0,bytes(1)) }
+        val buffer = EncodedMediaTimingBuffer(2, false)
+        repeat(4) { buffer.appendVideo("video/avc", 0, 0, bytes(1)) }
         assertNotNull(buffer.failure)
     }
 
-    private fun bytes(value:Int)=ByteBuffer.wrap(byteArrayOf(value.toByte()))
+    private fun bytes(value: Int) = ByteBuffer.wrap(byteArrayOf(value.toByte()))
 }

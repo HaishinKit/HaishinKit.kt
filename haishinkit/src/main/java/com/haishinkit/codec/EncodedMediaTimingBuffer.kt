@@ -67,7 +67,12 @@ class EncodedMediaTimingBuffer(
      * @param data Access-unit bytes between the current position and limit. Its position is unchanged.
      * @return Owned timed samples, or an empty list while waiting, after retirement, or on failure.
      */
-    fun appendVideo(mime: String, timeUs: Long, flags: Int, data: ByteBuffer): List<EncodedMediaSample> {
+    fun appendVideo(
+        mime: String,
+        timeUs: Long,
+        flags: Int,
+        data: ByteBuffer,
+    ): List<EncodedMediaSample> {
         if (!reserve(timeUs, data.remaining())) return emptyList()
         video.addLast(EncodedTimingInput(mime, timeUs, flags, copy(data)))
         timestamps.add(timeUs)
@@ -83,10 +88,21 @@ class EncodedMediaTimingBuffer(
      * @param data Access-unit bytes between position and limit. Its position is unchanged.
      * @return Owned timed samples. Audio is held until video timing and interleaving permit delivery.
      */
-    fun appendAudio(mime: String, timeUs: Long, flags: Int, data: ByteBuffer): List<EncodedMediaSample> {
+    fun appendAudio(
+        mime: String,
+        timeUs: Long,
+        flags: Int,
+        data: ByteBuffer,
+    ): List<EncodedMediaSample> {
         if (retired || failure != null) return emptyList()
-        if (!expectAudio) { fail("Unexpected audio in video-only timing"); return emptyList() }
-        if (lastAudioSourceUs?.let { timeUs <= it } == true) { fail("Audio presentation timestamps are not increasing"); return emptyList() }
+        if (!expectAudio) {
+            fail("Unexpected audio in video-only timing")
+            return emptyList()
+        }
+        if (lastAudioSourceUs?.let { timeUs <= it } == true) {
+            fail("Audio presentation timestamps are not increasing")
+            return emptyList()
+        }
         if (!reserve(timeUs, data.remaining())) return emptyList()
         lastAudioSourceUs = timeUs
         audio.addLast(EncodedTimingInput(mime, timeUs, flags, copy(data)))
@@ -124,14 +140,20 @@ class EncodedMediaTimingBuffer(
         if (retired || failure != null) return emptyList()
         if (timeline == null && video.size >= maxBFrames + 2 && (!expectAudio || audio.isNotEmpty())) {
             timeline = EncodedVideoTimeline.create(video.map { it.timeUs }, maxBFrames, audio.peekFirst()?.timeUs)
-            if (timeline == null) { fail("Startup timestamps do not provide a supported presentation cadence"); return emptyList() }
+            if (timeline == null) {
+                fail("Startup timestamps do not provide a supported presentation cadence")
+                return emptyList()
+            }
         }
         val clock = timeline ?: return emptyList()
         audioWatermarkUs = lastAudioSourceUs?.plus(clock.delayUs)
         while (video.size > maxBFrames) {
             val frame = video.removeFirst()
             val timed = clock.next(frame, timestamps.remove())
-            if (timed == null) { fail("Video timing exceeds the initialized reordering window"); return emptyList() }
+            if (timed == null) {
+                fail("Video timing exceeds the initialized reordering window")
+                return emptyList()
+            }
             readyVideo.addLast(timed)
             videoWatermarkUs = timed.decodeTimeUs
         }
@@ -142,15 +164,21 @@ class EncodedMediaTimingBuffer(
             val v = readyVideo.peekFirst()
             val a = audio.peekFirst()
             val audioTime = a?.timeUs?.plus(clock.delayUs)
-            val timed = if (a != null && audioTime != null && (v == null || audioTime <= v.decodeTimeUs)) {
-                if (audioTime > limit) break
-                audio.removeFirst()
-                EncodedMediaSample(a.mime, a.data, audioTime, audioTime, a.flags, a.timeUs)
-            } else if (v != null) {
-                if (v.decodeTimeUs > limit) break
-                readyVideo.removeFirst()
-            } else break
-            if (lastOutputUs?.let { timed.decodeTimeUs < it } == true) { fail("Media arrived behind the interleaving clock"); return emptyList() }
+            val timed =
+                if (a != null && audioTime != null && (v == null || audioTime <= v.decodeTimeUs)) {
+                    if (audioTime > limit) break
+                    audio.removeFirst()
+                    EncodedMediaSample(a.mime, a.data, audioTime, audioTime, a.flags, a.timeUs)
+                } else if (v != null) {
+                    if (v.decodeTimeUs > limit) break
+                    readyVideo.removeFirst()
+                } else {
+                    break
+                }
+            if (lastOutputUs?.let { timed.decodeTimeUs < it } == true) {
+                fail("Media arrived behind the interleaving clock")
+                return emptyList()
+            }
             lastOutputUs = timed.decodeTimeUs
             queuedBytes -= timed.data.size
             val count = requireNotNull(pendingTimes[timed.sourceTimeUs])
@@ -160,22 +188,44 @@ class EncodedMediaTimingBuffer(
         return output
     }
 
-    private fun reserve(timeUs: Long, size: Int): Boolean {
+    private fun reserve(
+        timeUs: Long,
+        size: Int,
+    ): Boolean {
         if (retired || failure != null) return false
-        if (timeline == null && nanoTime() - startedAt >= STARTUP_TIMEOUT_NANOS) { expireStartup(); return false }
-        if (size.toLong() + queuedBytes > MAX_QUEUED_BYTES) { fail("Media timing buffer exceeded eight MiB"); return false }
+        if (timeline == null && nanoTime() - startedAt >= STARTUP_TIMEOUT_NANOS) {
+            expireStartup()
+            return false
+        }
+        if (size.toLong() + queuedBytes > MAX_QUEUED_BYTES) {
+            fail("Media timing buffer exceeded eight MiB")
+            return false
+        }
         val earliest = minOf(timeUs, pendingTimes.firstEntry()?.key ?: timeUs)
         val latest = maxOf(timeUs, pendingTimes.lastEntry()?.key ?: timeUs)
-        if (latest - earliest > MAX_PENDING_SPAN_US) { fail("Media timing buffer exceeded two seconds of media"); return false }
+        if (latest - earliest > MAX_PENDING_SPAN_US) {
+            fail("Media timing buffer exceeded two seconds of media")
+            return false
+        }
         queuedBytes += size
         pendingTimes[timeUs] = (pendingTimes[timeUs] ?: 0) + 1
         return true
     }
 
-    private fun fail(reason: String) { failure = reason; discard() }
-    private fun discard() {
-        video.clear(); timestamps.clear(); readyVideo.clear(); audio.clear(); pendingTimes.clear(); queuedBytes = 0
+    private fun fail(reason: String) {
+        failure = reason
+        discard()
     }
+
+    private fun discard() {
+        video.clear()
+        timestamps.clear()
+        readyVideo.clear()
+        audio.clear()
+        pendingTimes.clear()
+        queuedBytes = 0
+    }
+
     private fun copy(data: ByteBuffer): ByteArray = ByteArray(data.remaining()).also { data.duplicate().get(it) }
 
     /** Timing limits shared by the owning transport modules. */

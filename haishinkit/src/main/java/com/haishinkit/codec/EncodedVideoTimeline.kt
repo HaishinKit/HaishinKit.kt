@@ -3,7 +3,10 @@ package com.haishinkit.codec
 internal class EncodedVideoTimeline private constructor(val originUs: Long, val delayUs: Long) {
     private var previousDecodeUs: Long? = null
 
-    fun next(frame: EncodedTimingInput, decodeUs: Long): EncodedMediaSample? {
+    fun next(
+        frame: EncodedTimingInput,
+        decodeUs: Long,
+    ): EncodedMediaSample? {
         val previous = previousDecodeUs
         if (decodeUs < originUs || (previous != null && decodeUs <= previous)) return null
         val pts = frame.timeUs + delayUs
@@ -13,7 +16,11 @@ internal class EncodedVideoTimeline private constructor(val originUs: Long, val 
     }
 
     companion object {
-        fun create(times: List<Long>, maxBFrames: Int, audioStartUs: Long?): EncodedVideoTimeline? {
+        fun create(
+            times: List<Long>,
+            maxBFrames: Int,
+            audioStartUs: Long?,
+        ): EncodedVideoTimeline? {
             if (maxBFrames !in 1..16 || times.size < maxBFrames + 2) return null
             val sorted = times.sorted()
             val gaps = sorted.zipWithNext { a, b -> b - a }

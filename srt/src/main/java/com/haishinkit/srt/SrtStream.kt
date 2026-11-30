@@ -214,7 +214,11 @@ class SrtStream(context: Context, val connection: SrtConnection) : Stream(contex
                         run.timing = timing
                         launch {
                             delay(EncodedMediaTimingBuffer.STARTUP_TIMEOUT_NANOS / 1_000_000)
-                            val reason = synchronized(timing) { timing.expireStartup(); timing.takeFailure() }
+                            val reason =
+                                synchronized(timing) {
+                                    timing.expireStartup()
+                                    timing.takeFailure()
+                                }
                             if (reason != null) fail(run, IOException(reason))
                         }
                     }
@@ -497,22 +501,34 @@ class SrtStream(context: Context, val connection: SrtConnection) : Stream(contex
                 if (codec !in run.codecs) return true
                 val timing = run.timing
                 if (timing != null) {
-                    val reason = synchronized(timing) {
-                        if (current !== run || run.finishing.get() || timing.retired) return true
-                        val samples = if (codec == TSCodec.AAC) timing.appendAudio(mime, info.presentationTimeUs, info.flags, view)
-                            else timing.appendVideo(mime, info.presentationTimeUs, info.flags, view)
-                        if (timing.failure == null && samples.isNotEmpty()) {
-                            val batch = samples.map { sample ->
-                                val type = requireNotNull(TSCodec.entries.find { it.mime == sample.mime })
-                                val audio = if (type == TSCodec.AAC) TSAudioConfig(audioCodec.sampleRate, audioCodec.channelCount, audioCodec.aacProfile) else null
-                                TSSample(type, sample.data, sample.presentationTimeUs, sample.decodeTimeUs,
-                                    keyframe = sample.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0,
-                                    audio = audio, framing = TSVideo.Framing.ANNEX_B)
+                    val reason =
+                        synchronized(timing) {
+                            if (current !== run || run.finishing.get() || timing.retired) return true
+                            val samples =
+                                if (codec == TSCodec.AAC) {
+                                    timing.appendAudio(mime, info.presentationTimeUs, info.flags, view)
+                                } else {
+                                    timing.appendVideo(mime, info.presentationTimeUs, info.flags, view)
+                                }
+                            if (timing.failure == null && samples.isNotEmpty()) {
+                                val batch =
+                                    samples.map { sample ->
+                                        val type = requireNotNull(TSCodec.entries.find { it.mime == sample.mime })
+                                        val audio = if (type == TSCodec.AAC) TSAudioConfig(audioCodec.sampleRate, audioCodec.channelCount, audioCodec.aacProfile) else null
+                                        TSSample(
+                                            type,
+                                            sample.data,
+                                            sample.presentationTimeUs,
+                                            sample.decodeTimeUs,
+                                            keyframe = sample.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0,
+                                            audio = audio,
+                                            framing = TSVideo.Framing.ANNEX_B,
+                                        )
+                                    }
+                                enqueue(run, Encoded.Sample(batch))
                             }
-                            enqueue(run, Encoded.Sample(batch))
+                            timing.takeFailure()
                         }
-                        timing.takeFailure()
-                    }
                     if (reason != null) fail(run, IOException(reason))
                     return true
                 }
@@ -536,6 +552,7 @@ class SrtStream(context: Context, val connection: SrtConnection) : Stream(contex
     private class Run(val target: ReadyState, val codecs: Set<TSCodec>) {
         val started = CompletableDeferred<Unit>()
         val finishing = AtomicBoolean()
+
         @Volatile
         var timing: EncodedMediaTimingBuffer? = null
         val encoded = Channel<Encoded>(32)
