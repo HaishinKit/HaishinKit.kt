@@ -313,97 +313,95 @@ and playback positions are not part of a portable scene.
 
 <a id="streaming-compatibility"></a>
 
-## Streaming compatibility report
+## Streaming compatibility — 0.21.2 release candidate
 
-**Tested November 29, 2026 (Japan time)** · [日本語](https://github.com/HaishinKit/HaishinKit.kt/blob/main/haishinkit/streaming-compatibility.ja.md)
+**Target version: 0.21.2 · Tag: not created · Test date: December 1, 2026 (Japan).** This is development-candidate evidence, not verification of a released tag.
 
-**Release version:** unassigned — preliminary development test.
+RTMP and SRT publishing with actual H.264 Main B pictures is tested below. The sender now infers increasing DTS from observed PTS with bounded lookahead, retains the initial audio/video phase, and interleaves both tracks by DTS. MediaCodec provides no native DTS; this is a supported timing reconstruction, not recovery of an encoder-provided timestamp. Default zero-B publishing is unchanged.
 
-All six short tests delivered decoded video and non-silent stereo audio. Retries and untested areas are listed below.
+The common source is Swift-generated SDR video with a runtime frame/time marker and stereo tones (left 440 Hz, right 880 Hz). Settings: 1280×720, 30 fps, target video 3 Mbps, 2-second keyframes, AAC-LC 48 kHz stereo/128 kbps. Main+B explicitly requests `KEY_MAX_B_FRAMES=2`; AVC slice inspection confirms B pictures on Pixel 8. The actual compressed bitrate can be below its target for this simple signal.
 
-## Why this report matters
+### MediaMTX
 
-Support for the same protocol does not guarantee the same behavior across services. A connection can succeed while publishing or audio playback fails. Past reports include:
+MediaMTX 1.21.4 on the same LAN receives Android publishing. A Mac Swift SDK receiver decodes RTMP/SRT with a 300 ms playback buffer. Each final publication lasts 60 seconds; native reception requests 35 seconds and requires at least 30 seconds of advancing video, valid markers and the expected PCM tones. Counts below are decoded frames, not a frame-loss calculation.
 
-- [HaishinKit.kt #448](https://github.com/HaishinKit/HaishinKit.kt/issues/448): an extra RTMP command argument prevented publishing to Cloudflare Stream.
-- [HaishinKit.swift #1540](https://github.com/HaishinKit/HaishinKit.swift/issues/1540): SRT audio was reported missing on Mux and later confirmed working after a fix.
+| Publish → receive | Main+B: first / restart | Main, B=0 |
+|---|---|---|
+| RTMP → RTMP | OK (993) / OK (997) | OK (987) |
+| SRT → SRT | OK (994) / OK (989) | OK (994) |
 
-These cases make tests against real streaming services necessary, including received video and audio. To sustain this testing and publish the results, we ask corporate sponsors to help cover paid service subscriptions and streaming traffic.
+Independent compressed-stream captures from the first final RTMP/SRT trials confirm H.264 Main/level 3.1/720p, actual B pictures, AAC-LC/48 kHz stereo, strictly increasing video DTS and nonnegative composition offsets. SRT PES carries separate PTS/DTS. These captures are at the MediaMTX read boundary; server normalization is not direct evidence of publisher ingress.
 
-## Test conditions
+Additional HEVC Main+B/AAC checks: RTMP → RTMP OK (988), repeated through the transparent ingress observer OK (992); SRT → SRT OK (988). Direct RTMP publisher capture and independent SRT read capture confirm HEVC Main/level 3.1/720p and actual B pictures. The first RTMP FFprobe subscription exposed audio only; the later direct publisher capture fills that metadata gap. Swift SDK video/audio decoding passed in both RTMP trials. HEVC was not tested on Cloudflare.
 
-- **Publisher:** Pixel 5a, Android 14 / API 34.
-- **Receiver:** arm64 Mac, macOS 27.2.1 (26B131); Android playback was not tested. Swift SDK for MediaMTX/WHEP; FFmpeg 9.0.2 for HLS.
-- **Source:** the same Swift-generated 60-second test clip for both SDKs, with runtime timestamps and frame numbers.
-- **Video settings:** SDR H.264 Baseline 3.1, 1280×720, 30 fps, 3 Mbps target, two-second keyframe interval, no B frames.
-- **Audio settings:** 48 kHz stereo, 128 kbps; AAC-LC for RTMP/SRT, Opus for WHIP. Left: 440 Hz; right: 880 Hz.
+Transparent publisher-ingress captures contain 4,599 AVC/AAC and 4,596 HEVC/AAC media tags. Both have zero global DTS backsteps across audio/video, zero per-track DTS duplicates, and nonnegative video CTS. These are direct sender observations before MediaMTX, unlike the server-read captures above.
 
-Latency runs from timestamp overlay to decoded video, before display. p95 means 95% of valid marker samples were at or below that value. ADB clock correction was measured before and after each case; the table includes its estimated error. Clock asymmetry or changes can add error.
+### Cloudflare Stream
 
-## MediaMTX connection tests
+RTMPS and SRT inputs are received through HLS and decoded with FFmpeg 9.0.2 for 30 media seconds; video markers and both PCM tones are required. Each trial is bounded to 90 seconds including startup/retries. No Live Input, recording or low-latency settings were changed.
 
-[MediaMTX v1.21.4](https://github.com/bluenviron/mediamtx/releases/tag/v1.21.4) on a Mac on the same LAN. Publishing: 20 seconds per case; reception: up to 8 seconds per attempt.
+| Publish → receive | Main+B: first / restart | Main, B=0 |
+|---|---|---|
+| RTMPS → HLS | OK (899) / OK (900) | Failed (899); retry OK (899) |
+| SRT → HLS | OK (899) / OK (899) | OK (899) |
 
-| Publish → receive | Video / audio | Valid markers | Median ms | p95 ms | Max ms | Clock-correction error ms |
-|---|---|---:|---:|---:|---:|---|
-| RTMP → RTMP | Decoding verified | 220 | 93.2 | 210.4 | 274.2 | ±21.8 |
-| SRT → SRT | Decoding verified | 214 | 382.8 | 415.5 | 535.9 | ±22.4 |
-| WHIP → WHEP | Decoding verified | 55 | 74.3 | 174.5 | 177.7 | ±20.3 |
+The selected 720p HLS rendition is H.264 High with AAC-LC/48 kHz stereo. This is Cloudflare's output format, not the publisher's input profile. The publisher's own output SPS is Main/level 3.1. The Live Input's Low-Latency HLS setting and service-side event logs were unavailable; Cloudflare explicitly does not support B frames when LL-HLS is enabled ([official notice](https://developers.cloudflare.com/changelog/post/2026-11-19-ll-hls-b-frame-warning/)). Successful trials apply to this configured input; they do not establish LL-HLS B-frame support.
 
-**Retries and setup changes**
+The first final zero-B RTMPS trial decoded 899 video frames and the expected stereo PCM, but the Android instrumentation crashed in the existing debug `FrameTracker` statistics/reset race before returning its final sender report. That trial is a **failure**, not a successful SDK run; the retry is shown separately. The independent fix is PR #520, excluded from these measured sender revisions. It has a regression that fails on main and passes with per-track synchronization; it has not been device-tested here.
 
-- The first WHEP attempt failed to establish ICE. The second received 55 valid markers near the end of publishing; the observation was brief.
+### Baseline on original main
 
-## Cloudflare Stream connection tests
+Before the sender change, main `73260a5a` passed the following Baseline/no-B checks, each twice with a fresh connection/Session. Publications last 50 seconds; native receivers request 20 seconds and HLS 15 seconds. WHIP uses Opus instead of AAC. These results belong to that original revision and do not replace the final Main+B cases above.
 
-[Cloudflare Stream](https://www.cloudflare.com/products/stream/). Publishing: 50 seconds per case. HLS reception: 15 seconds of media; WHEP reception: 20 seconds. Methods ran sequentially.
+| Publish → receive | First / restart: decoded video frames |
+|---|---|
+| local-rtmps | OK (603) / OK (578) |
+| local-srt | OK (565) / OK (568) |
+| local-whip | OK (603) / OK (574) |
+| cloudflare-rtmps | OK (329) / OK (390) |
+| cloudflare-srt | OK (448) / OK (448) |
+| cloudflare-whip | OK (590) / OK (564) |
+AVC encoder: hardware `c2.exynos.h264.encoder`; AAC: software `c2.android.aac.encoder`; Opus: software `c2.android.opus.encoder`. Output SPS confirms Baseline/level 3.1 in these baseline cases. WHEP compressed payload/profile mapping and the Swift decoder's hardware/software selection were not available from the probe and remain unmeasured.
 
-| Publish → receive | Video / audio | Valid markers | Median ms | p95 ms | Max ms | Clock-correction error ms |
-|---|---|---:|---:|---:|---:|---|
-| RTMPS → HLS | Decoding verified | 446 | 19122.0 | 21548.0 | 22274.8 | ±23.4 |
-| SRT → HLS | Decoding verified | 327 | 10753.4 | 13534.5 | 14028.1 | ±22.0 |
-| WHIP → WHEP | Decoding verified | 556 | 81.4 | 208.6 | 421.7 | ±19.0 |
+### Regression diagnosis and limits
 
-HLS includes buffering and segment delivery. HLS and WHEP figures are not a like-for-like performance comparison.
+On original main, local Main+B produced only two decoded video frames per trial: non-monotonic encoder PTS was incorrectly sent as unsigned RTMP timestamp deltas with CTS=0. An intermediate RTMP fix restored local video but Cloudflare HLS stayed HTTP 204. The final shared timing change also preserves track origins and orders audio/video emission by DTS; final results are above. Intermediate HLS observer errors/segment-expiry trials are excluded from acceptance. Cloudflare's precise internal rejection reason is unknown.
 
-**Retries and exclusions**
+Actual-input cadence stress at 15/60 fps, while configured encoder FPS remains 30, is recorded separately in the numerical supplement. At 60 fps the hardware still emits AVC level 3.1 despite requesting Main 4.0, so that case tests clock handling, not AVC level conformance. Cadence changes, arbitrary encoder drops, bandwidth starvation and long-duration operation are outside this fix.
 
-- The first RTMPS test was accidentally interrupted by the next test. It was excluded and rerun on its own. SRT and WHIP received media on their first attempts.
+Measurements stop at decoded SDK callbacks or RGB/PCM pipes. Physical screen/speaker playback, perceptual A/V sync, audio playback-clock progression and display freezes are **not measured**. HLS segment arrival/decoder gaps are not display-freeze counts. Marker latency uses ADB midpoint clock correction measured before/after each trial; the numerical supplement includes uncertainty. No first-video/first-audio timing difference is presented as lip-sync accuracy. Restarts create new connections and StreamSessions, not same-instance reuse or network-loss recovery. Android receiving, HDR, and codecs outside the explicitly tested cases remain unverified.
 
-### Initial reception
+### Reproducibility and measurements
 
-Times start at the receive request. HLS audio records the first detected PCM-file write; WHEP audio records the first decoded callback. Audible playback was not measured.
+The decoded PCM was additionally checked in every complete one-second window for RMS and expected left/right tone energy (±2 Hz search); the short final partial window is excluded. This checks decoded audio content, not sound at a speaker or perceptual synchronization.
 
-| Route | First decoded video, s | First audio observation, s | Audio boundary | Attempt |
-|---|---:|---:|---|---|
-| RTMPS → HLS | 12.683 | 12.688 | PCM file write | Standalone rerun after an interrupted test |
-| SRT → HLS | 5.089 | 5.097 | PCM file write | First receive attempt |
-| WHIP → WHEP | 1.916 | 1.229 | Decoded-audio callback | First receive attempt |
+- Final executable source: `3b783c1ad4c2737f939af0c563ea3e19fc3fbb53`; additional HEVC/ingress and retry trials use formatting-only revision `864b6eba6a5b1467ec058527bd7965160583f1c9`. Each numerical row identifies its actual source revision. Original main: `73260a5a67055243613060189d0a2b3ca6f7c67a`.
+- Pixel 8, Android 17/API 37, OpenGL. Receiver: arm64 Mac/macOS 27.2.1, Swift `3f209822387d64e404a1998c428402aca77912b8`.
+- Fixture SHA-256: `9586eb2dc7f64adb3d423a98b1ff451e1d03d9df0a227da01608eca95f16cfd1`. Private skill base `eb41436`; additional probes recorded in the numerical evidence.
+- Focused timing tests: 6 passed; RTMP: 146 passed; SRT: 28 passed, 38 skipped, zero failures. Skips are not successes and unit tests are separate from interoperability results. Kotlin style, affected Android lint, Dokka and probe APK builds passed.
+- Sanitized per-trial data: `haishinkit/reports/streaming-0.21.2-measurements.json`. Credentials, endpoint paths, raw logs and recordings are excluded.
 
-RTMPS values use the completed standalone rerun.
-
-## Untested and unmeasured
-
-- Long-running stability, continuous loss-free delivery, disconnect/reconnect, and receiver recovery time.
-- Display/speaker output, display freezes, audio latency, and A/V synchronization.
-- Other devices/networks, bandwidth/RTT/loss, and a complete per-case audit of received video format, bitrate, and frame rate.
-
-Publishing completion and advancing video markers were verified. Audio checks used PCM duration plus RMS and channel tones in a central one-second window. These are observations in the stated environment, not service-provider certification or a production guarantee. HaishinKit defines the test conditions and criteria.
-
-<details>
-<summary>Measurement and reproducibility details</summary>
-
-- Measured source: [`4b647cfd99006ee4945894fbedd09e36f0ecfa0b`](https://github.com/HaishinKit/HaishinKit.kt/commit/4b647cfd99006ee4945894fbedd09e36f0ecfa0b).
-- Clip SHA-256: `9586eb2dc7f64adb3d423a98b1ff451e1d03d9df0a227da01608eca95f16cfd1`.
-- Percentiles use nearest rank. Marker counts are sample counts, not a frame-loss audit. Static tones do not measure audio latency or A/V sync.
-- Reproduction: pin the source, generate and hash the clip, run publishers/receivers sequentially, and retain raw timestamps, PCM checks, retries, and clock measurements.
-- Reports and redacted logs are retained locally. A public evidence bundle and related issue links are not publicly attached. Cloudflare's deployed software version was not recorded.
-
-</details>
-
-## Support this work
-
-The service subscriptions needed for this report are funded by sponsorship. We plan to use support through [GitHub Sponsors](https://github.com/sponsors/shogo4405) for service fees, streaming and data transfer, devices, mobile connectivity, testing, and report writing. Results will be public, with updates at the same URL for each minor release. Previous editions remain in Git history.
+| Trial | Frames / markers | PTS / marker backsteps | PCM s | Marker-to-decode p50 / p95 / max ms | Clock error ms |
+|---|---:|---:|---:|---:|---:|
+| cloudflare-rtmps-main-b0-1 | 899 / 899 | unmeasured / 0 | 30.0 | 9174.3 / 13554.8 / 14335.7 | ±59.0 |
+| cloudflare-rtmps-main-b0-2 | 899 / 899 | unmeasured / 0 | 30.0 | 9297.5 / 13656.7 / 14897.8 | ±48.7 |
+| cloudflare-rtmps-main-b2-1 | 899 / 899 | unmeasured / 0 | 30.0 | 8929.6 / 13624.7 / 14796.2 | ±51.6 |
+| cloudflare-rtmps-main-b2-2 | 900 / 900 | unmeasured / 0 | 30.0 | 9045.8 / 13738.9 / 14855.2 | ±53.9 |
+| cloudflare-srt-main-b0-1 | 899 / 839 | unmeasured / 0 | 29.9 | 8327.7 / 11334.0 / 12659.2 | ±56.5 |
+| cloudflare-srt-main-b2-1 | 899 / 899 | unmeasured / 0 | 30.0 | 9023.2 / 13439.2 / 14843.3 | ±44.6 |
+| cloudflare-srt-main-b2-2 | 899 / 899 | unmeasured / 0 | 30.0 | 9106.2 / 12557.2 / 13370.9 | ±52.5 |
+| local-rtmps-avc-b2-extra | 994 / 994 | 0 / 0 | 35.3 | 607.3 / 611.1 / 650.8 | ±60.5 |
+| local-rtmps-hevc-b2-extra | 988 / 988 | 0 / 0 | 35.2 | 606.0 / 610.6 / 689.2 | ±47.0 |
+| local-rtmps-hevc-b2-proxy-extra | 992 / 992 | 0 / 0 | 35.3 | 590.0 / 606.7 / 637.6 | ±52.7 |
+| local-rtmps-main-b0-1 | 987 / 987 | 0 / 0 | 35.1 | 478.1 / 494.4 / 508.4 | ±50.0 |
+| local-rtmps-main-b2-1-input15 | 493 / 493 | 0 / 0 | 35.1 | 735.4 / 741.2 / 755.3 | ±52.8 |
+| local-rtmps-main-b2-1-input60 | 2048 / 2048 | 0 / 0 | 35.3 | 536.4 / 546.2 / 618.8 | ±53.0 |
+| local-rtmps-main-b2-1 | 993 / 993 | 0 / 0 | 35.2 | 658.5 / 664.2 / 674.0 | ±57.4 |
+| local-rtmps-main-b2-2 | 997 / 997 | 0 / 0 | 35.5 | 620.8 / 634.9 / 642.2 | ±52.5 |
+| local-srt-hevc-b2-extra | 988 / 988 | 0 / 0 | 35.1 | 896.0 / 913.4 / 949.5 | ±50.0 |
+| local-srt-main-b0-1 | 994 / 994 | 0 / 0 | 35.4 | 788.1 / 792.4 / 809.6 | ±50.6 |
+| local-srt-main-b2-1 | 994 / 994 | 0 / 0 | 35.4 | 911.4 / 916.8 / 929.7 | ±50.1 |
+| local-srt-main-b2-2 | 989 / 989 | 0 / 0 | 35.2 | 932.0 / 935.6 / 958.8 | ±52.6 |
 
 ## Statistics for bitrate adaptation
 
