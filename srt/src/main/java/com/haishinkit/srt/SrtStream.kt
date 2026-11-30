@@ -8,6 +8,7 @@ import android.util.Size
 import android.view.Surface
 import com.haishinkit.codec.Codec
 import com.haishinkit.codec.CodecOption
+import com.haishinkit.codec.EncodedMediaTimingBuffer
 import com.haishinkit.media.MediaType
 import com.haishinkit.media.source.VideoCodecSource
 import com.haishinkit.media.source.VideoSource
@@ -26,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -205,6 +207,18 @@ class SrtStream(context: Context, val connection: SrtConnection) : Stream(contex
                     videoCodec.width = videoSetting.width and -2
                     videoCodec.height = videoSetting.height and -2
                 }
+                if (run.target == ReadyState.PUBLISHING && run.codecs.any { it != TSCodec.AAC }) {
+                    val maxBFrames = videoSetting.options.lastOrNull { it.key == MediaFormat.KEY_MAX_B_FRAMES }?.value as? Int ?: 0
+                    if (maxBFrames > 0) {
+                        val timing = EncodedMediaTimingBuffer(maxBFrames, TSCodec.AAC in run.codecs)
+                        run.timing = timing
+                        launch {
+                            delay(EncodedMediaTimingBuffer.STARTUP_TIMEOUT_NANOS / 1_000_000)
+                            val reason = synchronized(timing) { timing.expireStartup(); timing.takeFailure() }
+                            if (reason != null) fail(run, IOException(reason))
+                        }
+                    }
+                }
                 val listener = CodecListener(run)
                 audioCodec.listener = listener
                 videoCodec.listener = listener
@@ -217,10 +231,15 @@ class SrtStream(context: Context, val connection: SrtConnection) : Stream(contex
                     run.started.complete(Unit)
                     val writer = TSWriter(run.codecs)
                     for (event in run.encoded) {
-                        run.encodedBytes.addAndGet(-event.size.toLong())
                         when (event) {
-                            is Encoded.Configuration -> writer.setVideoConfig(event.units)
-                            is Encoded.Sample -> connection.sendStream(this@SrtStream, writer.write(event.sample))
+                            is Encoded.Configuration -> {
+                                run.encodedBytes.addAndGet(-event.size.toLong())
+                                writer.setVideoConfig(event.units)
+                            }
+                            is Encoded.Sample -> for (sample in event.samples) {
+                                run.encodedBytes.addAndGet(-sample.data.size.toLong())
+                                connection.sendStream(this@SrtStream, writer.write(sample))
+                            }
                         }
                     }
                 } else {
@@ -351,6 +370,7 @@ class SrtStream(context: Context, val connection: SrtConnection) : Stream(contex
     private fun finish(run: Run) {
         synchronized(guard) {
             if (current !== run || !run.finishing.compareAndSet(false, true)) return
+            run.timing?.let { synchronized(it) { it.clear() } }
             run.encoded.cancel()
             run.audio.cancel()
             run.video.cancel()
@@ -475,6 +495,27 @@ class SrtStream(context: Context, val connection: SrtConnection) : Stream(contex
                 view.limit(info.offset + info.size)
                 val codec = requireNotNull(TSCodec.entries.firstOrNull { it.mime == mime }) { "Unsupported TS encoder codec" }
                 if (codec !in run.codecs) return true
+                val timing = run.timing
+                if (timing != null) {
+                    val reason = synchronized(timing) {
+                        if (current !== run || run.finishing.get() || timing.retired) return true
+                        val samples = if (codec == TSCodec.AAC) timing.appendAudio(mime, info.presentationTimeUs, info.flags, view)
+                            else timing.appendVideo(mime, info.presentationTimeUs, info.flags, view)
+                        if (timing.failure == null && samples.isNotEmpty()) {
+                            val batch = samples.map { sample ->
+                                val type = requireNotNull(TSCodec.entries.find { it.mime == sample.mime })
+                                val audio = if (type == TSCodec.AAC) TSAudioConfig(audioCodec.sampleRate, audioCodec.channelCount, audioCodec.aacProfile) else null
+                                TSSample(type, sample.data, sample.presentationTimeUs, sample.decodeTimeUs,
+                                    keyframe = sample.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0,
+                                    audio = audio, framing = TSVideo.Framing.ANNEX_B)
+                            }
+                            enqueue(run, Encoded.Sample(batch))
+                        }
+                        timing.takeFailure()
+                    }
+                    if (reason != null) fail(run, IOException(reason))
+                    return true
+                }
                 val audio = if (codec == TSCodec.AAC) TSAudioConfig(audioCodec.sampleRate, audioCodec.channelCount, audioCodec.aacProfile) else null
                 enqueue(run, Encoded.Sample(TSSample(codec, copy(view), info.presentationTimeUs, keyframe = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0, audio = audio, framing = TSVideo.Framing.ANNEX_B)))
             } catch (cause: Exception) {
@@ -487,12 +528,16 @@ class SrtStream(context: Context, val connection: SrtConnection) : Stream(contex
     private sealed class Encoded(val size: Int) {
         class Configuration(val units: List<ByteArray>) : Encoded(units.sumOf { it.size })
 
-        class Sample(val sample: TSSample) : Encoded(sample.data.size)
+        class Sample(val samples: List<TSSample>) : Encoded(samples.sumOf { it.data.size }) {
+            constructor(sample: TSSample) : this(listOf(sample))
+        }
     }
 
     private class Run(val target: ReadyState, val codecs: Set<TSCodec>) {
         val started = CompletableDeferred<Unit>()
         val finishing = AtomicBoolean()
+        @Volatile
+        var timing: EncodedMediaTimingBuffer? = null
         val encoded = Channel<Encoded>(32)
         val audio = Channel<TSSample>(32)
         val video = Channel<TSSample>(32)

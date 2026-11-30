@@ -4,6 +4,7 @@ import android.media.MediaCodec
 import android.media.MediaFormat
 import android.os.Looper
 import com.haishinkit.codec.CodecOption
+import com.haishinkit.codec.EncodedMediaTimingBuffer
 import com.haishinkit.graphics.PixelTransform
 import com.haishinkit.rtmp.event.Event
 import com.haishinkit.rtmp.event.EventUtils
@@ -54,7 +55,7 @@ class AvcMuxerTimingTest {
         stream.hasVideo = true
         stream.muxer.configureVideoEncoding()
         val clock = requireNotNull(buffer(stream))
-        for (pts in listOf(0L, 100_000, 33_333, 66_666)) clock.appendVideo(pts, 0, ByteBuffer.wrap(byteArrayOf(1)))
+        for (pts in listOf(0L, 100_000, 33_333, 66_666)) clock.appendVideo(MediaFormat.MIMETYPE_VIDEO_AVC, pts, 0, ByteBuffer.wrap(byteArrayOf(1)))
         val info = MediaCodec.BufferInfo().apply { set(0, 1, -10_000_000_000, 0) }
         assertTrue(stream.muxer.onSampleOutput(MediaFormat.MIMETYPE_VIDEO_AVC, 0, info, ByteBuffer.allocate(1)))
         assertTrue(clock.failure != null)
@@ -94,13 +95,13 @@ class AvcMuxerTimingTest {
         stream.hasVideo = true
         stream.muxer.configureVideoEncoding()
         val state = requireNotNull(buffer(stream))
-        state.appendAudio("audio/aac", 0, ByteBuffer.wrap(byteArrayOf(1)))
-        state.appendVideo(0, 1, ByteBuffer.wrap(byteArrayOf(1)))
+        state.appendAudio("audio/aac", 0, 0, ByteBuffer.wrap(byteArrayOf(1)))
+        state.appendVideo(MediaFormat.MIMETYPE_VIDEO_AVC, 0, 1, ByteBuffer.wrap(byteArrayOf(1)))
         stream.dispose()
         shadowOf(Looper.getMainLooper()).idleFor(3, TimeUnit.SECONDS)
         assertTrue(failures.isEmpty())
         assertTrue(state.retired)
-        assertTrue(state.takeAudio().isEmpty())
+        assertTrue(state.appendVideo(MediaFormat.MIMETYPE_VIDEO_AVC, 0, 1, ByteBuffer.wrap(byteArrayOf(1))).isEmpty())
     }
 
     @Test
@@ -126,8 +127,8 @@ class AvcMuxerTimingTest {
         }, false)
     }
 
-    private fun buffer(stream: RtmpStream): AvcEncodeBuffer? =
-        RtmpMuxer::class.java.getDeclaredField("avcEncodeBuffer").apply { isAccessible = true }.get(stream.muxer) as AvcEncodeBuffer?
+    private fun buffer(stream: RtmpStream): EncodedMediaTimingBuffer? =
+        RtmpMuxer::class.java.getDeclaredField("videoTimingBuffer").apply { isAccessible = true }.get(stream.muxer) as EncodedMediaTimingBuffer?
 
     private fun withStream(action: (RtmpStream) -> Unit) {
         val original = Screen.factory
