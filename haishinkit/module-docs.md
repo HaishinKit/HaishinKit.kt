@@ -325,14 +325,14 @@ and playback positions are not part of a portable scene.
 
 ### MediaMTX — ordinary Android sample and independent peers
 
-All four routes use the normal sample UI's ViewModels/StreamSession actions through its debug MCP endpoint. No instrumentation APK or Swift receiver was used in this pilot. Each row includes two 20-second observations separated by stop/start; MCP does not expose Session instance identity.
+All four routes use the normal sample UI's ViewModels/StreamSession actions through its debug MCP endpoint. No instrumentation APK or Swift receiver was used in this pilot. Each row includes two 20-second observations separated by stop/start; MCP does not expose Session instance identity. For the Android receiving rows, video decoding and non-silent PCM are confirmed; Unverified identifies the missing channel-tone check and the diagnostic fixture with audio PTS gaps.
 
-| Publisher | Publish | Receive | Video / audio | Receiver | Result | Notes |
-|---|---|---|---|---|---|---|
-| HaishinKit.kt | RTMP | RTMP | H.264 / AAC-LC, independently identified | FFmpeg | OK | 555 / 531 decoded frames; image changes and L440/R880 Hz PCM verified |
-| HaishinKit.kt | SRT | SRT | H.264 / AAC-LC, independently identified | FFmpeg | OK | 529 / 529 decoded frames; image changes and L440/R880 Hz PCM verified |
-| FFmpeg | RTMP | RTMP | H.264 / AAC-LC copy-source; Android compressed receive format unverified | HaishinKit.kt | Unverified | 537 / 559 decoded video buffers and non-silent PCM; Android-side channel tones unavailable |
-| FFmpeg | SRT | SRT | H.264 / AAC-LC copy-source; Android compressed receive format unverified | HaishinKit.kt | Unverified | 539 / 541 decoded video buffers and non-silent PCM; Android-side channel tones unavailable |
+| Publisher | Publish protocol | Receive protocol | Video codec | Audio codec | Receiver | Result | Notes |
+|---|---|---|---|---|---|---|---|
+| HaishinKit.kt | RTMP | RTMP | H.264 (independent read) | AAC-LC (independent read) | FFmpeg | OK | 555 / 531 decoded frames; image changes and L440/R880 Hz PCM verified |
+| HaishinKit.kt | SRT | SRT | H.264 (independent read) | AAC-LC (independent read) | FFmpeg | OK | 529 / 529 decoded frames; image changes and L440/R880 Hz PCM verified |
+| FFmpeg | RTMP | RTMP | H.264 (copy-source; SDK receive format unverified) | AAC-LC (copy-source; SDK receive format unverified) | HaishinKit.kt | Unverified | Video/non-silent PCM confirmed (537 / 559 video buffers); channel tones unmeasured; diagnostic fixture has PTS gaps |
+| FFmpeg | SRT | SRT | H.264 (copy-source; SDK receive format unverified) | AAC-LC (copy-source; SDK receive format unverified) | HaishinKit.kt | Unverified | Video/non-silent PCM confirmed (539 / 541 video buffers); channel tones unmeasured; diagnostic fixture has PTS gaps |
 
 The sending rows observe changing decoded images, not numeric marker order. Their central tone checks and additional complete one-second PCM-content windows passed. Neither check audits source/transport timestamp continuity or speaker output.
 
@@ -370,36 +370,36 @@ The following results measured the earlier main implementation with a dedicated 
 
 Android publishes; HaishinKit.swift receives. Independent codec observations use a second RTMP read of the same server path, including SRT-published paths. MediaMTX remuxing is distinct from compressed input observed inside the Swift receiver. WHIP receive codec/payload mapping is unverified; decoded dimensions and PCM alone do not identify it.
 
-| Publish | Receive | Video setting → independent read observation | Audio setting → independent read observation | Receiver | Result | Notes |
-|---|---|---|---|---|---|---|
-| RTMP | RTMP | H.264 Baseline, max B=0 → h264 Baseline L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | fresh-session republication; Swift buffer 0 ms |
-| SRT | SRT | H.264 Baseline, max B=0 → h264 Baseline L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | fresh-session republication; Swift buffer 0 ms |
-| WHIP | WHEP | H.264 Baseline, max B=0 → Unverified | Opus → opus 48000 2ch (SDK input) | HaishinKit.swift | OK | fresh-session republication; earlier extra PCM check NG; repeat passed |
-| RTMP | RTMP | H.264 Main, max B=0 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms; receive request 2/2 |
-| RTMP | RTMP | H.264 Main, max B=2 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms; receive request 2/2 |
-| SRT | SRT | HEVC, max B=0 → Unverified | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
-| SRT | SRT | HEVC, max B=2 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
-| RTMP | RTMP | H.264 Main, max B=2 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 300 ms |
-| SRT | SRT | HEVC, max B=2 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 300 ms; extra PCM continuity-tone check NG |
-| RTMP | RTMP | HEVC, max B=0 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
-| RTMP | RTMP | HEVC, max B=2 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
-| RTMP | RTMP | HEVC, max B=2 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 300 ms |
-| SRT | SRT | H.264 Main, max B=0 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
-| SRT | SRT | H.264 Main, max B=2 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
+| Publisher | Publish protocol | Receive protocol | Video codec | Audio codec | Receiver | Result | Notes |
+|---|---|---|---|---|---|---|---|
+| HaishinKit.kt | RTMP | RTMP | H.264 Baseline, max B=0 → h264 Baseline L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | fresh-session republication; Swift buffer 0 ms |
+| HaishinKit.kt | SRT | SRT | H.264 Baseline, max B=0 → h264 Baseline L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | fresh-session republication; Swift buffer 0 ms |
+| HaishinKit.kt | WHIP | WHEP | H.264 Baseline, max B=0 → Unverified | Opus → opus 48000 2ch (SDK input) | HaishinKit.swift | OK | fresh-session republication; earlier extra PCM check NG; repeat passed |
+| HaishinKit.kt | RTMP | RTMP | H.264 Main, max B=0 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms; receive request 2/2 |
+| HaishinKit.kt | RTMP | RTMP | H.264 Main, max B=2 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms; receive request 2/2 |
+| HaishinKit.kt | SRT | SRT | HEVC, max B=0 → Unverified | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
+| HaishinKit.kt | SRT | SRT | HEVC, max B=2 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
+| HaishinKit.kt | RTMP | RTMP | H.264 Main, max B=2 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 300 ms |
+| HaishinKit.kt | SRT | SRT | HEVC, max B=2 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 300 ms; extra PCM continuity-tone check NG |
+| HaishinKit.kt | RTMP | RTMP | HEVC, max B=0 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
+| HaishinKit.kt | RTMP | RTMP | HEVC, max B=2 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
+| HaishinKit.kt | RTMP | RTMP | HEVC, max B=2 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 300 ms |
+| HaishinKit.kt | SRT | SRT | H.264 Main, max B=0 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
+| HaishinKit.kt | SRT | SRT | H.264 Main, max B=2 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
 
 #### Cloudflare Stream
 
 RTMPS/SRT → FFmpeg HLS and WHIP → HaishinKit.swift WHEP are separate paths and measurement boundaries. Codec arrows show Android settings → same-trial HLS identification where available. HLS profiles are service output, not Cloudflare ingress profiles. Android SPS/slice evidence is retained separately. Identification uses FFprobe or runtime FFmpeg demuxer-input descriptors, independently of decoded RGB/PCM.
 
-| Publish | Receive | Video setting → independent read observation | Audio setting → independent read observation | Receiver | Result | Notes |
-|---|---|---|---|---|---|---|
-| RTMPS | HLS | H.264 Baseline, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | fresh-session republication |
-| SRT | HLS | H.264 Baseline, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | fresh-session republication; receive request 2/2 |
-| WHIP | WHEP | H.264 Baseline, max B=0 → Unverified | Opus → opus 48000 2ch (SDK input) | HaishinKit.swift | OK | fresh-session republication |
-| RTMPS | HLS | H.264 Main, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK |  |
-| RTMPS | HLS | H.264 Main, max B=2 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | receive request 2/2 |
-| SRT | HLS | H.264 Main, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | receive request 2/2 |
-| SRT | HLS | H.264 Main, max B=2 → h264 High | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | previous publishing case NG; fresh publication passed |
+| Publisher | Publish protocol | Receive protocol | Video codec | Audio codec | Receiver | Result | Notes |
+|---|---|---|---|---|---|---|---|
+| HaishinKit.kt | RTMPS | HLS | H.264 Baseline, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | fresh-session republication |
+| HaishinKit.kt | SRT | HLS | H.264 Baseline, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | fresh-session republication; receive request 2/2 |
+| HaishinKit.kt | WHIP | WHEP | H.264 Baseline, max B=0 → Unverified | Opus → opus 48000 2ch (SDK input) | HaishinKit.swift | OK | fresh-session republication |
+| HaishinKit.kt | RTMPS | HLS | H.264 Main, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK |  |
+| HaishinKit.kt | RTMPS | HLS | H.264 Main, max B=2 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | receive request 2/2 |
+| HaishinKit.kt | SRT | HLS | H.264 Main, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | receive request 2/2 |
+| HaishinKit.kt | SRT | HLS | H.264 Main, max B=2 → h264 High | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | previous publishing case NG; fresh publication passed |
 
 Cloudflare's live LL-HLS setting and per-session events could not be read from the provided endpoint-only configuration. No service setting was changed. B-frame warning absence is not used to infer the setting. [Cloudflare documents B frames as unsupported with LL-HLS enabled](https://developers.cloudflare.com/changelog/post/2026-11-19-ll-hls-b-frame-warning/). This does not establish the cause of any individual startup result.
 

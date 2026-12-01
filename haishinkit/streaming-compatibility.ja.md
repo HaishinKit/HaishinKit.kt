@@ -10,14 +10,14 @@
 
 ## MediaMTX — 通常Androidサンプルと独立した対向
 
-すべて通常サンプル画面のViewModel／StreamSessionの操作をdebug MCPから呼び出しています。この試行ではinstrumentation APKやSwift受信を使っていません。各行は停止・再開始を挟む20秒の観測2回です。MCPからSessionの実インスタンスIDは取得できません。
+すべて通常サンプル画面のViewModel／StreamSessionの操作をdebug MCPから呼び出しています。この試行ではinstrumentation APKやSwift受信を使っていません。各行は停止・再開始を挟む20秒の観測2回です。MCPからSessionの実インスタンスIDは取得できません。Android受信行は映像の復号と非無音PCMを確認済みです。「未確認」は左右トーンの検査不足と、音声PTS欠落のある診断用素材による完全な音声判定の保留を示します。
 
-| 配信側 | 配信 | 受信 | 映像／音声 | 受信側 | 結果 | 注記 |
-|---|---|---|---|---|---|---|
-| HaishinKit.kt | RTMP | RTMP | H.264／AAC-LC、独立した読出しで識別 | FFmpeg | OK | 復号555／531枚。画像の変化と左440／右880 HzのPCMを確認 |
-| HaishinKit.kt | SRT | SRT | H.264／AAC-LC、独立した読出しで識別 | FFmpeg | OK | 復号529／529枚。画像の変化と左440／右880 HzのPCMを確認 |
-| FFmpeg | RTMP | RTMP | H.264／AAC-LCの素材をコピー送信。Android内部の圧縮受信形式は未確認 | HaishinKit.kt | 未確認 | 映像537／559 bufferと非無音PCMを取得。Android側の左右トーンは未測定 |
-| FFmpeg | SRT | SRT | H.264／AAC-LCの素材をコピー送信。Android内部の圧縮受信形式は未確認 | HaishinKit.kt | 未確認 | 映像539／541 bufferと非無音PCMを取得。Android側の左右トーンは未測定 |
+| 配信側 | 配信プロトコル | 受信プロトコル | 映像Codec | 音声Codec | 受信側 | 結果 | 注記 |
+|---|---|---|---|---|---|---|---|
+| HaishinKit.kt | RTMP | RTMP | H.264（独立した読出しで識別） | AAC-LC（独立した読出しで識別） | FFmpeg | OK | 復号555／531枚。画像の変化と左440／右880 HzのPCMを確認 |
+| HaishinKit.kt | SRT | SRT | H.264（独立した読出しで識別） | AAC-LC（独立した読出しで識別） | FFmpeg | OK | 復号529／529枚。画像の変化と左440／右880 HzのPCMを確認 |
+| FFmpeg | RTMP | RTMP | H.264（素材コピー、SDK受信形式は未確認） | AAC-LC（素材コピー、SDK受信形式は未確認） | HaishinKit.kt | 未確認 | 映像・非無音PCM確認済み（映像537／559 buffer）。左右トーン未測定、素材にPTS欠落 |
+| FFmpeg | SRT | SRT | H.264（素材コピー、SDK受信形式は未確認） | AAC-LC（素材コピー、SDK受信形式は未確認） | HaishinKit.kt | 未確認 | 映像・非無音PCM確認済み（映像539／541 buffer）。左右トーン未測定、素材にPTS欠落 |
 
 送信側の観測は復号画像の変化で、番号順の検査ではありません。中央トーンと、追加した完全1秒窓のPCM内容検査は通過しました。素材・通信の時刻連続性やスピーカー出力を保証する検査ではありません。
 
@@ -55,36 +55,36 @@
 
 Android配信→HaishinKit.swift受信です。独立したCodec観測は同じパスのRTMP読出しを使い、SRT配信パスもMediaMTXでremuxして観測しています。Swift内部の受信圧縮トラック観測とは別です。WHIPの受信Codec／payload対応は未確認で、復号寸法やPCMだけから断定しません。
 
-| 配信 | 受信 | 映像設定 → 独立した読出し観測 | 音声設定 → 独立した読出し観測 | 受信側 | 結果 | 注記 |
-|---|---|---|---|---|---|---|
-| RTMP | RTMP | H.264 Baseline, max B=0 → h264 Baseline L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | 新規接続で停止・再配信; Swift buffer 0 ms |
-| SRT | SRT | H.264 Baseline, max B=0 → h264 Baseline L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | 新規接続で停止・再配信; Swift buffer 0 ms |
-| WHIP | WHEP | H.264 Baseline, max B=0 → Unverified | Opus → opus 48000 2ch (SDK input) | HaishinKit.swift | OK | 新規接続で停止・再配信; 以前の追加PCM検査NG、再配信は通過 |
-| RTMP | RTMP | H.264 Main, max B=0 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms; receive request 2/2 |
-| RTMP | RTMP | H.264 Main, max B=2 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms; receive request 2/2 |
-| SRT | SRT | HEVC, max B=0 → Unverified | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
-| SRT | SRT | HEVC, max B=2 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
-| RTMP | RTMP | H.264 Main, max B=2 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 300 ms |
-| SRT | SRT | HEVC, max B=2 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 300 ms; 追加PCM継続トーン検査NG |
-| RTMP | RTMP | HEVC, max B=0 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
-| RTMP | RTMP | HEVC, max B=2 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
-| RTMP | RTMP | HEVC, max B=2 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 300 ms |
-| SRT | SRT | H.264 Main, max B=0 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
-| SRT | SRT | H.264 Main, max B=2 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
+| 配信側 | 配信プロトコル | 受信プロトコル | 映像Codec | 音声Codec | 受信側 | 結果 | 注記 |
+|---|---|---|---|---|---|---|---|
+| HaishinKit.kt | RTMP | RTMP | H.264 Baseline, max B=0 → h264 Baseline L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | 新規接続で停止・再配信; Swift buffer 0 ms |
+| HaishinKit.kt | SRT | SRT | H.264 Baseline, max B=0 → h264 Baseline L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | 新規接続で停止・再配信; Swift buffer 0 ms |
+| HaishinKit.kt | WHIP | WHEP | H.264 Baseline, max B=0 → Unverified | Opus → opus 48000 2ch (SDK input) | HaishinKit.swift | OK | 新規接続で停止・再配信; 以前の追加PCM検査NG、再配信は通過 |
+| HaishinKit.kt | RTMP | RTMP | H.264 Main, max B=0 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms; receive request 2/2 |
+| HaishinKit.kt | RTMP | RTMP | H.264 Main, max B=2 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms; receive request 2/2 |
+| HaishinKit.kt | SRT | SRT | HEVC, max B=0 → Unverified | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
+| HaishinKit.kt | SRT | SRT | HEVC, max B=2 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
+| HaishinKit.kt | RTMP | RTMP | H.264 Main, max B=2 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 300 ms |
+| HaishinKit.kt | SRT | SRT | HEVC, max B=2 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 300 ms; 追加PCM継続トーン検査NG |
+| HaishinKit.kt | RTMP | RTMP | HEVC, max B=0 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
+| HaishinKit.kt | RTMP | RTMP | HEVC, max B=2 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
+| HaishinKit.kt | RTMP | RTMP | HEVC, max B=2 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 300 ms |
+| HaishinKit.kt | SRT | SRT | H.264 Main, max B=0 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
+| HaishinKit.kt | SRT | SRT | H.264 Main, max B=2 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
 
 ### Cloudflare Stream
 
 RTMPS/SRT→FFmpeg HLSと、WHIP→HaishinKit.swift WHEPを分けます。矢印はAndroid設定→同じ試行で独立に識別したHLS出力です。HLSのprofileをCloudflare入力側に流用しません。AndroidのSPS／slice証拠は数値資料に別記します。受信形式はFFprobeまたはFFmpeg demuxer入力記述から識別し、RGB／PCMから推定しません。
 
-| 配信 | 受信 | 映像設定 → 独立した読出し観測 | 音声設定 → 独立した読出し観測 | 受信側 | 結果 | 注記 |
-|---|---|---|---|---|---|---|
-| RTMPS | HLS | H.264 Baseline, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | 新規接続で停止・再配信 |
-| SRT | HLS | H.264 Baseline, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | 新規接続で停止・再配信; receive request 2/2 |
-| WHIP | WHEP | H.264 Baseline, max B=0 → Unverified | Opus → opus 48000 2ch (SDK input) | HaishinKit.swift | OK | 新規接続で停止・再配信 |
-| RTMPS | HLS | H.264 Main, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK |  |
-| RTMPS | HLS | H.264 Main, max B=2 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | receive request 2/2 |
-| SRT | HLS | H.264 Main, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | receive request 2/2 |
-| SRT | HLS | H.264 Main, max B=2 → h264 High | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | 前の配信ケースはNG。新規配信で通過 |
+| 配信側 | 配信プロトコル | 受信プロトコル | 映像Codec | 音声Codec | 受信側 | 結果 | 注記 |
+|---|---|---|---|---|---|---|---|
+| HaishinKit.kt | RTMPS | HLS | H.264 Baseline, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | 新規接続で停止・再配信 |
+| HaishinKit.kt | SRT | HLS | H.264 Baseline, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | 新規接続で停止・再配信; receive request 2/2 |
+| HaishinKit.kt | WHIP | WHEP | H.264 Baseline, max B=0 → Unverified | Opus → opus 48000 2ch (SDK input) | HaishinKit.swift | OK | 新規接続で停止・再配信 |
+| HaishinKit.kt | RTMPS | HLS | H.264 Main, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK |  |
+| HaishinKit.kt | RTMPS | HLS | H.264 Main, max B=2 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | receive request 2/2 |
+| HaishinKit.kt | SRT | HLS | H.264 Main, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | receive request 2/2 |
+| HaishinKit.kt | SRT | HLS | H.264 Main, max B=2 → h264 High | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | 前の配信ケースはNG。新規配信で通過 |
 
 提供された接続情報だけではLL-HLSの実設定と試行時イベントを取得できませんでした。設定変更は行っていません。警告がないことから設定を推定しません。[Cloudflare公式説明ではLL-HLS有効時のBフレームは非対応](https://developers.cloudflare.com/changelog/post/2026-11-19-ll-hls-b-frame-warning/)ですが、個別の起動結果の原因をこの説明だけで断定しません。
 
