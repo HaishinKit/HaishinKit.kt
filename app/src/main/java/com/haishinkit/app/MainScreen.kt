@@ -30,9 +30,11 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -86,6 +88,14 @@ fun MainScreen(
         if (!changingRenderer && !sceneFileBusy) {
             navController.navigateToMainTab(tab)
         }
+    }
+    val streamNavigation by rememberUpdatedState<(com.haishinkit.stream.StreamSession.Mode) -> Unit> { mode ->
+        check(!navigationBlocked) { "Finish the current settings or scene operation first." }
+        navigate(if (mode == com.haishinkit.stream.StreamSession.Mode.PUBLISH) MainScreenTab.Camera else MainScreenTab.Playback)
+    }
+    DisposableEffect(navController) {
+        DebugMcpServer.attachNavigation(navController) { streamNavigation(it) }
+        onDispose { DebugMcpServer.detachNavigation(navController) }
     }
     MainScreenLayout(pictureInPicture, navigationBlocked, selectedRoute, navigate) {
         NavHost(

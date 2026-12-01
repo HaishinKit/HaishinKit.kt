@@ -226,3 +226,75 @@ account-specific model availability, usage limits and live visual answers end to
 For a manual check, sign in, ask about the composition, decline the first image request,
 then ask again and approve. Check **New chat**, background/resume and **Sign out** too.
 Never put real tokens, callback URLs, camera images or account details into test logs.
+
+## Sample application control
+
+The Android sample's **debug build** adds the following application-owned tools to
+its existing authenticated loopback endpoint. They operate the visible Publish or
+Playback screen and the same ViewModel actions as the buttons, not a second test
+pipeline. Release builds do not start this debug endpoint.
+
+| Tool | Purpose |
+|---|---|
+| `sample_open_stream` | Select `mode: publish` or `playback`; poll status until that screen is ready. Stop the current stream before switching. |
+| `sample_configure_stream` | Change the stopped screen's destination: `url`, optional `streamName`, `whepURL`, `bearerToken`, `iceServers`. Omitted optional fields are cleared. |
+| `sample_set_source` | Select `camera` or `test_signal` on the stopped Publish screen. |
+| `sample_record_signal` | Start/stop/inspect a generated signal MP4 using the normal sample recorder. |
+| `sample_read_signal_recording` | Retrieve only the finalized generated clip in bounded base64 chunks. |
+| `sample_start_stream` | Start the visible screen using its current scene, codec settings and permissions. |
+| `sample_stop_stream` | Stop the visible screen. |
+| `sample_stream_status` | Read connection state and available transport byte counters without resetting shared intervals. |
+| `sample_measure_playback` | Opt-in decoder measurements: `action: start`, `reset`, `snapshot`, or `stop`. |
+
+Forward the existing endpoint with `adb -s SERIAL forward tcp:8080 tcp:8080` and
+use its bearer authentication with an MCP client. Keep credentials outside saved
+requests and reports. RTMP uses the connection URL and separate stream name;
+SRT uses its complete URL including publish/read streamid. For HTTP(S), playback
+uses the complete `whepURL`. Configuration goes through the sample's existing
+session builder; a successful configuration does not establish a connection.
+
+The Publish screen uses its ordinary camera/microphone or scene assets. MCP does
+not request permissions or start a test Activity. Its visible source selector offers
+camera/microphone or a 720p30 TestSignalScreenObject with generated 48 kHz stereo tones
+(left 440 Hz, right 880 Hz). Test signal mode requires neither camera nor microphone
+and uses the same MediaMixer as normal capture. Other scene assets may still mix
+audio, so remove them before creating a reference recording. Scene-file controls
+are unavailable while the temporary test source is selected. Select media and grant permissions through the sample as usual.
+`capture_frame` supports the visible Playback composition as well as Publish.
+
+Decoder measurements are disabled by default and exist only in the debug sample.
+They keep bounded numerical counters, never PCM recordings or image histories.
+Enable them on the Playback screen before starting; each subsequent connection
+starts a fresh measurement baseline while enabled. Reset establishes another
+baseline; stop disables subsequent tracking, preserves the last snapshot and
+ignores in-flight late callbacks. Closing the stream or leaving the screen also
+stops the current tracker.
+
+The snapshot includes first decoded output times relative to the baseline,
+decoded video/audio buffer counts, decoder callback FPS and maximum callback gap,\ndecoder-order PTS backsteps, PCM bytes,
+aggregate RMS across channels, and the latest PCM format. Missing times/RMS are
+`null`, not zero. Unknown PCM formats are counted but excluded from RMS.
+Observation is **before MediaLink playback scheduling**. It does not establish
+presentation order, expected tone frequencies, audible output, display freezes or
+A/V synchronization. Transport byte counters and connection state likewise do
+not prove decoded delivery. Use independent FFmpeg/OBS peers for each SDK direction
+and identify these measurement boundaries in the compatibility report.
+
+### Reuse a sample-generated MP4 in independent peers
+
+On the Publish screen, select `test_signal` and invoke `sample_record_signal` with
+`action: start`. After the chosen source duration (for example 60 seconds), use
+`action: stop` to finalize it. The same recorder is used by the sample's recording
+button; recordings use 1280×720/30 fps when test signal mode is selected.
+Use `sample_read_signal_recording` with successive `offset` values until `complete`
+is true, decode each `dataBase64` chunk and save it locally. This works with the
+optimized non-debuggable debug variant without relying on `run-as`. No arbitrary
+application files can be read. Recording is not proof of a valid MP4: independently
+verify decoded moving video, both tone channels, duration and actual codecs, then
+record SHA-256 and the producing SDK/sample revision before using it in FFmpeg/OBS.
+
+Use the same checked MP4 as the independent publisher's source, recording each
+publisher's actual output codec/profile separately from the file's codec. Record
+its loop/restart boundaries; a clip's recorded timestamps are not live wall-clock
+markers and cannot by themselves yield network latency or physical A/V sync.
+Keep the file private/local; publish sanitized measurements, not raw recordings.

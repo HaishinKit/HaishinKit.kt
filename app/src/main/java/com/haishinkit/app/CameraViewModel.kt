@@ -124,6 +124,30 @@ class CameraViewModel(
     internal var noiseReductionError: String? by mutableStateOf(null)
         private set
 
+    internal var isRecording by mutableStateOf(false)
+        private set
+
+    internal var testSignalEnabled by mutableStateOf(false)
+        private set
+
+    internal val streamControl by lazy {
+        SampleStreamControl(
+            StreamSession.Mode.PUBLISH,
+            { session },
+            ::refreshSession,
+            ::preparePublishing,
+            { !sceneFileBusy },
+            { connectionTelemetry.markStopRequested() },
+        ).also {
+            it.selectTestSignal = ::setTestSignalEnabled
+            it.testSignalSelected = { testSignalEnabled }
+            it.recordingActive = { isRecording }
+            it.startSignalRecording = ::startSignalRecording
+            it.stopRecording = ::stopRecording
+            it.signalRecording = { signalRecording }
+        }
+    }
+
     private var cameraDeviceManager: CameraDeviceManager =
         CameraDeviceManager(context = application.applicationContext)
     private var mixer: MediaMixer = MediaMixer(application.applicationContext, dynamicRangeMode)
@@ -137,6 +161,9 @@ class CameraViewModel(
         }
     private val noiseReduction = MicrophoneNoiseReduction(microphoneSource)
     private var frontCameraObject: VideoScreenObject? = null
+    private var signalRecording: java.io.File? = null
+    private val testSignal = TestSignalScreenObject()
+    private val testSignalAudio get() = testSignal.audioSource
     private var sessionSettings: Preference.SessionSettings? = null
 
     private val _assetErrors = MutableSharedFlow<String>(extraBufferCapacity = 1)
@@ -285,6 +312,7 @@ class CameraViewModel(
             val candidate = settings.create(application.applicationContext)
             replacement = candidate
             candidate.stream.audioSetting.sampleRate = 48_000
+            candidate.stream.audioSetting.channelCount = 2
             session?.let { previous ->
                 previous.close()
                 mixer.unregisterOutput(previous.stream)
@@ -308,10 +336,97 @@ class CameraViewModel(
         }
     }
 
+    internal suspend fun setTestSignalEnabled(enabled: Boolean): Result<Unit> {
+        if (enabled == testSignalEnabled) return Result.success(Unit)
+        if (streamControl.busy) return Result.failure(IllegalStateException("Another stream operation is in progress."))
+        if (sceneFileBusy) return Result.failure(IllegalStateException("Finish the current scene operation first."))
+        if (recorder.isRecording || session?.readyState?.value?.let { it != StreamSession.ReadyState.CLOSED } == true) {
+            return Result.failure(IllegalStateException("Stop publishing and recording before changing the input."))
+        }
+        sceneFileBusy = true
+        try {
+            cameraLock.withLock {
+                audioLock.withLock {
+                    if (enabled) {
+                        mixer.attachVideos(mapOf(0 to null, FRONT_CAMERA_TRACK to null)).getOrThrow()
+                        mainCameraSource = null
+                        removeFrontCameraObject()
+                        mixer.attachAudio(0, testSignalAudio).getOrThrow()
+                        noiseComparisonActive = false
+                        noiseReductionEnabled = false
+                        noiseReduction.setEnabled(false)
+                        mixer.screen.frame = Rect(0, 0, 1280, 720)
+                        testSignal.frame = Rect(0, 0, 1280, 720)
+                        mixer.screen.addChild(testSignal)
+                    } else {
+                        mixer.screen.removeChild(testSignal)
+                        mixer.attachAudio(0, null).getOrThrow()
+                    }
+                    testSignalEnabled = enabled
+                }
+            }
+            if (!enabled) {
+                onConfigurationChanged(application.resources.configuration)
+                selectCameraDevice(selectedCamera.value)
+                if (application.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) selectAudioDevice()
+            }
+            return Result.success(Unit)
+        } catch (cause: CancellationException) {
+            throw cause
+        } catch (cause: Exception) {
+            return Result.failure(cause)
+        } finally {
+            sceneFileBusy = false
+        }
+    }
+
+    internal fun startRecording(file: java.io.File): Result<Unit> =
+        runCatching {
+            check(!sceneFileBusy && dynamicRangeMode == com.haishinkit.graphics.DynamicRangeMode.SDR) { "Recording requires an idle SDR scene." }
+            check(!recorder.isRecording)
+            try {
+                recorder.videoSetting.width = if (testSignalEnabled) 1280 else com.haishinkit.codec.VideoCodec.DEFAULT_WIDTH
+                recorder.videoSetting.height = if (testSignalEnabled) 720 else com.haishinkit.codec.VideoCodec.DEFAULT_HEIGHT
+                recorder.videoSetting.frameRate = 30
+                recorder.startRecording(file.toString(), android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            } finally {
+                isRecording = recorder.isRecording
+            }
+        }
+
+    internal fun stopRecording(): Result<Unit> =
+        runCatching {
+            try {
+                recorder.stopRecording()
+            } finally {
+                isRecording = recorder.isRecording
+            }
+        }
+
+    internal fun startSignalRecording(): Result<Unit> =
+        runCatching {
+            check(testSignalEnabled) { "Select the test signal first." }
+            check(AssetScreenObject.findAssets(mixer.screen).isEmpty()) { "Remove asset audio sources before recording a reference signal." }
+            check(!recorder.isRecording)
+            val file = java.io.File.createTempFile("test-signal-", ".mp4", application.cacheDir)
+            try {
+                startRecording(file).getOrThrow()
+                signalRecording = file
+            } catch (cause: Exception) {
+                if (!recorder.isRecording) file.delete()
+                throw cause
+            }
+        }
+
     internal fun preparePublishing(): Result<Unit> =
         runCatching {
             val current = checkNotNull(session) { "The stream is not ready." }
             check(current.readyState.value == StreamSession.ReadyState.CLOSED) { "The stream is already connecting or publishing." }
+            if (testSignalEnabled) {
+                current.stream.videoSetting.width = 1280
+                current.stream.videoSetting.height = 720
+                current.stream.videoSetting.frameRate = 30
+            }
             encoding.applyTo(current.stream, publishingProtocol, videoEnabled = current.stream.hasVideo, audioEnabled = current.stream.hasAudio)
         }
 
@@ -338,6 +453,10 @@ class CameraViewModel(
         onError: (String) -> Unit,
     ) {
         if (sceneFileBusy) return
+        if (testSignalEnabled) {
+            onError("Switch to Camera before editing the scene.")
+            return
+        }
         val target =
             when (kind) {
                 ExampleScreenObjectKind.WEB_VIEW -> return // Opens the page editor before creating a source.
@@ -513,19 +632,22 @@ class CameraViewModel(
     }
 
     fun selectAudioDevice() {
+        if (testSignalEnabled) return
         viewModelScope.launch {
             audioLock.withLock {
+                if (testSignalEnabled) return@withLock
                 attachMicrophone().onFailure { noiseReductionError = it.localizedMessage }
             }
         }
     }
 
     internal fun setNoiseReductionEnabled(enabled: Boolean) {
-        if (noiseReductionBusy) return
+        if (noiseReductionBusy || testSignalEnabled) return
         noiseReductionBusy = true
         viewModelScope.launch {
             try {
                 audioLock.withLock {
+                    if (testSignalEnabled) return@withLock
                     noiseReduction.setEnabled(enabled)
                     val result = mixer.attachAudio(0, noiseReduction.source, noiseReduction.factory)
                     if (result.isSuccess) {
@@ -547,11 +669,12 @@ class CameraViewModel(
     }
 
     internal fun restoreSystemMicrophone() {
-        if (noiseReductionBusy) return
+        if (noiseReductionBusy || testSignalEnabled) return
         noiseReductionBusy = true
         viewModelScope.launch {
             try {
                 audioLock.withLock {
+                    if (testSignalEnabled) return@withLock
                     val result = mixer.attachAudio(0, microphoneSource)
                     noiseComparisonActive = false
                     noiseReductionEnabled = false
@@ -585,6 +708,7 @@ class CameraViewModel(
     ) {
         viewModelScope.launch {
             cameraLock.withLock {
+                if (testSignalEnabled) return@withLock
                 if (!retry && cameraDevice == _selectedCamera.value && mainCameraSource != null) return@withLock
                 val context = application.applicationContext
                 val permissionGranted = context.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -600,12 +724,17 @@ class CameraViewModel(
 
     fun onConfigurationChanged(configuration: Configuration) {
         val composition =
-            loadedSceneSize ?: when (configuration.orientation) {
-                Configuration.ORIENTATION_PORTRAIT -> Size(Screen.DEFAULT_HEIGHT, Screen.DEFAULT_WIDTH)
-                Configuration.ORIENTATION_LANDSCAPE -> Size(Screen.DEFAULT_WIDTH, Screen.DEFAULT_HEIGHT)
-                else -> return
+            if (testSignalEnabled) {
+                Size(1280, 720)
+            } else {
+                loadedSceneSize ?: when (configuration.orientation) {
+                    Configuration.ORIENTATION_PORTRAIT -> Size(Screen.DEFAULT_HEIGHT, Screen.DEFAULT_WIDTH)
+                    Configuration.ORIENTATION_LANDSCAPE -> Size(Screen.DEFAULT_WIDTH, Screen.DEFAULT_HEIGHT)
+                    else -> return
+                }
             }
         mixer.screen.frame = Rect(0, 0, composition.width, composition.height)
+        if (testSignalEnabled) testSignal.frame = Rect(0, 0, composition.width, composition.height)
         compositionSize = composition
         if (loadedSceneSize == null) screenObjectDragController.fitObjectsToScreen(composition)
     }
@@ -682,7 +811,7 @@ class CameraViewModel(
 
         QualityCapture.stop("camera")
         DebugFrameCapture.detach(this)
-        if (recorder.isRecording) recorder.stopRecording()
+        if (recorder.isRecording) stopRecording().getOrThrow()
         mixer.stopRunning()
         mixer.unregisterOutput(recorder)
         session?.let { previous ->

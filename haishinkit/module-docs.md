@@ -575,3 +575,34 @@ Only load trusted scenes: pages can run JavaScript and make network requests. Na
 Software snapshots may omit protected media, hardware-accelerated video, WebGL, and other browser surfaces. There is no pointer/keyboard interaction or guaranteed video-frame synchronization. Rendering depends on the installed Android System WebView and may differ from the Swift browser engine. Test each actual page on target devices.
 
 Stopping releases the browser on the main thread and schedules bitmap clearing on the next composition layout, even when hidden. Keep the object attached through that layout when retaining a stopped scene; discard detached objects rather than retaining their last bitmap indefinitely. On Android 8 or later, browser-renderer termination stops only the affected overlay; use `start()` to create a new browser after the failure has been observed by the compositor.
+
+## Optional playback observations
+
+`Stream.playbackObserver` accepts a `StreamPlaybackObserver` for explicit diagnostic
+sessions. It is `null` by default. The observer receives decoded video timestamps
+and read-only PCM views before MediaLink scheduling; it must consume buffers
+synchronously, be thread-safe, and avoid blocking codec threads. Detach it before
+releasing application-owned measurement state, accounting for an in-flight callback.
+These are decoder observations, not rendered-frame or audible-output guarantees.
+The sample's debug MCP tools demonstrate opt-in numerical tracking without a
+separate instrumentation APK.
+
+## Audio/video test signal
+
+`TestSignalScreenObject` renders moving 720p bars without a camera. Its optional
+`audioSource` produces PCM16 stereo at 48 kHz (left 440 Hz/right 880 Hz, peak 0.2).
+Attach this input explicitly to a free MediaMixer audio track, as with an asset's
+audio source. Audio is not sent to the local speaker. Detaching the input stops it;
+opening it again resets the sample timeline. Its generated audio/video clocks are
+not calibrated for absolute synchronization measurements.
+
+```kotlin
+val signal = TestSignalScreenObject()
+mixer.screen.addChild(signal)
+mixer.attachAudio(0, signal.audioSource).getOrThrow()
+// Start the regular mixer and publishing/recording session.
+// Later: mixer.attachAudio(0, null); mixer.screen.removeChild(signal)
+```
+
+The sample selects this source through the same visible UI and debug MCP controls,
+and can record it to MP4 for reuse by independent FFmpeg/OBS peers.

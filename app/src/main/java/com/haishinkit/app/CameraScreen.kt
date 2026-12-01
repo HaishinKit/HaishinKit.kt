@@ -1,6 +1,5 @@
 package com.haishinkit.app
 
-import android.media.MediaMuxer
 import android.os.Environment
 import android.widget.Toast
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -49,7 +48,6 @@ import com.google.accompanist.permissions.PermissionStatus
 import com.google.accompanist.permissions.isGranted
 import com.haishinkit.app.chatgpt.AiChatSheet
 import com.haishinkit.compose.HaishinKitView
-import com.haishinkit.compose.rememberMediaRecorderState
 import com.haishinkit.compose.rememberStreamSessionState
 import com.haishinkit.graphics.VideoGravity
 import com.haishinkit.graphics.effect.DefaultVideoEffect
@@ -75,6 +73,10 @@ fun CameraScreen(
     onOpenSettings: () -> Unit = {},
     onSceneFileBusy: (Boolean) -> Unit = {},
 ) {
+    DisposableEffect(viewModel) {
+        DebugMcpServer.attachStream(viewModel.streamControl)
+        onDispose { DebugMcpServer.detachStream(viewModel.streamControl) }
+    }
     LaunchedEffect(viewModel, viewModel.noiseComparisonActive) {
         while (viewModel.noiseComparisonActive) {
             viewModel.refreshNoiseReductionStatus()
@@ -186,7 +188,6 @@ fun CameraScreen(
     val sessionState = rememberStreamSessionState(currentSession)
     val sessionReadyState by sessionState.readyState.collectAsState()
     PictureInPictureEffect(enabled = sessionReadyState == StreamSession.ReadyState.OPEN)
-    val recorderState = rememberMediaRecorderState(viewModel.recorder)
     val sessionActive = sessionReadyState != StreamSession.ReadyState.CLOSED
 
     LaunchedEffect(selectedEffect) {
@@ -301,7 +302,7 @@ fun CameraScreen(
                                                 }
                                             } else {
                                                 controller.clearFocus()
-                                                insertionPosition = controller.screenPosition(down.position, size)
+                                                if (!viewModel.testSignalEnabled) insertionPosition = controller.screenPosition(down.position, size)
                                             }
                                         }
                                         event.changes.forEach { it.consume() }
@@ -364,7 +365,7 @@ fun CameraScreen(
                         .fillMaxSize()
                         .safeDrawingPadding(),
                 readyState = sessionReadyState,
-                needsPermissions = !permissions.audio.status.isGranted || !permissions.camera.status.isGranted,
+                needsPermissions = !viewModel.testSignalEnabled && (!permissions.audio.status.isGranted || !permissions.camera.status.isGranted),
                 errorMessage = errorMessage,
                 onDismissError = { errorMessage = null },
                 onOpenSettings = onOpenSettings,
@@ -377,7 +378,21 @@ fun CameraScreen(
                     },
                 telemetry = { compact -> ConnectionTelemetryControls(viewModel.connectionTelemetry, viewModel.encoding.videoBitRate, compact) },
                 settings = {
-                    SceneFileControls(enabled = !sessionActive && !recorderState.isRecording, busy = viewModel.sceneFileBusy, actions = sceneFileActions)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = !viewModel.testSignalEnabled,
+                            enabled = !sessionActive && !viewModel.isRecording && !viewModel.sceneFileBusy,
+                            onClick = { scope.launch { viewModel.setTestSignalEnabled(false).onFailure { errorMessage = it.message } } },
+                            label = { Text(stringResource(R.string.signal_camera_source)) },
+                        )
+                        FilterChip(
+                            selected = viewModel.testSignalEnabled,
+                            enabled = !sessionActive && !viewModel.isRecording && !viewModel.sceneFileBusy,
+                            onClick = { scope.launch { viewModel.setTestSignalEnabled(true).onFailure { errorMessage = it.message } } },
+                            label = { Text(stringResource(R.string.signal_stereo_source)) },
+                        )
+                    }
+                    SceneFileControls(enabled = !viewModel.testSignalEnabled && !sessionActive && !viewModel.isRecording, busy = viewModel.sceneFileBusy, actions = sceneFileActions)
                     selectedIngest?.let { Text(stringResource(R.string.ingest_selected, it)) }
                     PublishEncodingControls(
                         settings = viewModel.encoding,
@@ -393,7 +408,7 @@ fun CameraScreen(
                     NoiseReductionControls(
                         checked = viewModel.noiseReductionEnabled,
                         comparisonActive = viewModel.noiseComparisonActive,
-                        enabled = permissions.audio.status.isGranted && !viewModel.noiseReductionBusy,
+                        enabled = !viewModel.testSignalEnabled && permissions.audio.status.isGranted && !viewModel.noiseReductionBusy,
                         error = viewModel.noiseReductionError,
                         onCheckedChange = viewModel::setNoiseReductionEnabled,
                         onRestoreSystem = viewModel::restoreSystemMicrophone,
@@ -454,7 +469,7 @@ fun CameraScreen(
                 },
                 actions = {
                     CameraControllerView(
-                        isRecording = recorderState.isRecording,
+                        isRecording = viewModel.isRecording,
                         controlsEnabled = !viewModel.sceneFileBusy,
                         mediaToolsEnabled = viewModel.dynamicRangeMode == com.haishinkit.graphics.DynamicRangeMode.SDR,
                         isConnected = sessionActive,
@@ -468,18 +483,9 @@ fun CameraScreen(
                             errorMessage = null
                             scope.launch {
                                 if (sessionActive) {
-                                    viewModel.connectionTelemetry.markStopRequested()
-                                    sessionState.close().onFailure { errorMessage = it.message ?: context.getString(R.string.studio_connection_error) }
+                                    viewModel.streamControl.close().onFailure { errorMessage = it.message ?: context.getString(R.string.studio_connection_error) }
                                 } else {
-                                    viewModel.sessionError?.let {
-                                        errorMessage = it
-                                        return@launch
-                                    }
-                                    viewModel.preparePublishing().onFailure {
-                                        errorMessage = it.message ?: context.getString(R.string.studio_encoding_error)
-                                    }.getOrElse { return@launch }
-                                    if (viewModel.sceneFileBusy) return@launch
-                                    sessionState.connect().onFailure {
+                                    viewModel.streamControl.connect().onFailure {
                                         errorMessage = it.message ?: context.getString(R.string.studio_connection_error)
                                     }
                                 }
@@ -487,16 +493,12 @@ fun CameraScreen(
                         },
                         onClickRecording = {
                             if (viewModel.sceneFileBusy) return@CameraControllerView
-                            if (recorderState.isRecording) {
-                                recorderState.stopRecording()
+                            if (viewModel.isRecording) {
+                                viewModel.stopRecording().onFailure { errorMessage = it.message }
                             } else {
-                                recorderState.startRecording(
-                                    File(
-                                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                                        "output.mp4",
-                                    ).toString(),
-                                    MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4,
-                                )
+                                viewModel.startRecording(
+                                    File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "output.mp4"),
+                                ).onFailure { errorMessage = it.message }
                             }
                         },
                     )

@@ -36,9 +36,20 @@ internal class DebugMcpServer : DefaultLifecycleObserver {
     }
 
     companion object {
-        val server = McpServer()
+        val server = McpServer { SampleStreamTools.register(this) }
         private const val TAG = "DebugMcpServer"
         private val worker = Executors.newSingleThreadExecutor()
         private val activeOwners = mutableSetOf<DebugMcpServer>()
+
+        fun attachStream(control: SampleStreamControl) = SampleStreamTools.attach(control)
+
+        fun detachStream(control: SampleStreamControl) = SampleStreamTools.detach(control)
+
+        fun attachNavigation(
+            owner: Any,
+            navigate: (com.haishinkit.stream.StreamSession.Mode) -> Unit,
+        ) = SampleStreamTools.attachNavigation(owner, navigate)
+
+        fun detachNavigation(owner: Any) = SampleStreamTools.detachNavigation(owner)
     }
 }

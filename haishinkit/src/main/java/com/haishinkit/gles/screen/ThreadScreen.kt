@@ -164,6 +164,13 @@ internal class ThreadScreen(
         }
     }
 
+    internal fun hasTestSignals(): Boolean {
+        if (Looper.myLooper() == handler.looper) return screen.findByClass(com.haishinkit.screen.TestSignalScreenObject::class.java).isNotEmpty()
+        val task = java.util.concurrent.FutureTask { screen.findByClass(com.haishinkit.screen.TestSignalScreenObject::class.java).isNotEmpty() }
+        check(handler.post(task))
+        return task.get()
+    }
+
     internal fun assetObjects(): List<AssetScreenObject> {
         if (Looper.myLooper() == handler.looper) return AssetScreenObject.findAssets(screen)
         val task = java.util.concurrent.FutureTask { AssetScreenObject.findAssets(screen) }

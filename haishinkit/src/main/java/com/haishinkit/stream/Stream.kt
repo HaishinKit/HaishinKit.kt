@@ -113,6 +113,16 @@ abstract class Stream(
         }
     }
 
+    /**
+     * Optional decoded-media diagnostics, disabled by default. Set to `null` to stop observing.
+     *
+     * The caller owns the observer's lifetime and synchronization. A callback already in progress
+     * may complete after detachment. No timer or payload copy is created while this is `null`.
+     * Observer exceptions are logged and do not interrupt playback. See [StreamPlaybackObserver].
+     */
+    @Volatile
+    var playbackObserver: StreamPlaybackObserver? = null
+
     private val encodingStatisticsMonitor = EncodingStatisticsMonitor()
     private val outputs = MediaOutputRegistry(this)
     private var audioBufferPool = Pools.SynchronizedPool<MediaBuffer>(BUFFER_POOL_COUNTS)
@@ -149,6 +159,7 @@ abstract class Stream(
      * Detaches registered outputs and releases audio and video codec resources.
      */
     open fun dispose() {
+        playbackObserver = null
         outputs.clear()
         audioCodec.dispose()
         videoCodec.dispose()
@@ -187,6 +198,26 @@ abstract class Stream(
         timestamp: Long,
         sync: Boolean,
     ) {
+        playbackObserver?.let { observer ->
+            try {
+                if (type == MediaType.VIDEO) {
+                    observer.onVideoFrame(timestamp)
+                } else if (payload != null) {
+                    val format = audioCodec.codec?.outputFormat
+
+                    fun integer(key: String): Int? = format?.takeIf { it.containsKey(key) }?.getInteger(key)
+                    observer.onAudioBuffer(
+                        payload.asReadOnlyBuffer(),
+                        timestamp,
+                        integer(android.media.MediaFormat.KEY_SAMPLE_RATE),
+                        integer(android.media.MediaFormat.KEY_CHANNEL_COUNT),
+                        format?.let { integer(android.media.MediaFormat.KEY_PCM_ENCODING) ?: android.media.AudioFormat.ENCODING_PCM_16BIT },
+                    )
+                }
+            } catch (cause: Exception) {
+                android.util.Log.w("Stream", "Decoded media observer failed", cause)
+            }
+        }
         val owner = if (type == MediaType.AUDIO) audioCodec else videoCodec
         val decoder = owner.codec
         val output =

@@ -55,6 +55,10 @@ fun PlaybackScreen(
     viewModel: PlaybackViewModel = viewModel(),
     onOpenSettings: () -> Unit = {},
 ) {
+    DisposableEffect(viewModel) {
+        DebugMcpServer.attachStream(viewModel.streamControl)
+        onDispose { DebugMcpServer.detachStream(viewModel.streamControl) }
+    }
     val activity = LocalContext.current.mainActivity()
     val pictureInPicture = activity?.pictureInPicture == true
     val scope = rememberCoroutineScope()
@@ -81,6 +85,10 @@ fun PlaybackScreen(
 
         return
     }
+    DisposableEffect(currentSession) {
+        DebugFrameCapture.attach(viewModel, currentSession.stream.screen)
+        onDispose { DebugFrameCapture.detach(viewModel) }
+    }
     LaunchedEffect(currentSession) {
         (currentSession as? RtcSession)?.failure?.filterNotNull()?.collect { cause ->
             errorMessage = cause.message ?: "WHEP connection failed."
@@ -93,13 +101,9 @@ fun PlaybackScreen(
         errorMessage = null
         scope.launch {
             if (session.readyState.value != StreamSession.ReadyState.CLOSED) {
-                session.close().onFailure { errorMessage = it.message ?: "Could not close the stream." }
+                viewModel.streamControl.close().onFailure { errorMessage = it.message ?: "Could not close the stream." }
             } else {
-                viewModel.sessionError?.let {
-                    errorMessage = it
-                    return@launch
-                }
-                session.connect().onFailure {
+                viewModel.streamControl.connect().onFailure {
                     errorMessage = it.message ?: "Check the stream URL and your network connection."
                 }
             }

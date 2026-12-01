@@ -35,6 +35,17 @@ import java.util.concurrent.atomic.AtomicBoolean
 @RunWith(RobolectricTestRunner::class)
 class MediaMixerTest {
     @Test
+    fun testSignalAdvertisesVideoWithoutCameraOrAssetSources() =
+        withMixer(running = false) { mixer ->
+            assertFalse(mixer.hasVideo)
+            val signal = com.haishinkit.screen.TestSignalScreenObject()
+            mixer.screen.addChild(signal)
+            assertTrue(mixer.hasVideo)
+            mixer.screen.removeChild(signal)
+            assertFalse(mixer.hasVideo)
+        }
+
+    @Test
     fun attachingCameraPreservesItsTorchSetting() {
         withMixer(running = false) { mixer ->
             val source = Camera2Source(RuntimeEnvironment.getApplication()).apply { isTorchEnabled = true }
