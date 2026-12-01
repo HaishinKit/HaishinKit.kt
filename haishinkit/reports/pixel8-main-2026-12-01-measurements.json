@@ -3704,6 +3704,8 @@
     "dateJapan": "2026-12-01",
     "scope": "Additional analysis of retained media and timing records; no new streaming trial and no change to original central-one-second acceptance criteria",
     "decodedObservationToolSha256": "13833666eb9bbf9b9e1864393c09ecc1b53c408eb46931c58e2a6c04dbe18645",
-    "pcmContinuityToolSha256": "1820914e282d636104fde3d834e52ff922d7f125b53f41f5dd5502f7e537cc43"
+    "pcmContinuityToolSha256": "1820914e282d636104fde3d834e52ff922d7f125b53f41f5dd5502f7e537cc43",
+    "decodedObservationRevalidationToolSha256": "3b6b9ec3b06e0d2bb5ca4a93ab4440b22e87aa61dac64b949bfe5f5a5f4095a1",
+    "decodedObservationInputTypeValidated": true
   }
 }
