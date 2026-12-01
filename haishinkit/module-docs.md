@@ -325,7 +325,7 @@ HaishinKit.kt 0.21.2 candidate was tested by publishing from a Pixel 8. No relea
 
 ### MediaMTX
 
-The following is the latest eight-case cohort (`f7a63e3e`), measured on December 1, 2026. The receiver is HaishinKit.swift with a 300 ms playback buffer. Codec names describe publishing settings; actual B pictures were confirmed. Numerical measurements follow below. Earlier Baseline, zero-B and WHIP/WHEP trials are separate historical evidence, not reruns of this revision.
+Four of the eight cases measured on December 1, 2026 (`f7a63e3e`) used MediaMTX and a HaishinKit.swift receiver with a 300 ms playback buffer. Codec names describe publishing settings; actual B pictures were confirmed. Numerical measurements follow below. Earlier Baseline, zero-B and WHIP/WHEP trials are separate historical evidence, not reruns of this revision.
 
 | Publish protocol | Receive protocol | Video codec / requested maximum B frames | Audio codec | Result |
 |---|---|---|---|---|
