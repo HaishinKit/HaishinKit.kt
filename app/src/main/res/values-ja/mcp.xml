@@ -1,0 +1,5 @@
+<resources>
+    <string name="studio_mcp_title">MCP · ローカルサンプル操作</string>
+    <string name="studio_mcp_help">Debug・Release共通です。USB転送とトークン認証で接続できます。トークンはログに記録しません。</string>
+    <string name="studio_mcp_copy_token">MCPトークンをコピー</string>
+</resources>

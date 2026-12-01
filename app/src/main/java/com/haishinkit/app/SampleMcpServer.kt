@@ -15,9 +15,8 @@ internal class SampleMcpServer : DefaultLifecycleObserver {
             try {
                 runBlocking { server.start() }
                 Log.i(TAG, "MCP ready at ${server.endpoint}")
-                Log.i(TAG, "MCP bearer token: ${server.configuration.bearerToken}")
             } catch (error: Exception) {
-                Log.e(TAG, "Could not start debug MCP server", error)
+                Log.e(TAG, "Could not start sample MCP server", error)
             }
         }
     }

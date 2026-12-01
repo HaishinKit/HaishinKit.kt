@@ -105,8 +105,7 @@ adb forward tcp:8080 tcp:8080
 
 Set `Authorization: Bearer <server.configuration.bearerToken>` on every MCP request.
 Securely share the instance-specific token through your application's UI or trusted
-configuration; the library never logs it. The sample's debug adapter logs its token
-for developer convenience. A custom `McpServerConfiguration` can change the port or
+configuration; the library never logs it. The sample offers **Settings → MCP → Copy MCP token** for explicit retrieval; it never logs the token. A custom `McpServerConfiguration` can change the port or
 supply a token (32–256 URL-safe ASCII characters). A configuration object does not
 print its credential through `toString()`.
 
@@ -174,7 +173,7 @@ saved registration. Process death during a pending sign-in requires a new attemp
 
 `LocalMcpBridge` connects the official MCP Kotlin client to an application-owned
 `McpServer` at `127.0.0.1:8081`. Its random bearer token stays on the device and is
-never included in an OpenAI request. The existing debug endpoint uses another port.
+never included in an OpenAI request. The sample control endpoint uses another port.
 Only `hello_android` and `capture_frame` are exposed to the model. The sample maps
 these MCP schemas into a function namespace and executes requested tools locally;
 it does not expose the local endpoint as a hosted OpenAI MCP connector.

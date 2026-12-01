@@ -161,8 +161,7 @@ The existing OpenGL and optional Vulkan backends are available.
 ### 🤖 MCP example
 
 Debug, release and UI-test builds opt into the optional [MCP library](../mcp/README.md).
-Open Publish or Playback to expose its composition and streaming controls. The
-sample adapter logs its instance token under `SampleMcpServer` for local testing.
+Open Publish or Playback to expose its composition and streaming controls. Use **Settings → MCP → Copy MCP token** to obtain the instance credential. Tokens are never logged.
 The endpoint remains authenticated and restricted to IPv4 loopback. Library
 consumers choose whether and when to start their own server.
 
