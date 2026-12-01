@@ -160,14 +160,15 @@ The existing OpenGL and optional Vulkan backends are available.
 
 ### 🤖 MCP example
 
-Debug builds opt into the optional [MCP library](../mcp/README.md). Open Publish
-to expose its composition through `capture_frame`; release and UI-test builds
-do not start an MCP endpoint. The debug adapter logs its instance token under
-`DebugMcpServer` for local testing.
+Debug, release and UI-test builds opt into the optional [MCP library](../mcp/README.md).
+Open Publish or Playback to expose its composition and streaming controls. The
+sample adapter logs its instance token under `SampleMcpServer` for local testing.
+The endpoint remains authenticated and restricted to IPv4 loopback. Library
+consumers choose whether and when to start their own server.
 
 See the [Dokka guide](../mcp/module-docs.md) for lifecycle, authentication, custom
 tools and packaging. `app/scripts/mcp_smoke.rb` checks connectivity; set
-`MCP_TOKEN` to the current debug token and optionally `MCP_CAPTURE_OUTPUT` to a
+`MCP_TOKEN` to the current sample token and optionally `MCP_CAPTURE_OUTPUT` to a
 JPEG path to test capture. Keep Publish visible for capture.
 
 ### 🧪 App checks

@@ -229,10 +229,10 @@ Never put real tokens, callback URLs, camera images or account details into test
 
 ## Sample application control
 
-The Android sample's **debug build** adds the following application-owned tools to
+The Android sample's **debug and release builds** adds the following application-owned tools to
 its existing authenticated loopback endpoint. They operate the visible Publish or
 Playback screen and the same ViewModel actions as the buttons, not a second test
-pipeline. Release builds do not start this debug endpoint.
+pipeline. Both build types start the authenticated loopback endpoint while the sample is active.
 
 | Tool | Purpose |
 |---|---|
@@ -262,7 +262,7 @@ audio, so remove them before creating a reference recording. Scene-file controls
 are unavailable while the temporary test source is selected. Select media and grant permissions through the sample as usual.
 `capture_frame` supports the visible Playback composition as well as Publish.
 
-Decoder measurements are disabled by default and exist only in the debug sample.
+Decoder measurements are disabled by default and are available in every sample build.
 They keep bounded numerical counters, never PCM recordings or image histories.
 Enable them on the Playback screen before starting; each subsequent connection
 starts a fresh measurement baseline while enabled. Reset establishes another

@@ -815,7 +815,7 @@ class CameraViewModel(
             }
             if (assetPlaybackEnabled) mixer.startRunning()
         }
-        DebugFrameCapture.attach(this, mixer.screen)
+        SampleFrameCapture.attach(this, mixer.screen)
     }
 
     fun captureQuality(context: Context) {
@@ -832,7 +832,7 @@ class CameraViewModel(
         }
 
         QualityCapture.stop("camera")
-        DebugFrameCapture.detach(this)
+        SampleFrameCapture.detach(this)
         mixer.stopRunning()
     }
 
@@ -853,7 +853,7 @@ class CameraViewModel(
         pausedAssets.clear()
 
         QualityCapture.stop("camera")
-        DebugFrameCapture.detach(this)
+        SampleFrameCapture.detach(this)
         if (recorder.isRecording) stopRecording().getOrThrow()
         mixer.stopRunning()
         mixer.unregisterOutput(recorder)
@@ -871,7 +871,7 @@ class CameraViewModel(
         onCompositionStopping?.invoke()
         ingestDiscovery.stop()
         recordingControl.dispose()
-        DebugFrameCapture.detach(this)
+        SampleFrameCapture.detach(this)
         session?.stream?.dispose()
         RendererPreference.unregister(this)
         super.onCleared()

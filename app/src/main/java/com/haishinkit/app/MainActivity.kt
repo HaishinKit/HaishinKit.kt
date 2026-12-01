@@ -26,7 +26,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        lifecycle.addObserver(DebugMcpServer())
+        lifecycle.addObserver(SampleMcpServer())
         pictureInPicture = isInPictureInPictureMode
         runCatching { HdrPreference.validateGraphics(this, HdrPreference.selected(this)) }.onFailure { cause ->
             HdrPreference.save(this, HdrSettings())

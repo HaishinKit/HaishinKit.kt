@@ -74,8 +74,8 @@ fun CameraScreen(
     onSceneFileBusy: (Boolean) -> Unit = {},
 ) {
     DisposableEffect(viewModel) {
-        DebugMcpServer.attachStream(viewModel.streamControl)
-        onDispose { DebugMcpServer.detachStream(viewModel.streamControl) }
+        SampleMcpServer.attachStream(viewModel.streamControl)
+        onDispose { SampleMcpServer.detachStream(viewModel.streamControl) }
     }
     LaunchedEffect(viewModel, viewModel.noiseComparisonActive) {
         while (viewModel.noiseComparisonActive) {

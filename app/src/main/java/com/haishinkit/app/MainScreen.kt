@@ -94,8 +94,8 @@ fun MainScreen(
         navigate(if (mode == com.haishinkit.stream.StreamSession.Mode.PUBLISH) MainScreenTab.Camera else MainScreenTab.Playback)
     }
     DisposableEffect(navController) {
-        DebugMcpServer.attachNavigation(navController) { streamNavigation(it) }
-        onDispose { DebugMcpServer.detachNavigation(navController) }
+        SampleMcpServer.attachNavigation(navController) { streamNavigation(it) }
+        onDispose { SampleMcpServer.detachNavigation(navController) }
     }
     MainScreenLayout(pictureInPicture, navigationBlocked, selectedRoute, navigate) {
         NavHost(
