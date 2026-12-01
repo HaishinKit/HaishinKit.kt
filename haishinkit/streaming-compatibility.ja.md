@@ -172,7 +172,7 @@ MediaMTX前のRTMP送信元はAVC/AAC4,599タグとHEVC/AAC4,596タグで、全�
 
 破線は30fpsの33.3msです。出力のまとまり・コールバック間隔を表示更新や実音へ読み替えません。映像はHWのc2.exynos.h264.encoder／c2.exynos.hevc.encoder、音声はSWのc2.android.aac.encoder／c2.android.opus.encoder。AVC SPSはBaseline66/31、Main77/31。SwiftデコーダーのHW/SW選択とWHEP実payload／圧縮プロファイルは未確認です。
 
-[秘密情報を除いた試行別データ](https://github.com/HaishinKit/HaishinKit.kt/blob/0e75f258cce06b420f4f123d807c8f6b328dfccb/haishinkit/reports/streaming-0.21.2-measurements.json)に失敗・未測定も保持。修正後`3b783c1ad4c2737f939af0c563ea3e19fc3fbb53`、書式調整後の追加試行・再試行`864b6eba6a5b1467ec058527bd7965160583f1c9`、Baseline`73260a5a67055243613060189d0a2b3ca6f7c67a`、Swift受信`3f209822387d64e404a1998c428402aca77912b8`。共通素材SHA-256：`9586eb2dc7f64adb3d423a98b1ff451e1d03d9df0a227da01608eca95f16cfd1`。ツール・未加工ログ・録画は非公開です。
+[秘密情報を除いた試行別データ](https://github.com/HaishinKit/HaishinKit.kt/blob/6193fddc8e1d5ac7a7f5eb8bd6eced86ff01d56f/haishinkit/reports/streaming-0.21.2-measurements.json)に失敗・未測定も保持。修正後`3b783c1ad4c2737f939af0c563ea3e19fc3fbb53`、書式調整後の追加試行・再試行`864b6eba6a5b1467ec058527bd7965160583f1c9`、Baseline`73260a5a67055243613060189d0a2b3ca6f7c67a`、Swift受信`3f209822387d64e404a1998c428402aca77912b8`。共通素材SHA-256：`9586eb2dc7f64adb3d423a98b1ff451e1d03d9df0a227da01608eca95f16cfd1`。ツール・未加工ログ・録画は非公開です。
 
 共通時計テスト6件、RTMP146件成功。SRT28件成功・38件スキップ・失敗0。スキップを成功に数えず実サーバー結果と区別。関連Kotlin書式・Android lint・Dokka・試験APKビルドも通過しています。
 
