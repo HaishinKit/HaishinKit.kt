@@ -16,6 +16,52 @@ Publishing sends `onMetaData` as an AMF ECMA array. Enhanced video codecs use
 numeric FourCC values in `videocodecid` (HEVC, AV1, VP8 and VP9), and Opus uses its
 numeric FourCC in `audiocodecid`. H.264 and AAC retain their legacy numeric IDs.
 
+## H.264 / HEVC with B frames
+
+Main Profile availability depends on the device encoder. API 29 is the minimum for
+the `KEY_MAX_B_FRAMES` control below, not the introduction of Main Profile itself.
+An encoder supporting H.264 Main can be asked to use B frames:
+
+```kotlin
+stream.videoSetting.profileLevel = VideoCodecProfileLevel.H264_MAIN_3_1
+stream.videoSetting.frameRate = 30
+stream.videoSetting.options = listOf(CodecOption(MediaFormat.KEY_MAX_B_FRAMES, 2))
+```
+
+A positive limit permits B frames; Android does not guarantee their generation.
+Set the profile, frame rate and limit before publishing and keep them fixed for that
+publication. This does not change the default Baseline/B-frame-free settings.
+
+MediaCodec provides presentation timestamps (PTS), not decoding timestamps (DTS).
+For AVC/HEVC with an explicit positive B-frame limit, the sender first retains
+`maxBFrames + 2` encoded pictures to observe the actual presentation intervals.
+It then uses a bounded lookahead of `maxBFrames` pictures to assign increasing DTS
+in coded output order from those observed timestamps. PTS minus DTS is carried as
+the composition offset; pictures are never sorted into presentation order for sending.
+For ordinary timestamp jitter, a synthesized DTS can move earlier to the picture's
+shifted PTS only while retaining increasing DTS. Source PTS and shared headroom stay fixed;
+timing that cannot preserve representable increasing wire timestamps is rejected.
+
+Audio waits for the same initial timing decision. Both tracks retain their initial phase in a common monotonic microsecond clock, and pending audio/video are interleaved by DTS. Both tracks receive a common
+presentation headroom based on the measured frame interval and B-frame limit,
+rounded up to milliseconds (typically 67 ms for two B frames at 30 fps). This is
+not native DTS reported by the encoder or a measured end-to-end latency/A/V-sync
+guarantee. Initial buffering and continued lookahead add latency. Configured FPS
+may differ from the observed cadence; the clock does not fabricate timestamps
+from the configured rate.
+
+MediaMixer supplies the required shared input clock; custom sources must use that same time base. RTMP and SRT share the library timing implementation. HEVC uses Enhanced RTMP coded frames with CTS.
+
+This mode accepts limits from 1 to 16. Timing must be established within two
+seconds; pending encoded audio/video together are limited to eight MiB and a two-second media span. Invalid
+or unrepresentable timing reports `NetStream.Failed`, rather than sending wrapped
+timestamps or retaining native encoder slots. Stop discards any pending lookahead;
+a new publication starts with fresh timing and storage. Keep cadence and codec
+settings fixed while publishing; arbitrary encoder drops, large midstream timing
+changes and other codec/transport B-frame timing are outside this mode. Verify
+server/player compatibility on the target device. A receiver may also need a
+playback buffer for reordered pictures.
+
 ## [Enhanced RTMP v1 support](https://github.com/veovera/enhanced-rtmp/blob/main/docs/enhanced/enhanced-rtmp-v1.md)
 
 | Video codec | Publishing | Playback |

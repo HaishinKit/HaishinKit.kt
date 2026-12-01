@@ -3,10 +3,14 @@ package com.haishinkit.rtmp
 import android.media.MediaCodec
 import android.media.MediaFormat
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.util.Size
 import com.haishinkit.codec.Codec
+import com.haishinkit.codec.EncodedMediaSample
+import com.haishinkit.codec.EncodedMediaTimingBuffer
 import com.haishinkit.media.BufferController
 import com.haishinkit.media.MediaType
 import com.haishinkit.metrics.FrameTracker
@@ -43,6 +47,14 @@ internal class RtmpMuxer(
     @Volatile
     private var opusConfigurationSent = false
     private var videoTimestamp = 0L
+
+    @Volatile
+    private var videoTimingBuffer: EncodedMediaTimingBuffer? = null
+    private val videoTimingGuard = Any()
+    private val videoTimingHandler by lazy { Handler(Looper.getMainLooper()) }
+    private var videoStartupTimeout: Runnable? = null
+    private var encodedVideoTimeMs: Long? = null
+    private var encodedAudioTimeMs: Long? = null
     private var frameTracker: FrameTracker? = null
         get() {
             if (field == null && BuildConfig.DEBUG) {
@@ -76,13 +88,62 @@ internal class RtmpMuxer(
         vpxConfigurationSent = false
         pendingAv1Configuration = null
         av1ConfigurationSent = false
-        audioTimestamp = 0L
-        audioTimestampInitialized = false
+        synchronized(videoTimingGuard) {
+            videoTimingBuffer?.let { synchronized(it) { it.clear() } }
+            videoStartupTimeout?.let { videoTimingHandler.removeCallbacks(it) }
+            videoStartupTimeout = null
+            encodedVideoTimeMs = null
+            encodedAudioTimeMs = null
+            audioTimestamp = 0L
+            audioTimestampInitialized = false
+        }
         opusConfigurationSent = false
         videoTimestamp = 0L
         frameTracker?.clear()
         audioBufferController.clear()
         videoBufferController.clear()
+    }
+
+    fun retireVideoEncoding() {
+        synchronized(videoTimingGuard) {
+            videoTimingBuffer?.let { synchronized(it) { it.clear() } }
+            videoStartupTimeout?.let { videoTimingHandler.removeCallbacks(it) }
+            videoStartupTimeout = null
+        }
+    }
+
+    fun configureVideoEncoding() {
+        val maxBFrames =
+            if (!stream.hasVideo || stream.videoSetting.profileLevel.mime !in setOf(MediaFormat.MIMETYPE_VIDEO_AVC, MediaFormat.MIMETYPE_VIDEO_HEVC)) {
+                0
+            } else {
+                stream.videoSetting.options.lastOrNull { it.key == MediaFormat.KEY_MAX_B_FRAMES }?.value as? Int ?: 0
+            }
+        synchronized(stream) {
+            synchronized(videoTimingGuard) {
+                videoTimingBuffer?.let { synchronized(it) { it.clear() } }
+                videoStartupTimeout?.let { videoTimingHandler.removeCallbacks(it) }
+                videoStartupTimeout = null
+                if (maxBFrames <= 0) {
+                    videoTimingBuffer = null
+                    return
+                }
+                val state = EncodedMediaTimingBuffer(maxBFrames, stream.hasAudio)
+                videoTimingBuffer = state
+                val timeout =
+                    Runnable {
+                        synchronized(videoTimingGuard) {
+                            if (videoTimingBuffer === state) {
+                                synchronized(state) { state.expireStartup() }
+                                reportVideoTimingFailure(state)
+                            }
+                        }
+                    }
+                videoStartupTimeout = timeout
+                videoTimingHandler.postDelayed(timeout, EncodedMediaTimingBuffer.STARTUP_TIMEOUT_NANOS / 1_000_000)
+                reportVideoTimingFailure(state)
+            }
+        }
     }
 
     override fun onInputBufferAvailable(
@@ -283,6 +344,7 @@ internal class RtmpMuxer(
                 if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) {
                     return true
                 }
+                videoTimingBuffer?.let { return outputBufferedVideo(it, mime, info, buffer) }
                 frameTracker?.track(FrameTracker.TYPE_VIDEO, SystemClock.uptimeMillis())
                 if (videoTimestamp == 0L) {
                     videoTimestamp = info.presentationTimeUs
@@ -318,6 +380,7 @@ internal class RtmpMuxer(
                 if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) {
                     return true
                 }
+                if (mime == MediaFormat.MIMETYPE_VIDEO_HEVC) videoTimingBuffer?.let { return outputBufferedVideo(it, mime, info, buffer) }
                 val vpx = mime == MediaFormat.MIMETYPE_VIDEO_VP8 || mime == MediaFormat.MIMETYPE_VIDEO_VP9
                 val codedBuffer =
                     if (vpx || mime == MediaFormat.MIMETYPE_VIDEO_AV1) {
@@ -431,27 +494,17 @@ internal class RtmpMuxer(
                         limit(info.offset + info.size)
                         position(info.offset)
                     }.slice()
-                frameTracker?.track(FrameTracker.TYPE_AUDIO, SystemClock.uptimeMillis())
-                if (!audioTimestampInitialized) {
-                    audioTimestamp = info.presentationTimeUs
-                    audioTimestampInitialized = true
+                val state = videoTimingBuffer
+                if (state != null) {
+                    synchronized(state) {
+                        if (videoTimingBuffer !== state || state.retired) return true
+                        val samples = state.appendAudio(mime, info.presentationTimeUs, info.flags, codedBuffer)
+                        if (state.failure == null) outputTimedSamples(state, samples)
+                    }
+                    reportVideoTimingFailure(state)
+                } else {
+                    outputEncodedAudio(mime, info.presentationTimeUs, codedBuffer, 0)
                 }
-                val timestamp = (info.presentationTimeUs - audioTimestamp) / 1000
-                if (timestamp < 0 || timestamp > Int.MAX_VALUE) return true
-                val audio = stream.messageFactory.createRtmpAudioMessage()
-                stream.doOutput(
-                    RtmpChunk.ONE,
-                    audio.apply {
-                        codec = if (mime == MediaFormat.MIMETYPE_AUDIO_OPUS) FLV_AUDIO_CODEC_EX_HEADER else FLV_AUDIO_CODEC_AAC
-                        fourCC = if (mime == MediaFormat.MIMETYPE_AUDIO_OPUS) FLV_AUDIO_FOUR_CC_OPUS else 0
-                        aacPacketType = FLV_AAC_PACKET_TYPE_RAW
-                        data = codedBuffer
-                        chunkStreamID = RtmpChunk.AUDIO
-                        this.timestamp = timestamp.toInt()
-                        streamID = stream.id
-                    },
-                )
-                audioTimestamp += audio.timestamp.toLong() * 1000
                 return true
             }
         }
@@ -478,6 +531,124 @@ internal class RtmpMuxer(
             }
         }
         stream.dispatchEventWith(Event.RTMP_STATUS, false, RtmpStream.Code.BUFFER_EMPTY.data(""))
+    }
+
+    private fun outputBufferedVideo(
+        state: EncodedMediaTimingBuffer,
+        mime: String,
+        info: MediaCodec.BufferInfo,
+        buffer: ByteBuffer,
+    ): Boolean {
+        if (info.offset < 0 || info.size <= 0 || info.size > buffer.capacity() - info.offset) return true
+        val payload =
+            buffer.duplicate().apply {
+                position(info.offset)
+                limit(info.offset + info.size)
+            }.slice()
+        frameTracker?.track(FrameTracker.TYPE_VIDEO, SystemClock.uptimeMillis())
+        synchronized(state) {
+            if (videoTimingBuffer !== state || state.retired) return true
+            val samples = state.appendVideo(mime, info.presentationTimeUs, info.flags, payload)
+            if (state.failure == null) outputTimedSamples(state, samples)
+        }
+        reportVideoTimingFailure(state)
+        return true
+    }
+
+    private fun outputTimedSamples(
+        state: EncodedMediaTimingBuffer,
+        samples: List<EncodedMediaSample>,
+    ) {
+        val origin = state.originUs ?: return
+        for (sample in samples) {
+            val decodeMs = (sample.decodeTimeUs - origin) / 1000
+            val previous = if (sample.isAudio) encodedAudioTimeMs else encodedVideoTimeMs
+            val delta = decodeMs - (previous ?: 0L)
+            val composition = (sample.presentationTimeUs - origin) / 1000 - decodeMs
+            if (delta !in 0..0xfffffeL || composition !in 0..0x7fffffL || (!sample.isAudio && previous != null && delta == 0L)) {
+                state.reject("Encoded timing cannot be represented by RTMP timestamps")
+                return
+            }
+            if (sample.isAudio) {
+                frameTracker?.track(FrameTracker.TYPE_AUDIO, SystemClock.uptimeMillis())
+                stream.doOutput(
+                    RtmpChunk.ONE,
+                    stream.messageFactory.createRtmpAudioMessage().apply {
+                        codec = if (sample.mime == MediaFormat.MIMETYPE_AUDIO_OPUS) FLV_AUDIO_CODEC_EX_HEADER else FLV_AUDIO_CODEC_AAC
+                        fourCC = if (sample.mime == MediaFormat.MIMETYPE_AUDIO_OPUS) FLV_AUDIO_FOUR_CC_OPUS else 0
+                        aacPacketType = FLV_AAC_PACKET_TYPE_RAW
+                        data = ByteBuffer.wrap(sample.data)
+                        chunkStreamID = RtmpChunk.AUDIO
+                        streamID = stream.id
+                        timestamp = delta.toInt()
+                    },
+                )
+                encodedAudioTimeMs = decodeMs
+            } else {
+                val hevc = sample.mime == MediaFormat.MIMETYPE_VIDEO_HEVC
+                stream.doOutput(
+                    RtmpChunk.ONE,
+                    stream.messageFactory.createRtmpVideoMessage().apply {
+                        isExHeader = hevc
+                        packetType = if (hevc) FLV_VIDEO_PACKET_TYPE_CODED_FRAMES else FLV_AVC_PACKET_TYPE_NAL
+                        frame = if (sample.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0) FLV_FRAME_TYPE_KEY else FLV_FRAME_TYPE_INTER
+                        codec = FLV_VIDEO_CODEC_AVC
+                        if (hevc) fourCC = FLV_VIDEO_FOUR_CC_HVC1
+                        data = ByteBuffer.wrap(sample.data)
+                        chunkStreamID = RtmpChunk.VIDEO
+                        streamID = stream.id
+                        timestamp = delta.toInt()
+                        compositeTime = composition.toInt()
+                    },
+                )
+                encodedVideoTimeMs = decodeMs
+                stream.frameCount.incrementAndGet()
+            }
+        }
+    }
+
+    private fun outputEncodedAudio(
+        mime: String,
+        timeUs: Long,
+        data: ByteBuffer,
+        delayMillis: Long,
+    ) {
+        frameTracker?.track(FrameTracker.TYPE_AUDIO, SystemClock.uptimeMillis())
+        if (!audioTimestampInitialized) {
+            audioTimestamp = timeUs - delayMillis * 1000
+            audioTimestampInitialized = true
+        }
+        val delta = (timeUs - audioTimestamp) / 1000
+        if (delta < 0 || delta > Int.MAX_VALUE) return
+        val audio = stream.messageFactory.createRtmpAudioMessage()
+        stream.doOutput(
+            RtmpChunk.ONE,
+            audio.apply {
+                codec = if (mime == MediaFormat.MIMETYPE_AUDIO_OPUS) FLV_AUDIO_CODEC_EX_HEADER else FLV_AUDIO_CODEC_AAC
+                fourCC = if (mime == MediaFormat.MIMETYPE_AUDIO_OPUS) FLV_AUDIO_FOUR_CC_OPUS else 0
+                aacPacketType = FLV_AAC_PACKET_TYPE_RAW
+                this.data = data
+                chunkStreamID = RtmpChunk.AUDIO
+                streamID = stream.id
+                timestamp = delta.toInt()
+            },
+        )
+        audioTimestamp += audio.timestamp.toLong() * 1000
+    }
+
+    private fun reportVideoTimingFailure(state: EncodedMediaTimingBuffer) {
+        val reason = synchronized(state) { state.takeFailure() } ?: return
+        Log.w(TAG, "Encoded publishing timing failed: $reason")
+        // Never close a codec from its own callback. Use stream -> lifecycle lock order,
+        // matching stopRunning. Release the lifecycle lock before dispatch can stop codecs.
+        videoTimingHandler.post {
+            synchronized(stream) {
+                val current = synchronized(videoTimingGuard) { videoTimingBuffer === state && !state.retired }
+                if (current) {
+                    stream.dispatchEventWith(Event.RTMP_STATUS, false, RtmpStream.Code.FAILED.data(reason))
+                }
+            }
+        }
     }
 
     @Suppress("UNUSED")

@@ -251,6 +251,7 @@ class RtmpStream(
     internal var id = 0
     internal var readyState = ReadyState.INITIALIZED
         set(value) {
+            if (field == ReadyState.PUBLISHING && value == ReadyState.PUBLISHING) return
             Log.d(TAG, "RTMP stream state change: streamId=$id, previous=$field, requested=$value")
             when (field) {
                 ReadyState.PLAYING -> {
@@ -575,6 +576,7 @@ class RtmpStream(
         audioSequenceEnded = false
         audioCodec.options = audioSetting.options
         if (mode == Codec.MODE_ENCODE) {
+            muxer.configureVideoEncoding()
             audioCodec.inputMimeType = MediaFormat.MIMETYPE_AUDIO_RAW
             audioCodec.outputMimeType = audioSetting.mimeType
             audioCodec.sampleRate = audioSetting.sampleRate
@@ -592,6 +594,7 @@ class RtmpStream(
 
     @Synchronized
     override fun stopRunning() {
+        muxer.retireVideoEncoding()
         super.stopRunning()
         audioConfigurationAccepted = false
         audioCodec.options = audioSetting.options
