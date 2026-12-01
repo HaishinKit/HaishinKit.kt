@@ -1,0 +1,314 @@
+{
+  "releaseCandidate": "0.21.2",
+  "tag": "not created",
+  "measuredDateJapan": "2026-12-01",
+  "skillSourceRevision": "7c630a4510d3b1d9a4343faf76475baec131cb7a",
+  "publisherRevision": "865af43130d6f6553a5344c450ad02a61de0b522",
+  "receiverRevision": "bde6935286572c24ffb986661c8cb3e42d8b3418",
+  "fixture": {
+    "generator": "Swift TestSignalPattern / stereo PCM",
+    "swiftRevision": "578c0aa845e1eaf98fa3d1e7c6ebc35506eaae4c",
+    "patternSourceSha256": "893c38e73c78741eda9890d628c8d05b36a759e458db20ad722d804cf4c9b4e6",
+    "fileSha256": "9586eb2dc7f64adb3d423a98b1ff451e1d03d9df0a227da01608eca95f16cfd1",
+    "seconds": 60,
+    "video": "H264 1280x720 30fps",
+    "audio": "AAC 48000Hz stereo L440/R880",
+    "latencyOrigin": "runtime publisher ingress, not this fixture creation time"
+  },
+  "references": [
+    {
+      "path": "skills/haishinkit-stream-interop/SKILL.md",
+      "sha256": "7b83311b952682e65d1768862de18d51ae855d84f5b77e9ee5b71b077bab2984"
+    },
+    {
+      "path": "skills/haishinkit-stream-interop/references/measurement.md",
+      "sha256": "a7846424acc5eb0a041681d1c948b7e2277d8414c51ec5ba43c380ba78d5b9fe"
+    },
+    {
+      "path": "skills/haishinkit-stream-interop/references/mediamtx.md",
+      "sha256": "7b71b1c29aec54a18d453ab6645264d3f4c377b80c1818a13cd68673c2019a2d"
+    },
+    {
+      "path": "skills/haishinkit-stream-interop/references/kotlin.md",
+      "sha256": "d02b5ee63ac8064a53c8b8f4be10868cea4aa80b92d48f21a5a973ad8b7e0db2"
+    },
+    {
+      "path": "skills/haishinkit-stream-interop/references/swift.md",
+      "sha256": "995b01207a890822cfec52f2622e9acff92e0f50a829f4ad44bfbdc107a75250"
+    },
+    {
+      "path": "skills/haishinkit-stream-interop/references/cloudflare.md",
+      "sha256": "eb8eb9c6b47f5f9fd60811de7d072ea2d6458a05a5667ce71ef904895ec235a8"
+    },
+    {
+      "path": "skills/haishinkit-stream-interop/references/runners.md",
+      "sha256": "653d432d9cae5bbf50550eecc2bb788c1979dfe623c4873db8bf29bb4a4312e1"
+    },
+    {
+      "path": "skills/haishinkit-stream-interop/references/main-profile.md",
+      "sha256": "4f58ec75e590297774ef0251d47abed59df094fb080571f8caf39320a54a23e8"
+    },
+    {
+      "path": "skills/haishinkit-stream-interop/references/reporting.md",
+      "sha256": "082e4a4fedf982fd2050b70cad54c8806c8f069018ae922e472cac6fd1207504"
+    },
+    {
+      "path": "skills/haishinkit-stream-interop/references/release.md",
+      "sha256": "e9367df9b8939bb93e02930a50b110272001c480e151fa6a944c2e73b7a83ac6"
+    }
+  ],
+  "additionalReadReferences": [
+    "HaishinKit.kt/AGENTS.md",
+    "HaishinKit.kt/rtc/build.gradle.kts",
+    "HaishinKit.kt/fastlane/Fastfile",
+    "HaishinKit.kt/haishinkit/module-docs.md",
+    "HaishinKit.kt/haishinkit/streaming-compatibility.ja.md",
+    "HaishinKit.swift/Package.swift",
+    "HaishinKit.swift/fastlane/Fastfile",
+    "HaishinKit.swift/HaishinKit/Sources/Docs.docc/streaming-compatibility.md",
+    "HaishinKit.swift/HaishinKit/Sources/Docs.docc/streaming-compatibility-ja.md"
+  ],
+  "officialReferences": [
+    "https://developers.cloudflare.com/stream/stream-live/start-stream-live/",
+    "https://developers.cloudflare.com/stream/webrtc/",
+    "https://developers.cloudflare.com/changelog/post/2026-11-19-ll-hls-b-frame-warning/"
+  ],
+  "toolAdjustments": [
+    "Private Android test init script targetSdk 28 (initial 23 rejected by API37; 37 LAN connection timeout; shell TCP and ping reachable). SDK main unchanged.",
+    "Private Swift receiver adds INTEROP_RECEIVE_BUFFER_SECONDS using public setBufferTime; default zero.",
+    "Current fixture helper references removed Examples/TestSignalScreenObject.swift; reused matching Swift-generated fixture, not prior test measurements.",
+    "Homebrew FFmpeg lacks SRT protocol; independent SRT-path codec observer reads same MediaMTX path remuxed over RTMP. SDK receiver remains SRT.",
+    "Extra RTMP cases use a transparent test-owned TCP relay to the same MediaMTX for direct ingress DTS/CTS capture; raw captures remain private."
+  ],
+  "runnerSourceHashes": [
+    {
+      "path": "assets/AndroidProbe/AndroidManifest.xml",
+      "sha256": "2a14fa2c6579405dbd2a562c29c18aba1b6f43297ce7f6b122578bd657a505b7"
+    },
+    {
+      "path": "assets/AndroidProbe/StreamInteropActivity.kt",
+      "sha256": "18650062e2f9e8f93beb985338ca3c8e0064022daab67dfa80ca508161903daf"
+    },
+    {
+      "path": "assets/AndroidProbe/StreamInteropCadenceTransform.kt",
+      "sha256": "5668d636de2df284fe7c910647c5c5414473a645f31ab4583c07889ef45f1e37"
+    },
+    {
+      "path": "assets/AndroidProbe/StreamInteropSliceEvidence.kt",
+      "sha256": "752dd5e170a6e4125799b793561c0e910c0e25d65d36cbe82169f399b8f643f4"
+    },
+    {
+      "path": "assets/AndroidProbe/StreamInteropTest.kt",
+      "sha256": "990bd7f1c67712a0979024332eccb159868544c27a414cb52eb496a813c3a176"
+    },
+    {
+      "path": "assets/AndroidProbe/interop.init.gradle",
+      "sha256": "7dc72c10ea37db39795fc015789a8c6825c13f4576cf6c8b4c8f1a85e678a174"
+    },
+    {
+      "path": "assets/SwiftProbe/Sources/StreamInterop/Pattern.swift",
+      "sha256": "f9a28d9714b4feae41542ad1dcf5c2a665f2ebe7d6aca1309f687e93be8f8792"
+    },
+    {
+      "path": "assets/SwiftProbe/Sources/StreamInterop/Probe.swift",
+      "sha256": "fde43b77ed483e90d50c926ff3a9e4d7f23bce4d73661f09a95eef5eabb10617"
+    },
+    {
+      "path": "scripts/capture_rtmp_ingress.rb",
+      "sha256": "2a56374571426440f5fac221fdfab31fcce3f0ed360552bb1473f05e66cf3836"
+    },
+    {
+      "path": "scripts/check_cloudflare_config.rb",
+      "sha256": "a608917152432dddb7d2d7bf1e281d8e99e81e17b80f5a570c866ec926dbce04"
+    },
+    {
+      "path": "scripts/check_latency.rb",
+      "sha256": "ff57d20dbcf2034d4c2d80c56e1dbf37128741c7b9dbe56d8c6b5583e5c38f55"
+    },
+    {
+      "path": "scripts/export_android_report_data.rb",
+      "sha256": "89e1f2dfe1119b14857753759605aff23e6aee3f1bcfcff4d391972d53a59ab1"
+    },
+    {
+      "path": "scripts/export_report_data.rb",
+      "sha256": "90bb193686ac60b51c08c38432aeb50e59f71197a469342fcda8f0c9fcb044c9"
+    },
+    {
+      "path": "scripts/hls_variant.rb",
+      "sha256": "923af1486964416dbab7ab19daee603c798ecf8e7e1b19350bbecd5f801fea99"
+    },
+    {
+      "path": "scripts/measure_android_clock.rb",
+      "sha256": "1f493704cfe48576d9228ea06f80a163ababf8dfb51f8aecc02c68567bed3b78"
+    },
+    {
+      "path": "scripts/observe_mediamtx_h264.rb",
+      "sha256": "d6e75dbc97adec1f550762744651cb7d2b5beb47a940f673d3577aa962f30136"
+    },
+    {
+      "path": "scripts/prepare_mediamtx.rb",
+      "sha256": "4161db0fffedf01fe32bf5b5db03052f88b59a8e5d19d4b3d71c863bbe9a77da"
+    },
+    {
+      "path": "scripts/prepare_swift_fixture.rb",
+      "sha256": "3bc5cd01261d94fece6d1f8915774fb6800c361b6afc2d44befef5c7b1c3653e"
+    },
+    {
+      "path": "scripts/receive_hls.rb",
+      "sha256": "142ecb473f54f41ae7d1e3c0512ecfd6eb8160cbc060e9f087042a72e9310499"
+    },
+    {
+      "path": "scripts/receive_hls_single_variant.rb",
+      "sha256": "0666c30fcbcbd42d3deba8625a1b8b157fd4b2927ec9467f6f52e8d52c11c4ae"
+    },
+    {
+      "path": "scripts/redact_log.rb",
+      "sha256": "89b77a0c1f90d8a21ed1ad58af09cb4e9c9c59d6008f156f8b70776a0d3eab01"
+    },
+    {
+      "path": "scripts/rtmp_capture_to_flv.rb",
+      "sha256": "6b4ed0146b5d8b19e2c01603d9da9c21867b5a86c07915d118231619ed2182d1"
+    },
+    {
+      "path": "scripts/run_android_cloudflare.rb",
+      "sha256": "9ec03a0521063e4dc72abdaf1ebba659131c638001c5ef1dd27248f9be3bef69"
+    },
+    {
+      "path": "scripts/run_android_main_single.rb",
+      "sha256": "f3ba5ae9185dc39423c58a8498c14aac092552445555bf861f98c5a30376e7fd"
+    },
+    {
+      "path": "scripts/run_swift_cloudflare.rb",
+      "sha256": "3e72d2fa155be4124fa1b43dabdec34ff5a83c9291267aa51214811da7060c01"
+    },
+    {
+      "path": "scripts/run_swift_mediamtx.rb",
+      "sha256": "8f1109f36d41c19b01c55e57bdd64f5ad480ac61198f1ceae5636c14ce295236"
+    },
+    {
+      "path": "scripts/sanitize_logs.rb",
+      "sha256": "7403cb82e8cdafd65086f2b01089da351862738ac97ffa0b80a3dac9499c4d14"
+    },
+    {
+      "path": "scripts/test_check_cloudflare_config.rb",
+      "sha256": "0a6b4f29bb58790903c3332318e7f3ab23ec9aa906d2e216ee066d12753c26e8"
+    },
+    {
+      "path": "scripts/test_export_android_report_data.rb",
+      "sha256": "ffae135fe679b6b0b8af21b5df8c1bc8583347eb8cfaff99631629c6ca8d5d22"
+    },
+    {
+      "path": "scripts/test_hls_variant.rb",
+      "sha256": "47063831ba3cb94bd7230b3b3adbe1d9409c4776e56f13a232e40c20162fcf5c"
+    },
+    {
+      "path": "scripts/test_verify_pcm.rb",
+      "sha256": "22428fd5f6ec3f3bf970ea2042ca8f8ba977ce1c9cbd8c03ad0f153eda3b6226"
+    },
+    {
+      "path": "scripts/test_verify_pcm_continuity.rb",
+      "sha256": "f251b7b2c243db3d16abfe8105c98ccd1039f6d09e242dcc2270018baae30fec"
+    },
+    {
+      "path": "scripts/verify_pcm.rb",
+      "sha256": "5513f44c3fa730db44b43961a4e27a214556dd762bcad4edceeefee60aa6aebe"
+    },
+    {
+      "path": "scripts/verify_pcm_continuity.rb",
+      "sha256": "1820914e282d636104fde3d834e52ff922d7f125b53f41f5dd5502f7e537cc43"
+    }
+  ],
+  "reportPrBaseRevision": "f13e031a64b2b027801b96528158b4fbf3f01978",
+  "fixtureDeviceSha256Verified": true,
+  "localRunnerHashes": [
+    {
+      "path": "SwiftProbe/Sources/StreamInterop/Pattern.swift",
+      "sha256": "f9a28d9714b4feae41542ad1dcf5c2a665f2ebe7d6aca1309f687e93be8f8792"
+    },
+    {
+      "path": "SwiftProbe/Sources/StreamInterop/Probe.swift",
+      "sha256": "8cfdd1511a7c757db3a501a1f1d7f28ecb78d0277cdfc22120fef46c638f05f7"
+    },
+    {
+      "path": "check_public.rb",
+      "sha256": "b0c0c798ac7baddc098ca5ca0fef8755c431eddc399179611a65081c57f65979"
+    },
+    {
+      "path": "ingress_summary.rb",
+      "sha256": "26f5f5b2ed1df40e5af0fcffee7058f24bcf7ae70faca220fb467b4e23b2c50e"
+    },
+    {
+      "path": "observe.rb",
+      "sha256": "f605059407271dff9b7d82fe0d4d80d485027e2c069333dc4a0027f6083526f1"
+    },
+    {
+      "path": "observe_hls.rb",
+      "sha256": "12204e386046c58af91ee67fdb438b3ab0a4bd52ccd547580e98574567b52eff"
+    },
+    {
+      "path": "plot.py",
+      "sha256": "b7699b86639c789b29d5719b3bb9de0172cf9d8f0745de1028a56d919fdbd9e9"
+    },
+    {
+      "path": "prepare_data.rb",
+      "sha256": "ac917fce9c3e6c5e656c60f7b7987db8a4ed819816b82a123947ce1f8779279c"
+    },
+    {
+      "path": "provenance.rb",
+      "sha256": "d7f7e313258f3048b72ac6fc0916c452fd80bbf3f0c49f1ce44ccec607b7f89d"
+    },
+    {
+      "path": "reproduction/AndroidProbe/AndroidManifest.xml",
+      "sha256": "6efa643b8f5a1b52e41a3f0f3cddb11322ba81a88ad78013adc14479d0ab13ec"
+    },
+    {
+      "path": "reproduction/AndroidProbe/StreamInteropActivity.kt",
+      "sha256": "18650062e2f9e8f93beb985338ca3c8e0064022daab67dfa80ca508161903daf"
+    },
+    {
+      "path": "reproduction/AndroidProbe/StreamInteropCadenceTransform.kt",
+      "sha256": "5668d636de2df284fe7c910647c5c5414473a645f31ab4583c07889ef45f1e37"
+    },
+    {
+      "path": "reproduction/AndroidProbe/StreamInteropSliceEvidence.kt",
+      "sha256": "752dd5e170a6e4125799b793561c0e910c0e25d65d36cbe82169f399b8f643f4"
+    },
+    {
+      "path": "reproduction/AndroidProbe/StreamInteropTest.kt",
+      "sha256": "990bd7f1c67712a0979024332eccb159868544c27a414cb52eb496a813c3a176"
+    },
+    {
+      "path": "reproduction/AndroidProbe/interop.init.gradle",
+      "sha256": "08b3cb475276f67880da0f9caea76cc0af405f631cab9a78ada33d55419ef486"
+    },
+    {
+      "path": "reproduction/diagnose_pcm.rb",
+      "sha256": "07b25d775d9c57535a09240f1dd17bbcb09f173badbf64f68263137a2960dbd6"
+    },
+    {
+      "path": "run_cloud_repeat.rb",
+      "sha256": "0d9179f7b75914cab63fec4a71bb4c911d5f3b566b8717892f08609024bf1f11"
+    },
+    {
+      "path": "run_extra.rb",
+      "sha256": "e8b92d3e9f53ed8f234577a8dc654f4d4eca7b3180d94193ccc5a41093d8713b"
+    },
+    {
+      "path": "run_local_main_srt.rb",
+      "sha256": "9ad8abbb553252fcc0d7417fef0003a45c208cc028f4cdbfd48ba8cef6732f26"
+    },
+    {
+      "path": "run_suite.rb",
+      "sha256": "8a239a210f92aebf1a2ca62d9f7847fa199baddee46fb976a26066a37d9cdf52"
+    },
+    {
+      "path": "update_pr_sources.rb",
+      "sha256": "c32ce5bc46f5c20e60a9ffd8e8285371da7f793d4bc2aa794fd958aa493029f8"
+    },
+    {
+      "path": "write_reports.rb",
+      "sha256": "0e01a34c07cc36a3fd61b3845644a04a0d921e1c52367da2ecde540eb78a3c07"
+    }
+  ],
+  "swiftProbeResolvedDependenciesSha256": "bf4b4671f5aecd751801f850a752c54d102a1233996bc431ff554b63e42fb50a"
+}

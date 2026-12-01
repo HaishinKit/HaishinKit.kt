@@ -1,42 +1,186 @@
-# 配信互換性
+# 配信互換性 — 0.21.2候補
 
-Pixel 8から配信し、HaishinKit.kt 0.21.2候補を確認しました。リリースタグはまだありません。
+**最新main候補・リリースタグなし・実測日2026年12月1日（日本時間）。**
 
-- **動作確認：** レビュー後の配信8件はすべて通過しました。Bフレームを含むH.264とHEVCをRTMP／SRTでMediaMTXへ配信し、Swiftで映像とステレオ音声を復号できました。CloudflareのRTMPS／SRTもHLSの映像と音声を復号でき、SRTの2件はそれぞれ2回目の受信要求で通過しました。
-- **設定：** Bフレームは既定でオフです。試験では対応端末で最大1枚または2枚を指定し、実際のB生成も別途確認しました。ローカルのSwift受信側は300msの再生バッファを設定したため、待ち時間が増えます。試験時の設定であり、Android受信側の必須値やバッファ単独の効果を示すものではありません。
-- **未確認：** Android受信、実画面の滑らかさ、実音、体感A/V同期、回線断からの自動復旧は未測定です。Cloudflareの試験時のLL-HLS設定も不明です。CloudflareはLL-HLS有効時のBフレームを非対応としています（[公式説明](https://developers.cloudflare.com/changelog/post/2026-11-19-ll-hls-b-frame-warning/)）。
+- **動作確認：** MediaMTXとCloudflareの下表でOKの経路は、進行する動画と非無音のステレオ復号PCMを確認しました。Main/BとHEVC/Bの出力順比較は別判定です。動画・PCM runnerの条件は28配信ケース中27件が通過しました。この件数は出力順の合格数ではありません。
+- **必要な設定：** 720p30、約3Mbps、keyframe 2秒、48kHz stereo。RTMP/SRTはAAC-LC、WHIPはOpusです。最大B枚数の指定と実際のB生成を区別します。Swift受信バッファは受信側の比較条件で、Android配信側の必須設定とはしません。
+- **確認範囲：** 中央トーン検査が通過した受信2件で、追加の全1秒区間トーン継続検査がNGでした。詳細と素材単体の対照検査を後述します。実表示・実音・再生時計・体感A/V同期は未測定です。SDK内部の圧縮受信映像Codec／profileとWebRTC payload対応は未確認で、音声converter入力形式は別に記録しています。再試行を省略しません。
 
-**OK**はその行で定めた動画・PCMと対象条件での出力順が通過、**NG**は実施して条件を満たさなかった試行、**未確認**は判定材料が不足、**対象外**は今回の範囲外で未実施を表します。受信Codecの識別は動画・PCMの成功と分けます。再試行の成功で初回失敗を消していません。
+**OK**は動画・PCMと、ローカルでは番号・PTS逆戻りゼロの条件を満たします。実施して条件を満たさないものは**NG**、証拠が不足するものは**未確認**、範囲外は**対象外**です。動画・PCMのrunner判定と出力順判定を分け、再試行が成功しても初回の不成功を保持します。
 
 ## MediaMTX
 
-以下は2026年12月1日に測定した最新8件（`f7a63e3e`）のうち、MediaMTXの4件です。受信側はHaishinKit.swift、再生バッファは300ms。Codecは配信設定で、実際のB生成も確認しています。数値は後半に掲載します。以前のBaseline・Bなし・WHIP/WHEPは別の履歴で、この版での再試験ではありません。
+Android配信→HaishinKit.swift受信です。独立したCodec観測は同じパスのRTMP読出しを使い、SRT配信パスもMediaMTXでremuxして観測しています。Swift内部の受信圧縮トラック観測とは別です。WHIPの受信Codec／payload対応は未確認で、復号寸法やPCMだけから断定しません。
 
-| 配信プロトコル | 受信プロトコル | 映像Codec／指定した最大B枚数 | 音声Codec | 結果 |
-|---|---|---|---|---|
-| RTMP | RTMP | H.264 Main／1 | AAC | OK |
-| SRT | SRT | H.264 Main／1 | AAC | OK |
-| RTMP | RTMP | HEVC Main／2 | AAC | OK |
-| SRT | SRT | HEVC Main／2 | AAC | OK |
+| 配信 | 受信 | 映像設定 → 独立した読出し観測 | 音声設定 → 独立した読出し観測 | 受信側 | 結果 | 注記 |
+|---|---|---|---|---|---|---|
+| RTMP | RTMP | H.264 Baseline, max B=0 → h264 Baseline L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | 新規接続で停止・再配信; Swift buffer 0 ms |
+| SRT | SRT | H.264 Baseline, max B=0 → h264 Baseline L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | 新規接続で停止・再配信; Swift buffer 0 ms |
+| WHIP | WHEP | H.264 Baseline, max B=0 → Unverified | Opus → opus 48000 2ch (SDK input) | HaishinKit.swift | OK | 新規接続で停止・再配信; 以前の追加PCM検査NG、再配信は通過 |
+| RTMP | RTMP | H.264 Main, max B=0 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms; receive request 2/2 |
+| RTMP | RTMP | H.264 Main, max B=2 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms; receive request 2/2 |
+| SRT | SRT | HEVC, max B=0 → Unverified | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
+| SRT | SRT | HEVC, max B=2 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
+| RTMP | RTMP | H.264 Main, max B=2 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 300 ms |
+| SRT | SRT | HEVC, max B=2 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 300 ms; 追加PCM継続トーン検査NG |
+| RTMP | RTMP | HEVC, max B=0 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
+| RTMP | RTMP | HEVC, max B=2 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
+| RTMP | RTMP | HEVC, max B=2 → hevc Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 300 ms |
+| SRT | SRT | H.264 Main, max B=0 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
+| SRT | SRT | H.264 Main, max B=2 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
 
 ## Cloudflare Stream
 
-Codecの矢印は**配信設定 → 受信側で独立に確認したCodec**です。HLSはFFmpeg復号、WHEPはSDK出力です。送信元SPSは確認しましたが、サービス入力そのものは独立に採取していません。視聴出力のプロファイルを入力値として流用していません。
+RTMPS/SRT→FFmpeg HLSと、WHIP→HaishinKit.swift WHEPを分けます。矢印はAndroid設定→同じ試行で独立に識別したHLS出力です。HLSのprofileをCloudflare入力側に流用しません。AndroidのSPS／slice証拠は数値資料に別記します。受信形式はFFprobeまたはFFmpeg demuxer入力記述から識別し、RGB／PCMから推定しません。
 
-最新の`f7a63e3e`の4件です。受信側はすべてFFmpegによるHLS復号です。最大B枚数は要求設定を示します。
+| 配信 | 受信 | 映像設定 → 独立した読出し観測 | 音声設定 → 独立した読出し観測 | 受信側 | 結果 | 注記 |
+|---|---|---|---|---|---|---|
+| RTMPS | HLS | H.264 Baseline, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | 新規接続で停止・再配信 |
+| SRT | HLS | H.264 Baseline, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | 新規接続で停止・再配信; receive request 2/2 |
+| WHIP | WHEP | H.264 Baseline, max B=0 → Unverified | Opus → opus 48000 2ch (SDK input) | HaishinKit.swift | OK | 新規接続で停止・再配信 |
+| RTMPS | HLS | H.264 Main, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK |  |
+| RTMPS | HLS | H.264 Main, max B=2 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | receive request 2/2 |
+| SRT | HLS | H.264 Main, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | receive request 2/2 |
+| SRT | HLS | H.264 Main, max B=2 → h264 High | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | 前の配信ケースはNG。新規配信で通過 |
 
-| 配信プロトコル | 受信プロトコル | 映像Codec：配信→受信 | 音声Codec：配信→受信 | 結果 | 注記 |
-|---|---|---|---|---|---|
-| RTMPS | HLS | H.264 Main → High | AAC → AAC-LC | OK | 最大B=1。初回受信要求で通過 |
-| RTMPS | HLS | H.264 Main → High | AAC → AAC-LC | OK | 最大B=2。初回受信要求で通過 |
-| SRT | HLS | H.264 Main → High | AAC → AAC-LC | OK | 最大B=1。2回目の受信要求で通過 |
-| SRT | HLS | H.264 Main → High | AAC → AAC-LC | OK | 最大B=2。2回目の受信要求で通過 |
-
-SRTの2件は各々、初回受信で試験条件を満たさず、同じ配信中の2回目で通過しました。初回も動画・音声は復号しており、条件を満たさなかった理由は未確定です。配信8件の成功は、初回受信8件の成功を意味しません。
-
-選択したHLS出力はH.264 High・720p／AAC-LC・48kHzステレオ。CloudflareのHEVCは未試験です。入力・録画・低遅延設定は変更していません。CloudflareはLL-HLS有効時のBフレームを非対応としています（[公式説明](https://developers.cloudflare.com/changelog/post/2026-11-19-ll-hls-b-frame-warning/)）。成功は現在の試験入力での結果で、LL-HLSのB対応の根拠ではありません。
+提供された接続情報だけではLL-HLSの実設定と試行時イベントを取得できませんでした。設定変更は行っていません。警告がないことから設定を推定しません。[Cloudflare公式説明ではLL-HLS有効時のBフレームは非対応](https://developers.cloudflare.com/changelog/post/2026-11-19-ll-hls-b-frame-warning/)ですが、個別の起動結果の原因をこの説明だけで断定しません。
 
 ## 測定詳細
+
+### 条件と制約
+
+- Android SDK `865af43130d6f6553a5344c450ad02a61de0b522`、Swift受信 `bde6935286572c24ffb986661c8cb3e42d8b3418`。Pixel 8、Android 17/API37（DP11.261030.003）。arm64 Mac、macOS 27.2.1（26B131）、固定Xcode 27.2（27B52）。試験アプリのtargetSdkは28、Cloudflare Baseline RTMPS初回のみ37です。MediaMTX v1.21.4は同一LAN。Cloudflare稼働版は取得不能。FFmpeg 9.0.2。
+- 共通Swift製60秒SDR素材SHA-256 `9586eb2dc7f64adb3d423a98b1ff451e1d03d9df0a227da01608eca95f16cfd1`、生成版 `578c0aa845e1eaf98fa3d1e7c6ebc35506eaae4c`。素材は既存のものを照合して利用し、この版の数値は今回の新規実測だけです。旧Pixel 5aレポートは不足項目の参考閲覧のみで、数値を流用していません。
+- 配信最大60秒、SDK受信要求35秒、HLS30秒、ケース判定上限90秒。SDKは900枚・900マーカー・実動画30秒以上、HLSは810枚・810マーカーと左右トーンを要求します。送信の完了と終了時接続も必要です。ローカルの出力順はrunnerの動画・PCM条件に加えて別判定します。
+- 動作中MediaCodec出力形式・AVC SPSを診断し、所有権・呼出しを変えずに転送する試験側リスナーでAVC I/P/Bを数えます。この診断負荷を含みます。AVCカウンターは配信3秒後から採取し、独立読出しは約5秒、直接採取は配信Session全体を対象とします。HEVCのB生成は圧縮データの独立読出しで確認し、AVCカウンターを流用しません。読出し側のpacket時刻は送信元のネイティブDTS／直接採取ではありません。
+- Swift映像の観測点はMediaLink後のStreamOutputです。AudioPlayerは接続していません。callbackから再生ヘッド・実表示・実音を推定しません。
+- 遅延はAndroid実行時マーカー→Swift復号callback、HLSではFFmpeg RGB出力までです。各完了ケース前後のADB midpoint時計補正と保守的誤差を記録します。時刻分解能1ms。callback間隔やHLS segment到着を実画面フリーズへ読み替えず、初回映像・音声時刻差を再生中A/V同期としません。
+- 48kHz stereo PCMの中央1秒を左440Hz／右880Hzで検査し、完全な1秒区間ごとの継続検査も別に行います。末尾の部分区間は除外します。実音・PTS連続性・欠落監査・体感同期の代用ではありません。不成功の受信要求もPCMがあれば検査し、データへ残します。
+
+### ローカル基本方式・再配信・Bフレーム
+
+再配信は同じ専用サーバー／パスへ接続・Sessionを作り直します。同一インスタンス再利用や回線断自動復旧ではありません。0msの順序比較とSwift受信300msバッファを分け、過去フレームの破棄は追加していません。
+
+| 経路・条件 | 結果 | 映像枚数 | 番号／PTS逆戻り | 遅延 中央値／p95／最大 ms | マーカー数 | 観測秒 | 時計誤差 ±ms | 実B枚数 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| local-baseline-rtmp-2 | OK | 1050 | 0 / 0 | 293.8 / 297.8 / 349.3 | 1049 | 35.0 | 60.2 | 0 |
+| local-baseline-srt-1 | OK | 1001 | 0 / 0 | 477.6 / 482.3 / 487.9 | 1001 | 33.3 | 44.7 | 0 |
+| local-baseline-srt-2 | OK | 1001 | 0 / 0 | 462.8 / 466.1 / 470.7 | 1001 | 33.3 | 47.8 | 0 |
+| local-baseline-whip-1 | OK | 996 | 0 / 0 | 211.5 / 216.8 / 282.3 | 996 | 33.2 | 45.3 | 0 |
+| local-baseline-whip-2 | OK | 1024 | 0 / 0 | 176.6 / 193.7 / 205.2 | 1024 | 34.1 | 44.9 | 0 |
+| local-main-no-b-rtmp | OK | 1024 | 0 / 0 | 175.5 / 179.9 / 224.0 | 1024 | 34.1 | 53.0 | 0 |
+| local-main-b-rtmp | OK | 1012 | 0 / 0 | 324.1 / 328.3 / 372.6 | 1012 | 33.7 | 52.7 | 1082 |
+| local-hevc-no-b-srt | OK | 999 | 0 / 0 | 467.9 / 484.5 / 494.6 | 999 | 33.3 | 43.7 | — |
+| local-hevc-b-srt | OK | 989 | 0 / 0 | 586.5 / 601.7 / 611.4 | 989 | 32.9 | 51.8 | 59 (read-side) |
+| local-baseline-rtmp-3 | OK | 996 | 0 / 0 | 168.0 / 173.1 / 185.8 | 996 | 33.2 | 59.0 | 0 |
+| local-main-b-rtmp-buffer300 | OK | 988 | 0 / 0 | 628.2 / 634.1 / 645.1 | 988 | 32.9 | 57.1 | 1084 |
+| local-hevc-b-srt-buffer300 | OK | 996 | 0 / 0 | 901.2 / 906.2 / 954.6 | 996 | 33.2 | 51.6 | 58 (read-side) |
+| local-hevc-no-b-rtmp | OK | 997 | 0 / 0 | 185.2 / 191.0 / 220.3 | 997 | 33.2 | 46.3 | 0 (read-side) |
+| local-hevc-b-rtmp | OK | 996 | 0 / 0 | 285.0 / 290.1 / 294.3 | 996 | 33.2 | 51.2 | 57 (read-side) |
+| local-hevc-b-rtmp-buffer300 | OK | 987 | 0 / 0 | 591.9 / 608.8 / 627.1 | 987 | 32.9 | 59.8 | 58 (read-side) |
+| local-main-no-b-srt | OK | 994 | 0 / 0 | 487.9 / 492.3 / 499.1 | 994 | 33.1 | 48.9 | 0 |
+| local-main-b-srt | OK | 993 | 0 / 0 | 614.6 / 629.6 / 640.0 | 993 | 33.1 | 52.3 | 1084 |
+
+![ローカルBフレームのCodec・受信バッファ別遅延。実表示遅延ではありません。](reports/streaming-main-2026-12-01-codec-latency.png)
+
+![SDK復号出力でのBフレーム番号順。実画面の滑らかさではありません。](reports/streaming-main-2026-12-01-frame-order.png)
+
+### Cloudflare試行別
+
+遅延はHLS復号出力またはSwift WHEP callbackまでで、実表示性能の比較ではありません。HLSのPTS順序は欠測で、ゼロとはしません。観測秒はSDK復号映像の区間、またはHLSの最初から最後の有効マーカーcallbackの区間で、HLSのメディア長とは別です。
+
+Main+B/SRTの初回配信は観測量不足のNGです。受信1回目は復号840枚のうち今回の有効マーカー660枚、過去配信の180枚を除外しました。2回目は今回分480枚、3回目は期限内の完了レポートがありません。新規配信では初回受信で899枚が通過し、配信や復号そのものの失敗とは区別しています。
+
+| 経路・条件 | 結果 | 映像枚数 | 番号／PTS逆戻り | 遅延 中央値／p95／最大 ms | マーカー数 | 観測秒 | 時計誤差 ±ms | 実B枚数 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| cloud-baseline-rtmps-1 | OK | 900 | 0 / — | 11408.8 / 15375.6 / 16076.8 | 900 | 25.6 | 52.2 | 0 |
+| cloud-baseline-srt-1 | OK | 899 | 0 / — | 9550.8 / 14301.1 / 15351.6 | 899 | 23.9 | 50.5 | 0 |
+| cloud-baseline-whip-1 | OK | 1024 | 0 / 0 | 230.4 / 247.5 / 256.0 | 1024 | 34.1 | 50.9 | 0 |
+| cloud-main-no-b-rtmps | OK | 899 | 0 / — | 9276.5 / 13948.3 / 14959.3 | 899 | 25.9 | 54.7 | 0 |
+| cloud-main-b-rtmps | OK | 897 | 0 / — | 9584.9 / 27650.4 / 29093.3 | 897 | 40.2 | 55.5 | 1083 |
+| cloud-baseline-rtmps-2 | OK | 900 | 0 / — | 9221.6 / 15231.6 / 16244.2 | 900 | 25.2 | 59.1 | 0 |
+| cloud-baseline-srt-2 | OK | 840 | 0 / — | 9478.0 / 29125.3 / 30497.3 | 840 | 40.2 | 51.0 | 0 |
+| cloud-baseline-whip-2 | OK | 1023 | 0 / 0 | 206.7 / 222.7 / 233.4 | 1023 | 34.1 | 42.1 | 0 |
+| cloud-main-no-b-srt | OK | 898 | 0 / — | 8976.9 / 14670.9 / 15622.8 | 898 | 25.3 | 77.5 | 0 |
+| cloud-main-b-srt | NG | — | — / — | — / — / — | — | — | 46.9 | 1084 |
+| cloud-main-b-srt-fresh-retry | OK | 899 | 0 / — | 11752.8 / 15135.5 / 15837.7 | 899 | 23.8 | 46.2 | 1084 |
+
+![実行時マーカーから復号出力まで。MediaMTXとCloudflareの軸・観測点を分けています。](reports/streaming-main-2026-12-01-latency.png)
+
+### 起動要求と音声証拠
+
+追加の全1秒区間PCM検査は、事前の受け入れ条件である中央1秒検査とは別です。ローカルBaseline WHIPのPCMファイル23〜24秒で右のトーン成分比0.2052（RMS 0.06494）、HEVC+B/SRT・Swift受信300msの11〜12秒で0.2332（RMS 0.05618）となり、成分比の閾値0.25を下回りました。RMSは閾値0.005以上で、観測された無音ではなくスペクトル検査の未達です。Baseline WHIPの再配信は追加検査も通過しました。共通素材単体をAAC復号した対照は完全な1秒区間60件すべて通過しました。送信・伝送・受信・計測の寄与は分離できておらず、原因未特定です。SDKを修正済みとはしていません。最小値・閾値・不合格区間も数値資料へ保持します。
+
+28配信ケースに受信要求36件が含まれ、複数回要求したケースは7件です。失敗・観測不足も全件保存しています。起動時間は各受信要求からで、送信接続時間とは別です。HLS音声は初回PCMファイル書込み、SDK音声は初回復号callbackです。表のPCM欄は秒数／中央トーン検査／継続検査を示します。
+
+| Route / attempt | Runner pass | Publish connect ms | First video ms | First audio ms | PCM seconds / central tone / continuity |
+|---|---|---:|---:|---:|---|
+| cloud-baseline-rtmps-1 / 1 | true | 968.2 | 4805.6 | 4813.2 | 30.0 / true / true |
+| local-baseline-rtmp-2 / 1 | false | 245.4 | — | — | — / nil / false |
+| local-baseline-rtmp-2 / 2 | true | 245.4 | 218.4 | 216.1 | 35.2 / true / true |
+| local-baseline-srt-1 / 1 | true | 209.1 | 2110.5 | 170.9 | 35.3 / true / true |
+| local-baseline-srt-2 / 1 | true | 156.3 | 1715.3 | 157.6 | 34.9 / true / true |
+| local-baseline-whip-1 / 1 | true | 315.3 | 1888.6 | 178.6 | 37.3 / true / false |
+| local-baseline-whip-2 / 1 | true | 411.8 | 1865.7 | 143.8 | 38.3 / true / true |
+| local-main-no-b-rtmp / 1 | false | 259.1 | — | — | — / nil / false |
+| local-main-no-b-rtmp / 2 | true | 259.1 | 1293.3 | 26.8 | 35.4 / true / true |
+| local-main-b-rtmp / 1 | false | 254.5 | — | — | — / nil / false |
+| local-main-b-rtmp / 2 | true | 254.5 | 1555.5 | 35.0 | 35.3 / true / true |
+| local-hevc-no-b-srt / 1 | true | 214.5 | 2138.8 | 153.0 | 35.3 / true / true |
+| local-hevc-b-srt / 1 | true | 242.2 | 2176.8 | 176.9 | 35.0 / true / true |
+| cloud-baseline-srt-1 / 1 | true | 843.9 | 5387.4 | 5394.4 | 30.0 / true / true |
+| cloud-baseline-whip-1 / 1 | true | 1446.9 | 1868.7 | 1226.8 | 37.1 / true / true |
+| cloud-main-no-b-rtmps / 1 | true | 788.9 | 5818.0 | 5826.8 | 30.0 / true / true |
+| cloud-main-b-rtmps / 1 | false | 448.2 | 2829.4 | 2836.7 | 29.9 / true / true |
+| cloud-main-b-rtmps / 2 | true | 448.2 | 1645.1 | 1653.6 | 30.0 / true / true |
+| local-baseline-rtmp-3 / 1 | true | 202.6 | 1968.4 | 31.0 | 35.2 / true / true |
+| local-main-b-rtmp-buffer300 / 1 | true | 232.2 | 2279.1 | 22.0 | 35.2 / true / true |
+| local-hevc-b-srt-buffer300 / 1 | true | 166.8 | 2358.5 | 156.7 | 35.3 / true / false |
+| local-hevc-no-b-rtmp / 1 | true | 292.3 | 1885.3 | 38.4 | 35.1 / true / true |
+| local-hevc-b-rtmp / 1 | true | 324.9 | 1927.3 | 41.1 | 35.1 / true / true |
+| local-hevc-b-rtmp-buffer300 / 1 | true | 259.6 | 2203.2 | 26.5 | 35.1 / true / true |
+| local-main-no-b-srt / 1 | true | 223.0 | 2142.5 | 164.6 | 35.1 / true / true |
+| local-main-b-srt / 1 | true | 203.6 | 2064.5 | 168.4 | 35.1 / true / true |
+| cloud-baseline-rtmps-2 / 1 | true | 598.5 | 5587.7 | 5596.2 | 30.0 / true / true |
+| cloud-baseline-srt-2 / 1 | false | 434.6 | 2311.8 | 2319.6 | 30.0 / true / true |
+| cloud-baseline-srt-2 / 2 | true | 434.6 | 1802.3 | 1811.6 | 28.0 / true / true |
+| cloud-baseline-whip-2 / 1 | true | 1561.8 | 1881.3 | 1104.5 | 37.2 / true / true |
+| cloud-main-no-b-srt / 1 | false | 391.4 | — | — | — / nil / nil |
+| cloud-main-no-b-srt / 2 | true | 391.4 | 2995.8 | 3005.0 | 30.0 / true / true |
+| cloud-main-b-srt / 1 | false | 501.8 | 2850.5 | 2857.9 | 28.0 / true / true |
+| cloud-main-b-srt / 2 | false | 501.8 | 2419.6 | 2427.5 | 16.0 / true / true |
+| cloud-main-b-srt / 3 | Unverified | 501.8 | — | — | — / nil / nil |
+| cloud-main-b-srt-fresh-retry / 1 | true | 785.9 | 6172.4 | 6180.1 | 30.0 / true / true |
+
+### 準備履歴と証拠
+
+追加RTMPケースでは、同じMediaMTXへの透過TCP relayで送信直後の圧縮データを採取しました。診断負荷を含みますが、別のストリーミングサーバーではありません。音声・映像を混ぜたタグ到着順とトラック別DTS順は別で、トラック間の並びだけから不具合とは判定しません。Main/RTMPのバッファ比較にはこの診断経路の差もあるため、遅延差をバッファ単独の効果としません。サーバー読出し側の正規化と区別し、MediaCodecのネイティブDTSを取得したとはしません。
+
+| Case | Video / audio DTS backsteps | All-tag DTS backsteps | CTS min / max ms | Direct compressed B pictures |
+|---|---:|---:|---:|---:|
+| local-baseline-rtmp-3 | 0 / 0 | 1778 | 0 / 0 | 0 |
+| local-main-b-rtmp-buffer300 | 0 / 0 | 0 | 32 / 135 | 1138 |
+| local-hevc-no-b-rtmp | 0 / 0 | 379 | 0 / 0 | 0 |
+| local-hevc-b-rtmp | 0 / 0 | 0 | 33 / 101 | 869 |
+| local-hevc-b-rtmp-buffer300 | 0 / 0 | 0 | 33 / 101 | 869 |
+
+最初のローカルtargetSdk37試行は配信開始前にタイムアウトし、送信完了レポートがありません。準備段階の無効／未完了試行として扱い、SDKの動画NGには数えません。shellのTCPとpingは到達し、その後の試験アプリtargetSdk28ではMediaMTXへ到達しました。target37のLANタイムアウト原因は未特定です。Cloudflare Baseline RTMPS初回はtargetSdk37、以降は28です。SDK本体のソースは変更していません。
+
+元の試験APKはtargetSdk23のためAndroid17が導入を拒否しました。素材生成helperはSwift側の移動前パスを参照するため、ハッシュ照合済み共通素材を使いました。非公開Swift runnerには既存のsetBufferTime公開APIの設定だけを追加しました。FFmpegのSRT入力非対応により、独立したCodec観測は同じMediaMTXパスをRTMP remuxで読みます。いずれも準備・試験ツールの調整で、SDK修正ではありません。
+
+[秘匿済み試行別データ](reports/streaming-0.21.2-main-2026-12-01-measurements.json)は全完了ケース、全受信要求、最大遅延、サンプル数、欠測、Codec／profile、PCM検査を保持します。[原本版と参照資料](reports/streaming-0.21.2-main-2026-12-01-provenance.json)にスキルの版と読んだファイルを記録しています。設定・未加工ログ・PCM・録画・秘密付きplaylistは公開SDKへ含めません。スキル原本SHA `7c630a4510d3b1d9a4343faf76475baec131cb7a`。
+
+### 次回に必要な確認
+
+![SDK callback全観測区間。軸は独立しており、実画面のフリーズ回数ではありません。](reports/streaming-main-2026-12-01-callback-intervals.png)
+
+SDK内部の圧縮受信トラック、WHEPの実payload対応、デコーダーのHW／SW選択、送信直後のDTS／CTS、Cloudflare入力側を独立に観測します。Bありだけ起動しない場合の診断には、実LL-HLS設定と同一試行イベントの読取権限が必要です。実画面フリーズと体感A/V同期には画面・スピーカーの観測と同期撮影の準備が必要です。損失・帯域負荷・長時間・別解像度・Twitch・同一インスタンス再利用・回線断復旧は対象外です。候補の実測結果であってリリース検証完了ではありません。
+
+## 以前の測定版 — 履歴を保持
+
+以下は過去原稿の記録です。旧main `73260a5a`（12 OK）、以前の修正版（18 OK／1 NG）、レビュー後 `f7a63e3e`（8 OK）は、今回の `865af4313` と別集計です。以下の『最新』は当時の原稿だけを指します。送信失敗・再試行・未確認・テスト件数・元の実測日・数値資料・4枚の図を保持し、新しいmainの実測へ数えません。
+
+## 過去の測定詳細
 
 既存の実測結果を表示し直したもので、この文書更新による接続再試験はありません。先の修正後の測定は**18 OK／1 NG**。BなしRTMPSの初回失敗と再試行成功を別々に残しています。元のmainのBaselineは12 OKで別集計です。過去・途中の診断はこの件数に含めません。
 
