@@ -347,7 +347,7 @@ Latest cohort `f7a63e3e`; all rows use FFmpeg HLS decoding. Maximum B counts are
 | SRT | HLS | H.264 Main → High | AAC → AAC-LC | OK | Maximum B=1; second receive request |
 | SRT | HLS | H.264 Main → High | AAC → AAC-LC | OK | Maximum B=2; second receive request |
 
-The two SRT cases each failed their first receive request and passed a second request during the same publication. The cause of those first-request failures is unconfirmed. Eight successful publishing cases does not mean eight first-request successes.
+The two SRT cases each did not meet the test criteria on their first receive attempt and passed a second attempt during the same publication. Both first attempts decoded video and audio; the reason they did not meet the criteria is unconfirmed. Eight successful publishing cases does not mean eight first-request successes.
 
 Selected HLS output is H.264 High/720p and AAC-LC/48 kHz stereo. HEVC was not tested on Cloudflare. Input/recording/low-latency settings were not changed. Cloudflare does not support B frames when LL-HLS is enabled ([official notice](https://developers.cloudflare.com/changelog/post/2026-11-19-ll-hls-b-frame-warning/)); the successes apply to this configured input and do not establish LL-HLS B-frame support.
 
@@ -391,7 +391,7 @@ Latency is marker-to-FFmpeg HLS decode, not physical display latency.
 | SRT → HLS / H.264 / B≤1 / receive request 2 | OK | 899 | 0 / — | 9137.2 / 27244.4 |
 | SRT → HLS / H.264 / B≤2 / receive request 2 | OK | 840 | 0 / — | 9169.6 / 27390.6 |
 
-AVC B pictures were observed in all six H.264 publishers. Direct HEVC RTMP publisher bytes and the HEVC SRT read capture independently confirm actual B pictures. Every complete one-second PCM window passed (256 additional windows); physical output and perceptual A/V sync remain unmeasured. The numerical supplement, including all eight latest cases, retains the clock uncertainty, maximum latency, attempt count, observed codecs and exact revision for each case.
+AVC B pictures were observed in all six H.264 publishers. Direct HEVC RTMP publisher bytes and the HEVC SRT read capture independently confirm actual B pictures. Every complete one-second PCM window in the eight accepted receive attempts passed (256 additional windows); physical output and perceptual A/V sync remain unmeasured. The numerical supplement, including all eight latest cases, retains the clock uncertainty, maximum latency, attempt count, observed codecs and exact revision for each case.
 
 Local checks for the reviewed revision passed: 8 common timing tests, 147 RTMP tests, and 29 SRT tests with 38 skips/zero failures. Earlier test counts below belong to the original sweep.
 
