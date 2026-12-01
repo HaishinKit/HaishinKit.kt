@@ -272,14 +272,25 @@ closing the stream, or leaving the screen also
 stops the current tracker.
 
 The snapshot includes first decoded output times relative to the baseline,
-decoded video/audio buffer counts, decoder callback FPS and maximum callback gap,\ndecoder-order PTS backsteps, PCM bytes,
+decoded video/audio buffer counts, decoder callback FPS and maximum callback gap,
+decoder-order PTS backsteps, PCM bytes,
 aggregate RMS across channels, and the latest PCM format. Missing times/RMS are
 `null`, not zero. Unknown PCM formats are counted but excluded from RMS.
 Observation is **before MediaLink playback scheduling**. It does not establish
-presentation order, expected tone frequencies, audible output, display freezes or
+presentation order, audible output, display freezes or
 A/V synchronization. Transport byte counters and connection state likewise do
 not prove decoded delivery. Use independent FFmpeg/OBS peers for each SDK direction
 and identify these measurement boundaries in the compatibility report.
+
+For the known stereo test signal, `toneVerified` checks each complete one-second
+PCM content window for left 440 Hz/right 880 Hz (±2 Hz), RMS ≥0.005 and tone
+fraction ≥0.25 per channel. `stereoTones` includes analyzed windows, partial-tail
+frames, unsupported buffers and the minimum per-channel results. A measured
+window failure is false; no complete window or unsupported input without a known
+failure remains null. PCM16 and float stereo use the actual output sample rate.
+No PCM is retained. These content checks do not audit PTS continuity, detect
+speaker output or establish A/V synchronization. Arbitrary music is not expected
+to pass this test-signal check.
 
 ### Reuse a sample-generated MP4 in independent peers
 

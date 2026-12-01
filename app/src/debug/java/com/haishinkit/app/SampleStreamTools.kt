@@ -111,7 +111,7 @@ internal object SampleStreamTools {
         }
         server.addTool(
             "sample_measure_playback",
-            "Opt into numerical decoder diagnostics on the Playback screen only. Actions: start/reset (fresh baseline), snapshot, stop. Disabled by default; no PCM/images are retained. Decoder order/RMS do not prove display order, expected tones or physical A/V sync.",
+            "Opt into numerical decoder diagnostics on the Playback screen only. Actions: start/reset (fresh baseline), snapshot, stop. Includes complete one-second left440/right880Hz stereo PCM checks. Disabled by default; no PCM/images retained. Decoder order/content checks do not prove display order, timestamp continuity or physical A/V sync.",
             inputSchema =
                 ToolSchema(
                     properties =

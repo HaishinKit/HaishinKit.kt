@@ -36,6 +36,7 @@ internal class SamplePlaybackMetrics : StreamPlaybackObserver {
     private var pcmEncoding: Int? = null
     private var unsupportedPcmBuffers = 0L
     private var observedStream: Stream? = null
+    private val stereoTones = SampleStereoTones()
 
     @Synchronized
     fun attach(stream: Stream) {
@@ -92,6 +93,7 @@ internal class SamplePlaybackMetrics : StreamPlaybackObserver {
         pcmEncoding = encoding
         audioBuffers++
         pcmBytes += pcm.remaining()
+        stereoTones.append(pcm, sampleRate, channelCount, encoding)
         val data = pcm.duplicate().order(ByteOrder.nativeOrder())
         val bytesPerSample =
             when (encoding) {
@@ -141,7 +143,9 @@ internal class SamplePlaybackMetrics : StreamPlaybackObserver {
             put("lastAudioChannels", channels?.let(::JsonPrimitive) ?: JsonNull)
             put("lastPcmEncoding", pcmEncoding?.let(::JsonPrimitive) ?: JsonNull)
             put("unsupportedPcmBuffers", unsupportedPcmBuffers)
-            put("toneVerified", JsonNull)
+            val tones = stereoTones.snapshot()
+            put("toneVerified", tones.getValue("verified"))
+            put("stereoTones", tones)
             put("physicalOutputVerified", JsonNull)
         }
 
