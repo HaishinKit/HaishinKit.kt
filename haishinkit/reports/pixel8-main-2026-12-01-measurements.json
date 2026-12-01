@@ -193,7 +193,23 @@
           "maximumReceivedCounter": null,
           "framesAtOrAfterCurrentPublishCounter": 0,
           "liveSourceFreshnessVerified": false,
-          "passed": false
+          "passed": false,
+          "observation": {
+            "boundary": "Decoded video framemd5 PTS extent and interleaved PCM16 byte count; not wall-clock latency or physical playback",
+            "requestedObservationSeconds": 20,
+            "decodedVideoFrames": null,
+            "distinctVideoHashes": null,
+            "firstDecodedVideoPtsSeconds": null,
+            "lastDecodedVideoPtsSeconds": null,
+            "decodedVideoPtsSpanSeconds": null,
+            "decodedVideoPtsBacksteps": null,
+            "maximumAdjacentVideoPtsSeconds": null,
+            "decodedPcmFrames": null,
+            "decodedPcmSeconds": null,
+            "completePcmSecondWindows": null,
+            "videoSpanFractionOfRequest": null,
+            "pcmDurationFractionOfRequest": null
+          }
         },
         {
           "number": 2,
@@ -205,7 +221,23 @@
           "maximumReceivedCounter": null,
           "framesAtOrAfterCurrentPublishCounter": 0,
           "liveSourceFreshnessVerified": false,
-          "passed": false
+          "passed": false,
+          "observation": {
+            "boundary": "Decoded video framemd5 PTS extent and interleaved PCM16 byte count; not wall-clock latency or physical playback",
+            "requestedObservationSeconds": 20,
+            "decodedVideoFrames": null,
+            "distinctVideoHashes": null,
+            "firstDecodedVideoPtsSeconds": null,
+            "lastDecodedVideoPtsSeconds": null,
+            "decodedVideoPtsSpanSeconds": null,
+            "decodedVideoPtsBacksteps": null,
+            "maximumAdjacentVideoPtsSeconds": null,
+            "decodedPcmFrames": null,
+            "decodedPcmSeconds": null,
+            "completePcmSecondWindows": null,
+            "videoSpanFractionOfRequest": null,
+            "pcmDurationFractionOfRequest": null
+          }
         },
         {
           "number": 3,
@@ -217,7 +249,23 @@
           "maximumReceivedCounter": null,
           "framesAtOrAfterCurrentPublishCounter": 0,
           "liveSourceFreshnessVerified": false,
-          "passed": false
+          "passed": false,
+          "observation": {
+            "boundary": "Decoded video framemd5 PTS extent and interleaved PCM16 byte count; not wall-clock latency or physical playback",
+            "requestedObservationSeconds": 20,
+            "decodedVideoFrames": null,
+            "distinctVideoHashes": null,
+            "firstDecodedVideoPtsSeconds": null,
+            "lastDecodedVideoPtsSeconds": null,
+            "decodedVideoPtsSpanSeconds": null,
+            "decodedVideoPtsBacksteps": null,
+            "maximumAdjacentVideoPtsSeconds": null,
+            "decodedPcmFrames": null,
+            "decodedPcmSeconds": null,
+            "completePcmSecondWindows": null,
+            "videoSpanFractionOfRequest": null,
+            "pcmDurationFractionOfRequest": null
+          }
         }
       ],
       "serviceInputCodecObserved": null,
@@ -226,7 +274,18 @@
       "cohort": "cloud-rtmps-fresh-final",
       "attempt": "attempt-1",
       "caseKey": "cloud-rtmps-fresh-final/attempt-1",
-      "evidenceClass": "primary physical-device measurement"
+      "evidenceClass": "primary physical-device measurement",
+      "elapsedCaseSeconds": 23.0,
+      "elapsedCaseClock": "difference of retained host UTC timestamps; one-second timestamp resolution",
+      "termination": {
+        "phase": "independent_ffprobe",
+        "phaseTimeoutSeconds": 12,
+        "caseBudgetSeconds": 90,
+        "caseBudgetExhausted": false,
+        "mediaRequestLimit": 3,
+        "mediaRequestsExhausted": true,
+        "basis": "Retained runner control flow, completed request records and approximate elapsed case time; Timeout::Error alone does not identify a deadline"
+      }
     },
     {
       "id": "rtmps-publish-2",
@@ -361,7 +420,23 @@
           "maximumReceivedCounter": 38916,
           "framesAtOrAfterCurrentPublishCounter": 0,
           "liveSourceFreshnessVerified": false,
-          "passed": false
+          "passed": false,
+          "observation": {
+            "boundary": "Decoded video framemd5 PTS extent and interleaved PCM16 byte count; not wall-clock latency or physical playback",
+            "requestedObservationSeconds": 20,
+            "decodedVideoFrames": 299,
+            "distinctVideoHashes": 299,
+            "firstDecodedVideoPtsSeconds": 10.076733333333333,
+            "lastDecodedVideoPtsSeconds": 19.986633333333334,
+            "decodedVideoPtsSpanSeconds": 9.943266666666666,
+            "decodedVideoPtsBacksteps": 0,
+            "maximumAdjacentVideoPtsSeconds": 0.06673333333333334,
+            "decodedPcmFrames": 480256,
+            "decodedPcmSeconds": 10.005333333333333,
+            "completePcmSecondWindows": 10,
+            "videoSpanFractionOfRequest": 0.4971633333333333,
+            "pcmDurationFractionOfRequest": 0.5002666666666666
+          }
         },
         {
           "number": 2,
@@ -419,7 +494,23 @@
           "maximumReceivedCounter": 39542,
           "framesAtOrAfterCurrentPublishCounter": 20,
           "liveSourceFreshnessVerified": true,
-          "passed": true
+          "passed": true,
+          "observation": {
+            "boundary": "Decoded video framemd5 PTS extent and interleaved PCM16 byte count; not wall-clock latency or physical playback",
+            "requestedObservationSeconds": 20,
+            "decodedVideoFrames": 301,
+            "distinctVideoHashes": 300,
+            "firstDecodedVideoPtsSeconds": 9.966666666666667,
+            "lastDecodedVideoPtsSeconds": 19.966666666666665,
+            "decodedVideoPtsSpanSeconds": 10.033333333333333,
+            "decodedVideoPtsBacksteps": 0,
+            "maximumAdjacentVideoPtsSeconds": 0.06666666666666667,
+            "decodedPcmFrames": 482304,
+            "decodedPcmSeconds": 10.048,
+            "completePcmSecondWindows": 10,
+            "videoSpanFractionOfRequest": 0.5016666666666667,
+            "pcmDurationFractionOfRequest": 0.5024
+          }
         }
       ],
       "serviceInputCodecObserved": null,
@@ -428,7 +519,9 @@
       "cohort": "cloud-rtmps-fresh-final",
       "attempt": "attempt-2",
       "caseKey": "cloud-rtmps-fresh-final/attempt-2",
-      "evidenceClass": "primary physical-device measurement"
+      "evidenceClass": "primary physical-device measurement",
+      "elapsedCaseSeconds": 36.0,
+      "elapsedCaseClock": "difference of retained host UTC timestamps; one-second timestamp resolution"
     },
     {
       "id": "rtmps-publish-1",
@@ -457,7 +550,9 @@
       "cohort": "cloud-rtmps-fresh",
       "attempt": "attempt-1",
       "caseKey": "cloud-rtmps-fresh/attempt-1",
-      "evidenceClass": "invalid external-tool trial; excluded from SDK verdict counts"
+      "evidenceClass": "invalid external-tool trial; excluded from SDK verdict counts",
+      "elapsedCaseSeconds": 2.0,
+      "elapsedCaseClock": "difference of retained host UTC timestamps; one-second timestamp resolution"
     },
     {
       "id": "rtmps-publish-2",
@@ -486,7 +581,9 @@
       "cohort": "cloud-rtmps-fresh",
       "attempt": "attempt-2",
       "caseKey": "cloud-rtmps-fresh/attempt-2",
-      "evidenceClass": "invalid external-tool trial; excluded from SDK verdict counts"
+      "evidenceClass": "invalid external-tool trial; excluded from SDK verdict counts",
+      "elapsedCaseSeconds": 2.0,
+      "elapsedCaseClock": "difference of retained host UTC timestamps; one-second timestamp resolution"
     },
     {
       "id": "rtmps-publish-1",
@@ -637,7 +734,9 @@
       "cohort": "cloud-rtmps-publish",
       "attempt": "attempt-1",
       "caseKey": "cloud-rtmps-publish/attempt-1",
-      "evidenceClass": "earlier diagnostic HLS observation without current-publish freshness proof"
+      "evidenceClass": "earlier diagnostic HLS observation without current-publish freshness proof",
+      "elapsedCaseSeconds": 37.0,
+      "elapsedCaseClock": "difference of retained host UTC timestamps; one-second timestamp resolution"
     },
     {
       "id": "rtmps-publish-2",
@@ -774,7 +873,9 @@
       "cohort": "cloud-rtmps-publish",
       "attempt": "attempt-2",
       "caseKey": "cloud-rtmps-publish/attempt-2",
-      "evidenceClass": "earlier diagnostic HLS observation without current-publish freshness proof"
+      "evidenceClass": "earlier diagnostic HLS observation without current-publish freshness proof",
+      "elapsedCaseSeconds": 26.0,
+      "elapsedCaseClock": "difference of retained host UTC timestamps; one-second timestamp resolution"
     },
     {
       "id": "srt-publish-1",
@@ -909,7 +1010,23 @@
           "maximumReceivedCounter": 40022,
           "framesAtOrAfterCurrentPublishCounter": 0,
           "liveSourceFreshnessVerified": false,
-          "passed": false
+          "passed": false,
+          "observation": {
+            "boundary": "Decoded video framemd5 PTS extent and interleaved PCM16 byte count; not wall-clock latency or physical playback",
+            "requestedObservationSeconds": 20,
+            "decodedVideoFrames": 299,
+            "distinctVideoHashes": 297,
+            "firstDecodedVideoPtsSeconds": 10.033333333333333,
+            "lastDecodedVideoPtsSeconds": 19.966666666666665,
+            "decodedVideoPtsSpanSeconds": 9.966666666666667,
+            "decodedVideoPtsBacksteps": 0,
+            "maximumAdjacentVideoPtsSeconds": 0.03333333333333333,
+            "decodedPcmFrames": 481280,
+            "decodedPcmSeconds": 10.026666666666667,
+            "completePcmSecondWindows": 10,
+            "videoSpanFractionOfRequest": 0.49833333333333335,
+            "pcmDurationFractionOfRequest": 0.5013333333333334
+          }
         },
         {
           "number": 2,
@@ -967,7 +1084,23 @@
           "maximumReceivedCounter": 40477,
           "framesAtOrAfterCurrentPublishCounter": 20,
           "liveSourceFreshnessVerified": true,
-          "passed": true
+          "passed": true,
+          "observation": {
+            "boundary": "Decoded video framemd5 PTS extent and interleaved PCM16 byte count; not wall-clock latency or physical playback",
+            "requestedObservationSeconds": 20,
+            "decodedVideoFrames": 300,
+            "distinctVideoHashes": 293,
+            "firstDecodedVideoPtsSeconds": 10.0,
+            "lastDecodedVideoPtsSeconds": 19.966666666666665,
+            "decodedVideoPtsSpanSeconds": 10.0,
+            "decodedVideoPtsBacksteps": 0,
+            "maximumAdjacentVideoPtsSeconds": 0.03333333333333333,
+            "decodedPcmFrames": 480256,
+            "decodedPcmSeconds": 10.005333333333333,
+            "completePcmSecondWindows": 10,
+            "videoSpanFractionOfRequest": 0.5,
+            "pcmDurationFractionOfRequest": 0.5002666666666666
+          }
         }
       ],
       "serviceInputCodecObserved": null,
@@ -976,7 +1109,9 @@
       "cohort": "cloud-srt-fresh-final",
       "attempt": "attempt-1",
       "caseKey": "cloud-srt-fresh-final/attempt-1",
-      "evidenceClass": "primary physical-device measurement"
+      "evidenceClass": "primary physical-device measurement",
+      "elapsedCaseSeconds": 32.0,
+      "elapsedCaseClock": "difference of retained host UTC timestamps; one-second timestamp resolution"
     },
     {
       "id": "srt-publish-2",
@@ -1111,7 +1246,23 @@
           "maximumReceivedCounter": 41018,
           "framesAtOrAfterCurrentPublishCounter": 0,
           "liveSourceFreshnessVerified": false,
-          "passed": false
+          "passed": false,
+          "observation": {
+            "boundary": "Decoded video framemd5 PTS extent and interleaved PCM16 byte count; not wall-clock latency or physical playback",
+            "requestedObservationSeconds": 20,
+            "decodedVideoFrames": 299,
+            "distinctVideoHashes": 299,
+            "firstDecodedVideoPtsSeconds": 10.033333333333333,
+            "lastDecodedVideoPtsSeconds": 19.966666666666665,
+            "decodedVideoPtsSpanSeconds": 9.966666666666667,
+            "decodedVideoPtsBacksteps": 0,
+            "maximumAdjacentVideoPtsSeconds": 0.03333333333333333,
+            "decodedPcmFrames": 480256,
+            "decodedPcmSeconds": 10.005333333333333,
+            "completePcmSecondWindows": 10,
+            "videoSpanFractionOfRequest": 0.49833333333333335,
+            "pcmDurationFractionOfRequest": 0.5002666666666666
+          }
         },
         {
           "number": 2,
@@ -1169,7 +1320,23 @@
           "maximumReceivedCounter": 41355,
           "framesAtOrAfterCurrentPublishCounter": 20,
           "liveSourceFreshnessVerified": true,
-          "passed": true
+          "passed": true,
+          "observation": {
+            "boundary": "Decoded video framemd5 PTS extent and interleaved PCM16 byte count; not wall-clock latency or physical playback",
+            "requestedObservationSeconds": 20,
+            "decodedVideoFrames": 299,
+            "distinctVideoHashes": 299,
+            "firstDecodedVideoPtsSeconds": 10.033333333333333,
+            "lastDecodedVideoPtsSeconds": 19.966666666666665,
+            "decodedVideoPtsSpanSeconds": 9.966666666666667,
+            "decodedVideoPtsBacksteps": 0,
+            "maximumAdjacentVideoPtsSeconds": 0.03333333333333333,
+            "decodedPcmFrames": 480256,
+            "decodedPcmSeconds": 10.005333333333333,
+            "completePcmSecondWindows": 10,
+            "videoSpanFractionOfRequest": 0.49833333333333335,
+            "pcmDurationFractionOfRequest": 0.5002666666666666
+          }
         }
       ],
       "serviceInputCodecObserved": null,
@@ -1178,7 +1345,9 @@
       "cohort": "cloud-srt-fresh-final",
       "attempt": "attempt-2",
       "caseKey": "cloud-srt-fresh-final/attempt-2",
-      "evidenceClass": "primary physical-device measurement"
+      "evidenceClass": "primary physical-device measurement",
+      "elapsedCaseSeconds": 29.0,
+      "elapsedCaseClock": "difference of retained host UTC timestamps; one-second timestamp resolution"
     },
     {
       "id": "srt-publish-1",
@@ -1221,7 +1390,18 @@
       "cohort": "cloud-srt-publish",
       "attempt": "attempt-1",
       "caseKey": "cloud-srt-publish/attempt-1",
-      "evidenceClass": "earlier diagnostic HLS observation without current-publish freshness proof"
+      "evidenceClass": "earlier diagnostic HLS observation without current-publish freshness proof",
+      "elapsedCaseSeconds": 22.0,
+      "elapsedCaseClock": "difference of retained host UTC timestamps; one-second timestamp resolution",
+      "termination": {
+        "phase": "independent_ffprobe",
+        "phaseTimeoutSeconds": 12,
+        "caseBudgetSeconds": 90,
+        "caseBudgetExhausted": false,
+        "mediaRequestLimit": 3,
+        "mediaRequestsExhausted": true,
+        "basis": "Retained runner control flow, completed request records and approximate elapsed case time; Timeout::Error alone does not identify a deadline"
+      }
     },
     {
       "id": "srt-publish-2",
@@ -1358,7 +1538,9 @@
       "cohort": "cloud-srt-publish",
       "attempt": "attempt-2",
       "caseKey": "cloud-srt-publish/attempt-2",
-      "evidenceClass": "earlier diagnostic HLS observation without current-publish freshness proof"
+      "evidenceClass": "earlier diagnostic HLS observation without current-publish freshness proof",
+      "elapsedCaseSeconds": 20.0,
+      "elapsedCaseClock": "difference of retained host UTC timestamps; one-second timestamp resolution"
     },
     {
       "id": "whip-receive-1",
@@ -1436,7 +1618,9 @@
       "caseKey": "cloud-whep-receive/attempt-1",
       "internalDecoderName": null,
       "hardwareDecoderSelection": null,
-      "evidenceClass": "primary physical-device measurement"
+      "evidenceClass": "primary physical-device measurement",
+      "elapsedCaseSeconds": null,
+      "elapsedCaseClock": null
     },
     {
       "id": "whip-receive-2",
@@ -1514,7 +1698,9 @@
       "caseKey": "cloud-whep-receive/attempt-2",
       "internalDecoderName": null,
       "hardwareDecoderSelection": null,
-      "evidenceClass": "primary physical-device measurement"
+      "evidenceClass": "primary physical-device measurement",
+      "elapsedCaseSeconds": null,
+      "elapsedCaseClock": null
     },
     {
       "id": "whip-publish-1",
@@ -1645,7 +1831,9 @@
       "cohort": "cloud-whip-publish",
       "attempt": "attempt-1",
       "caseKey": "cloud-whip-publish/attempt-1",
-      "evidenceClass": "primary physical-device measurement"
+      "evidenceClass": "primary physical-device measurement",
+      "elapsedCaseSeconds": null,
+      "elapsedCaseClock": null
     },
     {
       "id": "whip-publish-2",
@@ -1776,7 +1964,9 @@
       "cohort": "cloud-whip-publish",
       "attempt": "attempt-2",
       "caseKey": "cloud-whip-publish/attempt-2",
-      "evidenceClass": "primary physical-device measurement"
+      "evidenceClass": "primary physical-device measurement",
+      "elapsedCaseSeconds": null,
+      "elapsedCaseClock": null
     },
     {
       "id": "rtc-publish-1",
@@ -1799,7 +1989,9 @@
       "cohort": "rtc-publish-lan",
       "attempt": "attempt-1",
       "caseKey": "rtc-publish-lan/attempt-1",
-      "evidenceClass": "service read-path limitation: MediaMTX RTMP skips Opus; not SDK failure"
+      "evidenceClass": "service read-path limitation: MediaMTX RTMP skips Opus; not SDK failure",
+      "elapsedCaseSeconds": 8.042977000004612,
+      "elapsedCaseClock": "recorded monotonic duration"
     },
     {
       "id": "rtc-publish-2",
@@ -1822,7 +2014,9 @@
       "cohort": "rtc-publish-lan",
       "attempt": "attempt-2",
       "caseKey": "rtc-publish-lan/attempt-2",
-      "evidenceClass": "service read-path limitation: MediaMTX RTMP skips Opus; not SDK failure"
+      "evidenceClass": "service read-path limitation: MediaMTX RTMP skips Opus; not SDK failure",
+      "elapsedCaseSeconds": 7.810861999983899,
+      "elapsedCaseClock": "recorded monotonic duration"
     },
     {
       "id": "rtc-publish-1",
@@ -1920,7 +2114,25 @@
         ],
         "passed": true
       },
-      "evidenceClass": "primary physical-device measurement"
+      "evidenceClass": "primary physical-device measurement",
+      "elapsedCaseSeconds": 21.725438000052236,
+      "elapsedCaseClock": "recorded monotonic duration",
+      "observation": {
+        "boundary": "Decoded video framemd5 PTS extent and interleaved PCM16 byte count; not wall-clock latency or physical playback",
+        "requestedObservationSeconds": 20,
+        "decodedVideoFrames": 551,
+        "distinctVideoHashes": 551,
+        "firstDecodedVideoPtsSeconds": 1.6,
+        "lastDecodedVideoPtsSeconds": 19.966666666666665,
+        "decodedVideoPtsSpanSeconds": 18.4,
+        "decodedVideoPtsBacksteps": 0,
+        "maximumAdjacentVideoPtsSeconds": 0.06666666666666667,
+        "decodedPcmFrames": 960002,
+        "decodedPcmSeconds": 20.000041666666668,
+        "completePcmSecondWindows": 20,
+        "videoSpanFractionOfRequest": 0.9199999999999999,
+        "pcmDurationFractionOfRequest": 1.0000020833333334
+      }
     },
     {
       "id": "rtc-publish-2",
@@ -2018,7 +2230,25 @@
         ],
         "passed": true
       },
-      "evidenceClass": "primary physical-device measurement"
+      "evidenceClass": "primary physical-device measurement",
+      "elapsedCaseSeconds": 21.50873599993065,
+      "elapsedCaseClock": "recorded monotonic duration",
+      "observation": {
+        "boundary": "Decoded video framemd5 PTS extent and interleaved PCM16 byte count; not wall-clock latency or physical playback",
+        "requestedObservationSeconds": 20,
+        "decodedVideoFrames": 549,
+        "distinctVideoHashes": 544,
+        "firstDecodedVideoPtsSeconds": 1.7,
+        "lastDecodedVideoPtsSeconds": 19.966666666666665,
+        "decodedVideoPtsSpanSeconds": 18.3,
+        "decodedVideoPtsBacksteps": 0,
+        "maximumAdjacentVideoPtsSeconds": 0.03333333333333333,
+        "decodedPcmFrames": 960000,
+        "decodedPcmSeconds": 20.0,
+        "completePcmSecondWindows": 20,
+        "videoSpanFractionOfRequest": 0.915,
+        "pcmDurationFractionOfRequest": 1.0
+      }
     },
     {
       "id": "rtc-publish-1",
@@ -2041,7 +2271,9 @@
       "cohort": "rtc-publish-rtsp",
       "attempt": "attempt-1",
       "caseKey": "rtc-publish-rtsp/attempt-1",
-      "evidenceClass": "invalid external-tool trial; excluded from SDK verdict counts"
+      "evidenceClass": "invalid external-tool trial; excluded from SDK verdict counts",
+      "elapsedCaseSeconds": 1.151391000021249,
+      "elapsedCaseClock": "recorded monotonic duration"
     },
     {
       "id": "rtc-publish-2",
@@ -2064,7 +2296,9 @@
       "cohort": "rtc-publish-rtsp",
       "attempt": "attempt-2",
       "caseKey": "rtc-publish-rtsp/attempt-2",
-      "evidenceClass": "invalid external-tool trial; excluded from SDK verdict counts"
+      "evidenceClass": "invalid external-tool trial; excluded from SDK verdict counts",
+      "elapsedCaseSeconds": 0.8627979999873787,
+      "elapsedCaseClock": "recorded monotonic duration"
     },
     {
       "id": "whip-receive-1",
@@ -2136,7 +2370,9 @@
       "caseKey": "rtc-receive-lan/attempt-1",
       "internalDecoderName": null,
       "hardwareDecoderSelection": null,
-      "evidenceClass": "primary physical-device measurement"
+      "evidenceClass": "primary physical-device measurement",
+      "elapsedCaseSeconds": null,
+      "elapsedCaseClock": null
     },
     {
       "id": "whip-receive-2",
@@ -2208,7 +2444,9 @@
       "caseKey": "rtc-receive-lan/attempt-2",
       "internalDecoderName": null,
       "hardwareDecoderSelection": null,
-      "evidenceClass": "primary physical-device measurement"
+      "evidenceClass": "primary physical-device measurement",
+      "elapsedCaseSeconds": null,
+      "elapsedCaseClock": null
     },
     {
       "id": "rtmp-publish-1",
@@ -2284,7 +2522,49 @@
       "cohort": "rtmp-publish-lan-final",
       "attempt": "attempt-1",
       "caseKey": "rtmp-publish-lan-final/attempt-1",
-      "evidenceClass": "primary physical-device measurement"
+      "evidenceClass": "primary physical-device measurement",
+      "elapsedCaseSeconds": 23.4806020000251,
+      "elapsedCaseClock": "recorded monotonic duration",
+      "observation": {
+        "boundary": "Decoded video framemd5 PTS extent and interleaved PCM16 byte count; not wall-clock latency or physical playback",
+        "requestedObservationSeconds": 20,
+        "decodedVideoFrames": 544,
+        "distinctVideoHashes": 544,
+        "firstDecodedVideoPtsSeconds": 1.8666666666666667,
+        "lastDecodedVideoPtsSeconds": 19.966666666666665,
+        "decodedVideoPtsSpanSeconds": 18.133333333333333,
+        "decodedVideoPtsBacksteps": 0,
+        "maximumAdjacentVideoPtsSeconds": 0.03333333333333333,
+        "decodedPcmFrames": 960000,
+        "decodedPcmSeconds": 20.0,
+        "completePcmSecondWindows": 20,
+        "videoSpanFractionOfRequest": 0.9066666666666666,
+        "pcmDurationFractionOfRequest": 1.0
+      },
+      "pcmContinuity": {
+        "boundary": "Decoded interleaved s16le PCM, not speaker output or source timestamp continuity",
+        "sampleRate": 48000,
+        "channels": 2,
+        "durationSeconds": 20.0,
+        "analyzedOneSecondWindows": 20,
+        "unexaminedTailSeconds": 0.0,
+        "channelMinimums": [
+          {
+            "channel": 0,
+            "expectedHz": 440,
+            "minimumRms": 0.14059875855864915,
+            "minimumToneFraction": 0.992823826398518
+          },
+          {
+            "channel": 1,
+            "expectedHz": 880,
+            "minimumRms": 0.14016489299259402,
+            "minimumToneFraction": 0.985868502102304
+          }
+        ],
+        "passed": true
+      },
+      "additionalPcmAnalysis": "Post-measurement full-window content check; original central-one-second media verdict retained"
     },
     {
       "id": "rtmp-publish-2",
@@ -2360,7 +2640,49 @@
       "cohort": "rtmp-publish-lan-final",
       "attempt": "attempt-2",
       "caseKey": "rtmp-publish-lan-final/attempt-2",
-      "evidenceClass": "primary physical-device measurement"
+      "evidenceClass": "primary physical-device measurement",
+      "elapsedCaseSeconds": 23.17101900000125,
+      "elapsedCaseClock": "recorded monotonic duration",
+      "observation": {
+        "boundary": "Decoded video framemd5 PTS extent and interleaved PCM16 byte count; not wall-clock latency or physical playback",
+        "requestedObservationSeconds": 20,
+        "decodedVideoFrames": 544,
+        "distinctVideoHashes": 544,
+        "firstDecodedVideoPtsSeconds": 1.8666666666666667,
+        "lastDecodedVideoPtsSeconds": 19.966666666666665,
+        "decodedVideoPtsSpanSeconds": 18.133333333333333,
+        "decodedVideoPtsBacksteps": 0,
+        "maximumAdjacentVideoPtsSeconds": 0.03333333333333333,
+        "decodedPcmFrames": 960000,
+        "decodedPcmSeconds": 20.0,
+        "completePcmSecondWindows": 20,
+        "videoSpanFractionOfRequest": 0.9066666666666666,
+        "pcmDurationFractionOfRequest": 1.0
+      },
+      "pcmContinuity": {
+        "boundary": "Decoded interleaved s16le PCM, not speaker output or source timestamp continuity",
+        "sampleRate": 48000,
+        "channels": 2,
+        "durationSeconds": 20.0,
+        "analyzedOneSecondWindows": 20,
+        "unexaminedTailSeconds": 0.0,
+        "channelMinimums": [
+          {
+            "channel": 0,
+            "expectedHz": 440,
+            "minimumRms": 0.14015308552613623,
+            "minimumToneFraction": 0.9845615407862228
+          },
+          {
+            "channel": 1,
+            "expectedHz": 880,
+            "minimumRms": 0.1403563036612835,
+            "minimumToneFraction": 0.9881819916781128
+          }
+        ],
+        "passed": true
+      },
+      "additionalPcmAnalysis": "Post-measurement full-window content check; original central-one-second media verdict retained"
     },
     {
       "id": "rtmp-publish-1",
@@ -2383,7 +2705,9 @@
       "cohort": "rtmp-publish-lan",
       "attempt": "attempt-1",
       "caseKey": "rtmp-publish-lan/attempt-1",
-      "evidenceClass": "preparation or supplemental trial; retained separately"
+      "evidenceClass": "preparation or supplemental trial; retained separately",
+      "elapsedCaseSeconds": 43.40478600002825,
+      "elapsedCaseClock": "recorded monotonic duration"
     },
     {
       "id": "rtmp-publish-2",
@@ -2459,7 +2783,9 @@
       "cohort": "rtmp-publish-lan",
       "attempt": "attempt-2",
       "caseKey": "rtmp-publish-lan/attempt-2",
-      "evidenceClass": "preparation or supplemental trial; retained separately"
+      "evidenceClass": "preparation or supplemental trial; retained separately",
+      "elapsedCaseSeconds": 23.514293999993242,
+      "elapsedCaseClock": "recorded monotonic duration"
     },
     {
       "id": "rtmp-publish-1",
@@ -2535,7 +2861,9 @@
       "cohort": "rtmp-publish-usb",
       "attempt": "attempt-1",
       "caseKey": "rtmp-publish-usb/attempt-1",
-      "evidenceClass": "preparation or supplemental trial; retained separately"
+      "evidenceClass": "preparation or supplemental trial; retained separately",
+      "elapsedCaseSeconds": 23.828077999991365,
+      "elapsedCaseClock": "recorded monotonic duration"
     },
     {
       "id": "rtmp-publish-2",
@@ -2611,7 +2939,9 @@
       "cohort": "rtmp-publish-usb",
       "attempt": "attempt-2",
       "caseKey": "rtmp-publish-usb/attempt-2",
-      "evidenceClass": "preparation or supplemental trial; retained separately"
+      "evidenceClass": "preparation or supplemental trial; retained separately",
+      "elapsedCaseSeconds": 23.604186000069603,
+      "elapsedCaseClock": "recorded monotonic duration"
     },
     {
       "id": "rtmp-publish-1",
@@ -2634,7 +2964,9 @@
       "cohort": "rtmp-publish",
       "attempt": "attempt-1",
       "caseKey": "rtmp-publish/attempt-1",
-      "evidenceClass": "preparation or supplemental trial; retained separately"
+      "evidenceClass": "preparation or supplemental trial; retained separately",
+      "elapsedCaseSeconds": 45.307138000032865,
+      "elapsedCaseClock": "recorded monotonic duration"
     },
     {
       "id": "rtmp-publish-2",
@@ -2657,7 +2989,9 @@
       "cohort": "rtmp-publish",
       "attempt": "attempt-2",
       "caseKey": "rtmp-publish/attempt-2",
-      "evidenceClass": "preparation or supplemental trial; retained separately"
+      "evidenceClass": "preparation or supplemental trial; retained separately",
+      "elapsedCaseSeconds": 45.22768799995538,
+      "elapsedCaseClock": "recorded monotonic duration"
     },
     {
       "id": "rtmp-receive-1",
@@ -2736,7 +3070,9 @@
       "compressedReceiveCodec": null,
       "internalDecoderName": null,
       "hardwareDecoderSelection": null,
-      "evidenceClass": "primary physical-device measurement"
+      "evidenceClass": "primary physical-device measurement",
+      "elapsedCaseSeconds": 23.661536000086926,
+      "elapsedCaseClock": "recorded monotonic duration"
     },
     {
       "id": "rtmp-receive-2",
@@ -2815,7 +3151,9 @@
       "compressedReceiveCodec": null,
       "internalDecoderName": null,
       "hardwareDecoderSelection": null,
-      "evidenceClass": "primary physical-device measurement"
+      "evidenceClass": "primary physical-device measurement",
+      "elapsedCaseSeconds": 23.545566000044346,
+      "elapsedCaseClock": "recorded monotonic duration"
     },
     {
       "id": "srt-publish-1",
@@ -2891,7 +3229,49 @@
       "cohort": "srt-publish-lan",
       "attempt": "attempt-1",
       "caseKey": "srt-publish-lan/attempt-1",
-      "evidenceClass": "primary physical-device measurement"
+      "evidenceClass": "primary physical-device measurement",
+      "elapsedCaseSeconds": 23.170935999951325,
+      "elapsedCaseClock": "recorded monotonic duration",
+      "observation": {
+        "boundary": "Decoded video framemd5 PTS extent and interleaved PCM16 byte count; not wall-clock latency or physical playback",
+        "requestedObservationSeconds": 20,
+        "decodedVideoFrames": 545,
+        "distinctVideoHashes": 543,
+        "firstDecodedVideoPtsSeconds": 1.8333333333333333,
+        "lastDecodedVideoPtsSeconds": 19.966666666666665,
+        "decodedVideoPtsSpanSeconds": 18.166666666666668,
+        "decodedVideoPtsBacksteps": 0,
+        "maximumAdjacentVideoPtsSeconds": 0.03333333333333333,
+        "decodedPcmFrames": 959999,
+        "decodedPcmSeconds": 19.999979166666666,
+        "completePcmSecondWindows": 19,
+        "videoSpanFractionOfRequest": 0.9083333333333334,
+        "pcmDurationFractionOfRequest": 0.9999989583333333
+      },
+      "pcmContinuity": {
+        "boundary": "Decoded interleaved s16le PCM, not speaker output or source timestamp continuity",
+        "sampleRate": 48000,
+        "channels": 2,
+        "durationSeconds": 19.999979166666666,
+        "analyzedOneSecondWindows": 19,
+        "unexaminedTailSeconds": 0.9999791666666666,
+        "channelMinimums": [
+          {
+            "channel": 0,
+            "expectedHz": 440,
+            "minimumRms": 0.14051977944064578,
+            "minimumToneFraction": 0.9918781072492514
+          },
+          {
+            "channel": 1,
+            "expectedHz": 880,
+            "minimumRms": 0.140189642602901,
+            "minimumToneFraction": 0.9845706641177169
+          }
+        ],
+        "passed": true
+      },
+      "additionalPcmAnalysis": "Post-measurement full-window content check; original central-one-second media verdict retained"
     },
     {
       "id": "srt-publish-2",
@@ -2967,7 +3347,49 @@
       "cohort": "srt-publish-lan",
       "attempt": "attempt-2",
       "caseKey": "srt-publish-lan/attempt-2",
-      "evidenceClass": "primary physical-device measurement"
+      "evidenceClass": "primary physical-device measurement",
+      "elapsedCaseSeconds": 22.551806999952532,
+      "elapsedCaseClock": "recorded monotonic duration",
+      "observation": {
+        "boundary": "Decoded video framemd5 PTS extent and interleaved PCM16 byte count; not wall-clock latency or physical playback",
+        "requestedObservationSeconds": 20,
+        "decodedVideoFrames": 545,
+        "distinctVideoHashes": 538,
+        "firstDecodedVideoPtsSeconds": 1.8333333333333333,
+        "lastDecodedVideoPtsSeconds": 19.966666666666665,
+        "decodedVideoPtsSpanSeconds": 18.166666666666668,
+        "decodedVideoPtsBacksteps": 0,
+        "maximumAdjacentVideoPtsSeconds": 0.03333333333333333,
+        "decodedPcmFrames": 959999,
+        "decodedPcmSeconds": 19.999979166666666,
+        "completePcmSecondWindows": 19,
+        "videoSpanFractionOfRequest": 0.9083333333333334,
+        "pcmDurationFractionOfRequest": 0.9999989583333333
+      },
+      "pcmContinuity": {
+        "boundary": "Decoded interleaved s16le PCM, not speaker output or source timestamp continuity",
+        "sampleRate": 48000,
+        "channels": 2,
+        "durationSeconds": 19.999979166666666,
+        "analyzedOneSecondWindows": 19,
+        "unexaminedTailSeconds": 0.9999791666666666,
+        "channelMinimums": [
+          {
+            "channel": 0,
+            "expectedHz": 440,
+            "minimumRms": 0.14051977944064578,
+            "minimumToneFraction": 0.9918781072492514
+          },
+          {
+            "channel": 1,
+            "expectedHz": 880,
+            "minimumRms": 0.140189642602901,
+            "minimumToneFraction": 0.9845706641177169
+          }
+        ],
+        "passed": true
+      },
+      "additionalPcmAnalysis": "Post-measurement full-window content check; original central-one-second media verdict retained"
     },
     {
       "id": "srt-receive-1",
@@ -3046,7 +3468,9 @@
       "compressedReceiveCodec": null,
       "internalDecoderName": null,
       "hardwareDecoderSelection": null,
-      "evidenceClass": "primary physical-device measurement"
+      "evidenceClass": "primary physical-device measurement",
+      "elapsedCaseSeconds": 23.051170999999158,
+      "elapsedCaseClock": "recorded monotonic duration"
     },
     {
       "id": "srt-receive-2",
@@ -3125,7 +3549,9 @@
       "compressedReceiveCodec": null,
       "internalDecoderName": null,
       "hardwareDecoderSelection": null,
-      "evidenceClass": "primary physical-device measurement"
+      "evidenceClass": "primary physical-device measurement",
+      "elapsedCaseSeconds": 23.094503000029363,
+      "elapsedCaseClock": "recorded monotonic duration"
     }
   ],
   "limits": {
@@ -3273,5 +3699,11 @@
       ],
       "passed": true
     }
+  },
+  "offlineReviewAnalysis": {
+    "dateJapan": "2026-12-01",
+    "scope": "Additional analysis of retained media and timing records; no new streaming trial and no change to original central-one-second acceptance criteria",
+    "decodedObservationToolSha256": "13833666eb9bbf9b9e1864393c09ecc1b53c408eb46931c58e2a6c04dbe18645",
+    "pcmContinuityToolSha256": "1820914e282d636104fde3d834e52ff922d7f125b53f41f5dd5502f7e537cc43"
   }
 }

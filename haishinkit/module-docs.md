@@ -338,12 +338,12 @@ and playback positions are not part of a portable scene.
 
 | Route / trial | Result | Total video frames | SDK PTS backsteps | Complete 1 s audio windows | One-way median / p95 ms |
 |---|---|---:|---:|---:|---|
-| RTMP → RTMP, FFmpeg, 1 | OK | 544 | Unmeasured | Central 1 s only | Unmeasured |
-| RTMP → RTMP, FFmpeg, 2 | OK | 544 | Unmeasured | Central 1 s only | Unmeasured |
+| RTMP → RTMP, FFmpeg, 1 | OK | 544 | Unmeasured | 20 | Unmeasured |
+| RTMP → RTMP, FFmpeg, 2 | OK | 544 | Unmeasured | 20 | Unmeasured |
 | RTMP → RTMP, HaishinKit.kt, 1 | OK | 566 | 0 | 18 | Unmeasured |
 | RTMP → RTMP, HaishinKit.kt, 2 | OK | 564 | 0 | 18 | Unmeasured |
-| SRT → SRT, FFmpeg, 1 | OK | 545 | Unmeasured | Central 1 s only | Unmeasured |
-| SRT → SRT, FFmpeg, 2 | OK | 545 | Unmeasured | Central 1 s only | Unmeasured |
+| SRT → SRT, FFmpeg, 1 | OK | 545 | Unmeasured | 19 | Unmeasured |
+| SRT → SRT, FFmpeg, 2 | OK | 545 | Unmeasured | 19 | Unmeasured |
 | SRT → SRT, HaishinKit.kt, 1 | OK | 594 | 0 | 20 | Unmeasured |
 | SRT → SRT, HaishinKit.kt, 2 | OK | 595 | 0 | 20 | Unmeasured |
 | WHIP → RTSP/TCP, FFmpeg, 1 | OK | 551 | Unmeasured | 20 | Unmeasured |
@@ -354,6 +354,8 @@ and playback positions are not part of a portable scene.
 Separate FFmpeg reads observed H.264 Baseline L3.1 / AAC-LC, 1280×720 and 48 kHz stereo for RTMP/SRT publication. WHIP publication was independently decoded through MediaMTX's RTSP/TCP output as H.264 Constrained Baseline L3.1 / Opus. This does not establish independent WHEP reception. Android WHEP reception was separately exercised with an independent FFmpeg WHIP publisher.
 
 Each 20-second SDK receive request requires at least 16 complete one-second tone windows, with every analyzed window meeting left 440/right 880 Hz, per-channel RMS ≥0.005 and tone fraction ≥0.25 (±2 Hz). The video threshold is 100 buffers in the whole trial, with non-silent PCM; it is not 100 frames per second. The sample does not expose the SDK's compressed receive codec/profile, actual decoder name or hardware/software selection; these remain null.
+
+The full-window RTMP/SRT sender counts in the table come from additional offline analysis of retained PCM during review. All windows passed: 20 per RTMP trial and 19 per SRT trial. Each SRT PCM file contains 19.999979 seconds, one sample frame short of 20 seconds, so the nearly one-second tail is not rounded up to a complete window. These content checks supplement, rather than replace, the original central-one-second acceptance verdict. The direct local Android WHIP → MediaMTX → independent WHEP leg remains untested; the independent WHEP tool control and RTSP/TCP success do not fill that gap.
 
 ##### Preparation failures, tool corrections and stop/start
 
@@ -577,13 +579,13 @@ Earlier measurements (`73260a5a`, `3b783c1a` / `864b6eba`), not the latest eight
 | WHIP → WHEP, HaishinKit.kt, 1 | OK | 605 | 0 | 20 | Unmeasured |
 | WHIP → WHEP, HaishinKit.kt, 2 | OK | 620 | 0 | 20 | Unmeasured |
 
-RTMPS/SRT use independent FFmpeg HLS decoding. A live source counter is OCR-read from the ordinary sample's MCP image before publishing; at least two received HLS images must carry a counter at or after that value. Recorded clocks are not used. Although 20 seconds were requested, accepted final HLS requests returned about ten seconds of PCM / ten complete windows; this is not a continuous 20-second viewing verdict. HLS acceptance requires at least 100 total video frames, changing images, central-one-second stereo tones and current-source freshness. The additional ten-window PCM checks passed, but are distinct from the SDK receiver's 16-window criterion. The first final RTMPS publication reached its 90-second bound unverified; the following RTMPS publication and both SRT publications returned stale counters on request 1, then passed freshness on request 2. Observed HLS High/Main profiles belong to Cloudflare output, not the service input; the actual service-input profile remains unverified.
+RTMPS/SRT use independent FFmpeg HLS decoding. A live source counter is OCR-read from the ordinary sample's MCP image before publishing; at least two received HLS images must carry a counter at or after that value. Recorded clocks are not used. Although 20 seconds were requested, accepted final HLS requests returned about ten seconds of PCM / ten complete windows; this is not a continuous 20-second viewing verdict. HLS acceptance requires at least 100 total video frames, changing images, central-one-second stereo tones and current-source freshness. The additional ten-window PCM checks passed, but are distinct from the SDK receiver's 16-window criterion. In the first final RTMPS publication, all three HLS requests failed to obtain media, then the auxiliary FFprobe hit its 12-second timeout. The case ended after approximately 23 seconds, without exhausting the 90-second case budget, and remains unverified; the following RTMPS publication and both SRT publications returned stale counters on request 1, then passed freshness on request 2. Observed HLS High/Main profiles belong to Cloudflare output, not the service input; the actual service-input profile remains unverified.
 
 WHIP publication uses independent aiortc 1.9.0 / PyAV 12.3.0 WHEP reception. This external receiver was checked against FFmpeg→MediaMTX and is not bundled into the APK. It checks changing decoded images, PCM and every complete one-second tone window. Actual received RTP payloads mapped type 101 to H.264 and type 96 to Opus (48 kHz, two channels). SDP profile-level-id is negotiated metadata, not an independent input-SPS analysis. Android WHEP reception is a separate FFmpeg WHIP publication trial.
 
 ##### Retries and unverified routes
 
-The JSON retains every receive request and freshness observation in the adopted pairs. Earlier RTMPS diagnostics decoded on request 3 after requests 1 and 2 failed, then on request 1 in the second publication. Earlier SRT diagnostics reached the first publication's bound without HLS, then decoded on the second publication. These lack current-publish freshness proof and are excluded from the adopted-pair success count. Two initial freshness-tool trials were invalid due to Ruby compatibility; corrected trials use new output directories.
+The JSON retains every receive request and freshness observation in the adopted pairs. Earlier RTMPS diagnostics decoded on request 3 after requests 1 and 2 failed, then on request 1 in the second publication. In earlier SRT diagnostics, three HLS requests obtained no media and an auxiliary FFprobe timed out after 12 seconds; the first case lasted approximately 22 seconds, without exhausting its 90-second budget. The second publication decoded media. These lack current-publish freshness proof and are excluded from the adopted-pair success count. Two initial freshness-tool trials were invalid due to Ruby compatibility; corrected trials use new output directories.
 
 Reverse SDK receiving for RTMPS/SRT input remains unverified. The configured viewing route is HLS/DASH; the ordinary sample's StreamSession treats HTTP(S) as WHEP and has no HLS player. Input, recording and LL-HLS settings were not changed. Current settings or absence of warnings are not used to infer prior publishing conditions.
 
