@@ -1,0 +1,648 @@
+{
+  "schema": "haishinkit.sample-mcp-pilot.v1",
+  "measuredDate": "2026-12-01",
+  "sourceRevision": "2c8819aa3a05c466668e6eb24747a9ba0f3540b8",
+  "releaseVerification": false,
+  "environment": {
+    "device": "Android Emulator sdk_gphone64_arm64",
+    "androidVersion": "16",
+    "apiLevel": 36,
+    "abi": "arm64-v8a",
+    "renderer": "OpenGL ES, host GPU",
+    "appVariant": "optimized debug, isDebuggable=false",
+    "apkSha256": "642094f314339e8303807702d85622f9c025707fcc0e744581cf7933ac903ab5",
+    "mediaMtx": "1.21.4",
+    "ffmpeg": "9.1",
+    "sourceCameraAndMicrophone": false
+  },
+  "fixture": {
+    "sourceRevision": "2c8819aa3a05c466668e6eb24747a9ba0f3540b8",
+    "sha256": "5b82ca58617d4099287da958414e45393e7b791754ba3a2314127b7d18b95137",
+    "status": "diagnostic_not_accepted",
+    "durationSeconds": 53.530792,
+    "decodedPcmSeconds": 51.669333333333334,
+    "adjacentAacPtsGapsAtLeast50ms": 10,
+    "maximumAdjacentAacPtsGapMillis": 620,
+    "centralToneCheckPassed": true,
+    "oneSecondPcmWindows": 51,
+    "allOneSecondToneWindowsPassed": true
+  },
+  "cases": [
+    {
+      "id": "rtmp-publish-1",
+      "sourceRevision": "2c8819aa3a05c466668e6eb24747a9ba0f3540b8",
+      "startedAtUTC": "2026-12-01T06:09:07Z",
+      "service": "MediaMTX",
+      "entry": "ordinary sample debug MCP",
+      "direction": "publish",
+      "publishProtocol": "RTMP",
+      "receiveProtocol": "RTMP",
+      "publisher": "HaishinKit.kt",
+      "receiver": "FFmpeg",
+      "requestedObservationSeconds": 20,
+      "oneWayLatencyMillis": null,
+      "physicalOutputVerified": null,
+      "perceptualAvSyncVerified": null,
+      "mediaCriteriaPassed": true,
+      "independentStreams": [
+        {
+          "codec_type": "video",
+          "codec_name": "h264",
+          "profile": "Constrained Baseline",
+          "level": 32,
+          "width": 1280,
+          "height": 720,
+          "avg_frame_rate": "30/1"
+        },
+        {
+          "codec_type": "audio",
+          "codec_name": "aac",
+          "profile": "LC",
+          "sample_rate": "48000",
+          "channels": 2,
+          "avg_frame_rate": null
+        }
+      ],
+      "decodedVideoFrames": 555,
+      "distinctVideoHashes": 542,
+      "audio": {
+        "durationSeconds": 19.22,
+        "sampleRate": 48000,
+        "analyzedStartSeconds": 9.11,
+        "analyzedSeconds": 1.0,
+        "channels": [
+          {
+            "channel": 0,
+            "rms": 0.1411944168200238,
+            "expectedHz": 440.0,
+            "toneFraction": 0.2825864565738732,
+            "passed": true
+          },
+          {
+            "channel": 1,
+            "rms": 0.1410990939128,
+            "expectedHz": 880.0,
+            "toneFraction": 0.726217685933257,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      "result": "OK",
+      "boundary": "FFmpeg decoded video hashes and stereo PCM; not physical output or latency",
+      "streamAtEnd": {
+        "mode": "publish",
+        "connectionState": "OPEN",
+        "protocol": "RTMP",
+        "operationFailed": false,
+        "totalBytesSent": 2039580,
+        "totalBytesReceived": 3467,
+        "transportLayer": "tcp_transport"
+      },
+      "completedAtUTC": "2026-12-01T06:09:32Z",
+      "durationSeconds": 25.146987000014633,
+      "additionalPcmContentCheck": {
+        "boundary": "Decoded interleaved s16le PCM, not speaker output or source timestamp continuity",
+        "sampleRate": 48000,
+        "channels": 2,
+        "durationSeconds": 19.22,
+        "analyzedOneSecondWindows": 19,
+        "unexaminedTailSeconds": 0.22,
+        "channelMinimums": [
+          {
+            "channel": 0,
+            "expectedHz": 440,
+            "minimumRms": 0.1375258375893471,
+            "minimumToneFraction": 0.27015557492282943
+          },
+          {
+            "channel": 1,
+            "expectedHz": 880,
+            "minimumRms": 0.13739397897866662,
+            "minimumToneFraction": 0.3355680635334682
+          }
+        ],
+        "passed": true
+      }
+    },
+    {
+      "id": "rtmp-publish-2",
+      "sourceRevision": "2c8819aa3a05c466668e6eb24747a9ba0f3540b8",
+      "startedAtUTC": "2026-12-01T06:09:32Z",
+      "service": "MediaMTX",
+      "entry": "ordinary sample debug MCP",
+      "direction": "publish",
+      "publishProtocol": "RTMP",
+      "receiveProtocol": "RTMP",
+      "publisher": "HaishinKit.kt",
+      "receiver": "FFmpeg",
+      "requestedObservationSeconds": 20,
+      "oneWayLatencyMillis": null,
+      "physicalOutputVerified": null,
+      "perceptualAvSyncVerified": null,
+      "mediaCriteriaPassed": true,
+      "independentStreams": [
+        {
+          "codec_type": "video",
+          "codec_name": "h264",
+          "profile": "Constrained Baseline",
+          "level": 32,
+          "width": 1280,
+          "height": 720,
+          "avg_frame_rate": "30/1"
+        },
+        {
+          "codec_type": "audio",
+          "codec_name": "aac",
+          "profile": "LC",
+          "sample_rate": "48000",
+          "channels": 2,
+          "avg_frame_rate": null
+        }
+      ],
+      "decodedVideoFrames": 531,
+      "distinctVideoHashes": 527,
+      "audio": {
+        "durationSeconds": 19.636666666666667,
+        "sampleRate": 48000,
+        "analyzedStartSeconds": 9.318333333333333,
+        "analyzedSeconds": 1.0,
+        "channels": [
+          {
+            "channel": 0,
+            "rms": 0.14112027970541952,
+            "expectedHz": 440.0,
+            "toneFraction": 0.9999760430420762,
+            "passed": true
+          },
+          {
+            "channel": 1,
+            "rms": 0.1411423822251447,
+            "expectedHz": 880.0,
+            "toneFraction": 0.999975116026441,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      "result": "OK",
+      "boundary": "FFmpeg decoded video hashes and stereo PCM; not physical output or latency",
+      "streamAtEnd": {
+        "mode": "publish",
+        "connectionState": "OPEN",
+        "protocol": "RTMP",
+        "operationFailed": false,
+        "totalBytesSent": 2250907,
+        "totalBytesReceived": 3467,
+        "transportLayer": "tcp_transport"
+      },
+      "completedAtUTC": "2026-12-01T06:09:57Z",
+      "durationSeconds": 24.996962999925017,
+      "additionalPcmContentCheck": {
+        "boundary": "Decoded interleaved s16le PCM, not speaker output or source timestamp continuity",
+        "sampleRate": 48000,
+        "channels": 2,
+        "durationSeconds": 19.636666666666667,
+        "analyzedOneSecondWindows": 19,
+        "unexaminedTailSeconds": 0.6366666666666667,
+        "channelMinimums": [
+          {
+            "channel": 0,
+            "expectedHz": 440,
+            "minimumRms": 0.13726895601174569,
+            "minimumToneFraction": 0.4390466971475994
+          },
+          {
+            "channel": 1,
+            "expectedHz": 880,
+            "minimumRms": 0.1374120368997542,
+            "minimumToneFraction": 0.29291100981096385
+          }
+        ],
+        "passed": true
+      }
+    },
+    {
+      "id": "rtmp-receive-1",
+      "sourceRevision": "2c8819aa3a05c466668e6eb24747a9ba0f3540b8",
+      "startedAtUTC": "2026-12-01T06:11:38Z",
+      "service": "MediaMTX",
+      "entry": "ordinary sample debug MCP",
+      "direction": "receive",
+      "publishProtocol": "RTMP",
+      "receiveProtocol": "RTMP",
+      "publisher": "FFmpeg",
+      "receiver": "HaishinKit.kt",
+      "requestedObservationSeconds": 20,
+      "oneWayLatencyMillis": null,
+      "physicalOutputVerified": null,
+      "perceptualAvSyncVerified": null,
+      "mediaCriteriaPassed": null,
+      "fixtureSha256": "5b82ca58617d4099287da958414e45393e7b791754ba3a2314127b7d18b95137",
+      "fixtureStatus": "diagnostic",
+      "decoder": {
+        "active": true,
+        "elapsedMillis": 22106.096385,
+        "boundary": "Decoder callbacks before MediaLink scheduling; not physical display or speaker output",
+        "decodedVideoBuffers": 537,
+        "observedVideoSpanMillis": 18937.094592999998,
+        "decoderCallbackFps": 28.304236289664505,
+        "maximumVideoCallbackGapMillis": 347.32504199999994,
+        "decoderVideoPtsBacksteps": 0,
+        "firstDecodedVideoMillis": 3157.308751,
+        "firstDecodedAudioMillis": 1881.632001,
+        "decodedAudioBuffers": 849,
+        "decodedPcmBytes": 3477504,
+        "measuredSamplesAcrossChannels": 1738752,
+        "pcmRmsAcrossChannels": 0.14057328912736236,
+        "lastAudioSampleRate": 48000,
+        "lastAudioChannels": 2,
+        "lastPcmEncoding": 2,
+        "unsupportedPcmBuffers": 0,
+        "toneVerified": null,
+        "physicalOutputVerified": null
+      },
+      "pcmAndVideoObserved": true,
+      "toneVerified": null,
+      "result": "Unverified",
+      "reason": "Decoded video/PCM observed; Android-side channel tones are not exposed by this sample revision",
+      "boundary": "Decoder callbacks before MediaLink scheduling; not physical display or speaker output",
+      "streamAtEnd": {
+        "mode": "playback",
+        "connectionState": "OPEN",
+        "protocol": "RTMP",
+        "operationFailed": false,
+        "totalBytesSent": 3563,
+        "totalBytesReceived": 1847975,
+        "transportLayer": "tcp_transport"
+      },
+      "completedAtUTC": "2026-12-01T06:12:02Z",
+      "durationSeconds": 24.612648000009358
+    },
+    {
+      "id": "rtmp-receive-2",
+      "sourceRevision": "2c8819aa3a05c466668e6eb24747a9ba0f3540b8",
+      "startedAtUTC": "2026-12-01T06:12:02Z",
+      "service": "MediaMTX",
+      "entry": "ordinary sample debug MCP",
+      "direction": "receive",
+      "publishProtocol": "RTMP",
+      "receiveProtocol": "RTMP",
+      "publisher": "FFmpeg",
+      "receiver": "HaishinKit.kt",
+      "requestedObservationSeconds": 20,
+      "oneWayLatencyMillis": null,
+      "physicalOutputVerified": null,
+      "perceptualAvSyncVerified": null,
+      "mediaCriteriaPassed": null,
+      "fixtureSha256": "5b82ca58617d4099287da958414e45393e7b791754ba3a2314127b7d18b95137",
+      "fixtureStatus": "diagnostic",
+      "decoder": {
+        "active": true,
+        "elapsedMillis": 22753.917178,
+        "boundary": "Decoder callbacks before MediaLink scheduling; not physical display or speaker output",
+        "decodedVideoBuffers": 559,
+        "observedVideoSpanMillis": 19677.018842999998,
+        "decoderCallbackFps": 28.357954243587347,
+        "maximumVideoCallbackGapMillis": 472.4539160000004,
+        "decoderVideoPtsBacksteps": 0,
+        "firstDecodedVideoMillis": 3073.382793,
+        "firstDecodedAudioMillis": 2195.303126,
+        "decodedAudioBuffers": 884,
+        "decodedPcmBytes": 3620864,
+        "measuredSamplesAcrossChannels": 1810432,
+        "pcmRmsAcrossChannels": 0.14070302748005725,
+        "lastAudioSampleRate": 48000,
+        "lastAudioChannels": 2,
+        "lastPcmEncoding": 2,
+        "unsupportedPcmBuffers": 0,
+        "toneVerified": null,
+        "physicalOutputVerified": null
+      },
+      "pcmAndVideoObserved": true,
+      "toneVerified": null,
+      "result": "Unverified",
+      "reason": "Decoded video/PCM observed; Android-side channel tones are not exposed by this sample revision",
+      "boundary": "Decoder callbacks before MediaLink scheduling; not physical display or speaker output",
+      "streamAtEnd": {
+        "mode": "playback",
+        "connectionState": "OPEN",
+        "protocol": "RTMP",
+        "operationFailed": false,
+        "totalBytesSent": 3563,
+        "totalBytesReceived": 1934855,
+        "transportLayer": "tcp_transport"
+      },
+      "completedAtUTC": "2026-12-01T06:12:27Z",
+      "durationSeconds": 25.02495699992869
+    },
+    {
+      "id": "srt-publish-1",
+      "sourceRevision": "2c8819aa3a05c466668e6eb24747a9ba0f3540b8",
+      "startedAtUTC": "2026-12-01T06:10:32Z",
+      "service": "MediaMTX",
+      "entry": "ordinary sample debug MCP",
+      "direction": "publish",
+      "publishProtocol": "SRT",
+      "receiveProtocol": "SRT",
+      "publisher": "HaishinKit.kt",
+      "receiver": "FFmpeg",
+      "requestedObservationSeconds": 20,
+      "oneWayLatencyMillis": null,
+      "physicalOutputVerified": null,
+      "perceptualAvSyncVerified": null,
+      "mediaCriteriaPassed": true,
+      "independentStreams": [
+        {
+          "codec_type": "video",
+          "codec_name": "h264",
+          "profile": "Constrained Baseline",
+          "level": 32,
+          "width": 1280,
+          "height": 720,
+          "avg_frame_rate": "30/1"
+        },
+        {
+          "codec_type": "audio",
+          "codec_name": "aac",
+          "profile": "LC",
+          "sample_rate": "48000",
+          "channels": 2,
+          "avg_frame_rate": null
+        }
+      ],
+      "decodedVideoFrames": 529,
+      "distinctVideoHashes": 526,
+      "audio": {
+        "durationSeconds": 19.487333333333332,
+        "sampleRate": 48000,
+        "analyzedStartSeconds": 9.243666666666666,
+        "analyzedSeconds": 1.0,
+        "channels": [
+          {
+            "channel": 0,
+            "rms": 0.1411719408209233,
+            "expectedHz": 440.0,
+            "toneFraction": 0.999979154482093,
+            "passed": true
+          },
+          {
+            "channel": 1,
+            "rms": 0.14106903173604804,
+            "expectedHz": 880.0,
+            "toneFraction": 0.9999751102821064,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      "result": "OK",
+      "boundary": "FFmpeg decoded video hashes and stereo PCM; not physical output or latency",
+      "streamAtEnd": {
+        "mode": "publish",
+        "connectionState": "OPEN",
+        "protocol": "SRT",
+        "operationFailed": false,
+        "totalBytesSent": 2809104,
+        "totalBytesReceived": 0,
+        "transportLayer": "srt_transport"
+      },
+      "completedAtUTC": "2026-12-01T06:10:55Z",
+      "durationSeconds": 23.169078000006266,
+      "additionalPcmContentCheck": {
+        "boundary": "Decoded interleaved s16le PCM, not speaker output or source timestamp continuity",
+        "sampleRate": 48000,
+        "channels": 2,
+        "durationSeconds": 19.487333333333332,
+        "analyzedOneSecondWindows": 19,
+        "unexaminedTailSeconds": 0.48733333333333334,
+        "channelMinimums": [
+          {
+            "channel": 0,
+            "expectedHz": 440,
+            "minimumRms": 0.13830456198727123,
+            "minimumToneFraction": 0.7997490082261659
+          },
+          {
+            "channel": 1,
+            "expectedHz": 880,
+            "minimumRms": 0.13822638740575163,
+            "minimumToneFraction": 0.8261952118051126
+          }
+        ],
+        "passed": true
+      }
+    },
+    {
+      "id": "srt-publish-2",
+      "sourceRevision": "2c8819aa3a05c466668e6eb24747a9ba0f3540b8",
+      "startedAtUTC": "2026-12-01T06:10:55Z",
+      "service": "MediaMTX",
+      "entry": "ordinary sample debug MCP",
+      "direction": "publish",
+      "publishProtocol": "SRT",
+      "receiveProtocol": "SRT",
+      "publisher": "HaishinKit.kt",
+      "receiver": "FFmpeg",
+      "requestedObservationSeconds": 20,
+      "oneWayLatencyMillis": null,
+      "physicalOutputVerified": null,
+      "perceptualAvSyncVerified": null,
+      "mediaCriteriaPassed": true,
+      "independentStreams": [
+        {
+          "codec_type": "video",
+          "codec_name": "h264",
+          "profile": "Constrained Baseline",
+          "level": 32,
+          "width": 1280,
+          "height": 720,
+          "avg_frame_rate": null
+        },
+        {
+          "codec_type": "audio",
+          "codec_name": "aac",
+          "profile": "LC",
+          "sample_rate": "48000",
+          "channels": 2,
+          "avg_frame_rate": null
+        }
+      ],
+      "decodedVideoFrames": 529,
+      "distinctVideoHashes": 528,
+      "audio": {
+        "durationSeconds": 19.54,
+        "sampleRate": 48000,
+        "analyzedStartSeconds": 9.27,
+        "analyzedSeconds": 1.0,
+        "channels": [
+          {
+            "channel": 0,
+            "rms": 0.141104398557431,
+            "expectedHz": 440.0,
+            "toneFraction": 0.9999759618917773,
+            "passed": true
+          },
+          {
+            "channel": 1,
+            "rms": 0.14106467815095736,
+            "expectedHz": 880.0,
+            "toneFraction": 0.999976343544741,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      "result": "OK",
+      "boundary": "FFmpeg decoded video hashes and stereo PCM; not physical output or latency",
+      "streamAtEnd": {
+        "mode": "publish",
+        "connectionState": "OPEN",
+        "protocol": "SRT",
+        "operationFailed": false,
+        "totalBytesSent": 2777580,
+        "totalBytesReceived": 0,
+        "transportLayer": "srt_transport"
+      },
+      "completedAtUTC": "2026-12-01T06:11:18Z",
+      "durationSeconds": 23.127619000035338,
+      "additionalPcmContentCheck": {
+        "boundary": "Decoded interleaved s16le PCM, not speaker output or source timestamp continuity",
+        "sampleRate": 48000,
+        "channels": 2,
+        "durationSeconds": 19.54,
+        "analyzedOneSecondWindows": 19,
+        "unexaminedTailSeconds": 0.54,
+        "channelMinimums": [
+          {
+            "channel": 0,
+            "expectedHz": 440,
+            "minimumRms": 0.14047865091111156,
+            "minimumToneFraction": 0.2905013019767096
+          },
+          {
+            "channel": 1,
+            "expectedHz": 880,
+            "minimumRms": 0.14003584581353867,
+            "minimumToneFraction": 0.33691348946633337
+          }
+        ],
+        "passed": true
+      }
+    },
+    {
+      "id": "srt-receive-1",
+      "sourceRevision": "2c8819aa3a05c466668e6eb24747a9ba0f3540b8",
+      "startedAtUTC": "2026-12-01T06:12:57Z",
+      "service": "MediaMTX",
+      "entry": "ordinary sample debug MCP",
+      "direction": "receive",
+      "publishProtocol": "SRT",
+      "receiveProtocol": "SRT",
+      "publisher": "FFmpeg",
+      "receiver": "HaishinKit.kt",
+      "requestedObservationSeconds": 20,
+      "oneWayLatencyMillis": null,
+      "physicalOutputVerified": null,
+      "perceptualAvSyncVerified": null,
+      "mediaCriteriaPassed": null,
+      "fixtureSha256": "5b82ca58617d4099287da958414e45393e7b791754ba3a2314127b7d18b95137",
+      "fixtureStatus": "diagnostic",
+      "decoder": {
+        "active": true,
+        "elapsedMillis": 20934.369094,
+        "boundary": "Decoder callbacks before MediaLink scheduling; not physical display or speaker output",
+        "decodedVideoBuffers": 539,
+        "observedVideoSpanMillis": 18994.457134,
+        "decoderCallbackFps": 28.324052443540605,
+        "maximumVideoCallbackGapMillis": 348.3856660000001,
+        "decoderVideoPtsBacksteps": 0,
+        "firstDecodedVideoMillis": 1923.955626,
+        "firstDecodedAudioMillis": 596.115251,
+        "decodedAudioBuffers": 916,
+        "decodedPcmBytes": 3751936,
+        "measuredSamplesAcrossChannels": 1875968,
+        "pcmRmsAcrossChannels": 0.14053952095600958,
+        "lastAudioSampleRate": 48000,
+        "lastAudioChannels": 2,
+        "lastPcmEncoding": 2,
+        "unsupportedPcmBuffers": 0,
+        "toneVerified": null,
+        "physicalOutputVerified": null
+      },
+      "pcmAndVideoObserved": true,
+      "toneVerified": null,
+      "result": "Unverified",
+      "reason": "Decoded video/PCM observed; Android-side channel tones are not exposed by this sample revision",
+      "boundary": "Decoder callbacks before MediaLink scheduling; not physical display or speaker output",
+      "streamAtEnd": {
+        "mode": "playback",
+        "connectionState": "OPEN",
+        "protocol": "SRT",
+        "operationFailed": false,
+        "totalBytesSent": 0,
+        "totalBytesReceived": 2027472,
+        "transportLayer": "srt_transport"
+      },
+      "completedAtUTC": "2026-12-01T06:13:20Z",
+      "durationSeconds": 23.213183999992907
+    },
+    {
+      "id": "srt-receive-2",
+      "sourceRevision": "2c8819aa3a05c466668e6eb24747a9ba0f3540b8",
+      "startedAtUTC": "2026-12-01T06:13:20Z",
+      "service": "MediaMTX",
+      "entry": "ordinary sample debug MCP",
+      "direction": "receive",
+      "publishProtocol": "SRT",
+      "receiveProtocol": "SRT",
+      "publisher": "FFmpeg",
+      "receiver": "HaishinKit.kt",
+      "requestedObservationSeconds": 20,
+      "oneWayLatencyMillis": null,
+      "physicalOutputVerified": null,
+      "perceptualAvSyncVerified": null,
+      "mediaCriteriaPassed": null,
+      "fixtureSha256": "5b82ca58617d4099287da958414e45393e7b791754ba3a2314127b7d18b95137",
+      "fixtureStatus": "diagnostic",
+      "decoder": {
+        "active": true,
+        "elapsedMillis": 20907.781718,
+        "boundary": "Decoder callbacks before MediaLink scheduling; not physical display or speaker output",
+        "decodedVideoBuffers": 541,
+        "observedVideoSpanMillis": 19065.371051,
+        "decoderCallbackFps": 28.323602963482656,
+        "maximumVideoCallbackGapMillis": 251.60933300000033,
+        "decoderVideoPtsBacksteps": 0,
+        "firstDecodedVideoMillis": 1827.367209,
+        "firstDecodedAudioMillis": 847.256209,
+        "decodedAudioBuffers": 903,
+        "decodedPcmBytes": 3698688,
+        "measuredSamplesAcrossChannels": 1849344,
+        "pcmRmsAcrossChannels": 0.1405336088151845,
+        "lastAudioSampleRate": 48000,
+        "lastAudioChannels": 2,
+        "lastPcmEncoding": 2,
+        "unsupportedPcmBuffers": 0,
+        "toneVerified": null,
+        "physicalOutputVerified": null
+      },
+      "pcmAndVideoObserved": true,
+      "toneVerified": null,
+      "result": "Unverified",
+      "reason": "Decoded video/PCM observed; Android-side channel tones are not exposed by this sample revision",
+      "boundary": "Decoder callbacks before MediaLink scheduling; not physical display or speaker output",
+      "streamAtEnd": {
+        "mode": "playback",
+        "connectionState": "OPEN",
+        "protocol": "SRT",
+        "operationFailed": false,
+        "totalBytesSent": 0,
+        "totalBytesReceived": 2030612,
+        "transportLayer": "srt_transport"
+      },
+      "completedAtUTC": "2026-12-01T06:13:43Z",
+      "durationSeconds": 23.109492999967188
+    }
+  ]
+}
