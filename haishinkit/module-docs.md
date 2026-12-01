@@ -343,7 +343,7 @@ No new hosted result is claimed. The preceding physical-device Cloudflare measur
 ### Pilot measurement details
 
 - Measured SDK/sample `2c8819aa3a05c466668e6eb24747a9ba0f3540b8`, based on main `865af431`; development dependency [sample MCP PR #522](https://github.com/HaishinKit/HaishinKit.kt/pull/522). Ordinary optimized ARM64 debug APK (`isDebuggable=false`), OpenGL ES host GPU, Android Emulator `sdk_gphone64_arm64`, Android 16/API 36. MediaMTX v1.21.4 and FFmpeg/FFprobe 9.1 run on the Mac. Device-side server access uses the emulator host alias, with no hosted credentials.
-- Publishing uses live sample bars and tones. FFmpeg decodes 20 seconds to changing image hashes and stereo s16le PCM. The pilot threshold is at least 5 decoded frames per requested second, ten distinct images, and a central one-second RMS ≥0.005 plus expected-tone fraction ≥0.25 in each channel. These are functional pilot thresholds, not a 30 fps performance guarantee. Independent codec/profile reads are separate reads of the same MediaMTX path.
+- Publishing uses live sample bars and tones. FFmpeg decodes 20 seconds to changing image hashes and stereo s16le PCM. The pilot threshold is at least 100 decoded frames over each complete 20-second trial, including ten distinct images, and a central one-second RMS ≥0.005 plus expected-tone fraction ≥0.25 in each channel. These are functional pilot thresholds, not a 30 fps performance guarantee. Independent codec/profile reads are separate reads of the same MediaMTX path.
 - Android receiving uses the sample's recorded MP4 as a diagnostic FFmpeg copy source. Decoder observations are explicitly enabled before connect and sampled approximately once per second, for 20 seconds after the start request returns. First-buffer times start at the new measurement instance immediately before connection; they are neither player startup nor network latency. Callback order and gaps are before MediaLink scheduling, not displayed order or freezes.
 - The MP4 has SHA-256 `5b82ca58617d4099287da958414e45393e7b791754ba3a2314127b7d18b95137`, duration 53.531 s, H.264 Constrained Baseline L3.2/1280×720 and AAC-LC/48 kHz stereo. Its decoded PCM is 51.669 s. Central tones and all 51 complete one-second content windows passed, but ten adjacent AAC PTS intervals are ≥50 ms (largest 620 ms). It is **not an accepted common fixture**; the cause remains unassigned. PCM-content continuity does not prove timestamp continuity.
 - Android's `toneVerified` and `physicalOutputVerified` remain null. RMS alone cannot verify channel frequencies, speakers or sync. Actual receiving video codec/profile, decoder hardware/software selection and displayed marker order are not exposed here. No external live-frame clock is available, so one-way latency remains null; device clock correction cannot recover a missing source timestamp.
@@ -352,7 +352,7 @@ The chart ends at Android decoder callbacks before MediaLink. The left values ar
 
 ![Android sample first decoded buffers and callback gaps](reports/sample-mcp-startup-and-gaps.png)
 
-[Sanitized eight-trial sample measurements and fixture provenance](reports/streaming-sample-mcp-2026-12-01-measurements.json). Raw recordings, PCM, tokens and server logs remain private. Further work needs Android-side tone/content evidence and a timestamp-continuous fixture before upgrading the receiving rows to full media verification.
+<a href="reports/streaming-sample-mcp-2026-12-01-measurements.json">Sanitized eight-trial sample measurements and fixture provenance</a>. Raw recordings, PCM, tokens and server logs remain private. Further work needs Android-side tone/content evidence and a timestamp-continuous fixture before upgrading the receiving rows to full media verification.
 
 ### Previous main / physical-device measurements — separate cohort
 
@@ -469,20 +469,22 @@ The first Main+B/SRT publication is NG for observation volume: request 1 had 660
 
 The additional whole-window PCM check is separate from the predefined central one-second acceptance criterion. It found a right-channel tone fraction below 0.25 at PCM-file seconds 23–24 in local Baseline WHIP (0.2052; RMS 0.06494) and 11–12 in local HEVC+B/SRT with 300 ms Swift buffering (0.2332; RMS 0.05618). RMS exceeded the 0.005 threshold; these are spectral-threshold misses, not observed silence. The Baseline WHIP repeat passed this additional check. The common fixture's offline AAC decode passed all 60 complete one-second windows. Sender, transport, receiver and measurement contributions are not isolated; the cause remains unconfirmed and no SDK fix is claimed. Full minima, thresholds and failing windows remain in the data.
 
+A zero-window PCM check is unassessable, not an observed tone-threshold failure. The original receive-request failures and machine-readable flags are retained.
+
 28 publishing cases contain 36 receive requests. 7 cases required multiple receive requests; request numbers and failed/short attempts remain in the data. Video/audio startup begins at each receive request, not publisher connect. HLS audio is first PCM-file write; SDK audio is first decoded callback.
 
 | Route / attempt | Runner pass | Publish connect ms | First video ms | First audio ms | PCM seconds / central tone / continuity |
 |---|---|---:|---:|---:|---|
 | cloud-baseline-rtmps-1 / 1 | true | 968.2 | 4805.6 | 4813.2 | 30.0 / true / true |
-| local-baseline-rtmp-2 / 1 | false | 245.4 | — | — | — / nil / false |
+| local-baseline-rtmp-2 / 1 | false | 245.4 | — | — | 0.0 / unverified / unassessable (no PCM) |
 | local-baseline-rtmp-2 / 2 | true | 245.4 | 218.4 | 216.1 | 35.2 / true / true |
 | local-baseline-srt-1 / 1 | true | 209.1 | 2110.5 | 170.9 | 35.3 / true / true |
 | local-baseline-srt-2 / 1 | true | 156.3 | 1715.3 | 157.6 | 34.9 / true / true |
 | local-baseline-whip-1 / 1 | true | 315.3 | 1888.6 | 178.6 | 37.3 / true / false |
 | local-baseline-whip-2 / 1 | true | 411.8 | 1865.7 | 143.8 | 38.3 / true / true |
-| local-main-no-b-rtmp / 1 | false | 259.1 | — | — | — / nil / false |
+| local-main-no-b-rtmp / 1 | false | 259.1 | — | — | 0.0 / unverified / unassessable (no PCM) |
 | local-main-no-b-rtmp / 2 | true | 259.1 | 1293.3 | 26.8 | 35.4 / true / true |
-| local-main-b-rtmp / 1 | false | 254.5 | — | — | — / nil / false |
+| local-main-b-rtmp / 1 | false | 254.5 | — | — | 0.0 / unverified / unassessable (no PCM) |
 | local-main-b-rtmp / 2 | true | 254.5 | 1555.5 | 35.0 | 35.3 / true / true |
 | local-hevc-no-b-srt / 1 | true | 214.5 | 2138.8 | 153.0 | 35.3 / true / true |
 | local-hevc-b-srt / 1 | true | 242.2 | 2176.8 | 176.9 | 35.0 / true / true |
@@ -526,7 +528,7 @@ The first local targetSdk-37 attempt timed out before the publishing stage and h
 
 The original test APK targetSdk 23 was rejected by Android 17 before execution. The current fixture generator helper references a moved Swift source path, so the hash-verified common fixture was used. The private receiver was extended only to select the existing Swift `setBufferTime` API. Homebrew FFmpeg lacks SRT input, so independent SRT-path codec observations use MediaMTX RTMP remux readout. These are tool/setup adjustments, not SDK fixes. No SDK executable source was changed.
 
-[Sanitized per-trial data](reports/streaming-0.21.2-main-2026-12-01-measurements.json) retains all completed cases, every receiver request, max latency, sample counts, missing values, codec/profile observations and PCM checks. [Provenance and references](reports/streaming-0.21.2-main-2026-12-01-provenance.json) identifies the skill revision and consulted files. Secret configurations, raw logs, PCM, recordings and private playlist URLs are excluded from the SDK repository. Source skill revision: `7c630a4510d3b1d9a4343faf76475baec131cb7a`.
+<a href="reports/streaming-0.21.2-main-2026-12-01-measurements.json">Sanitized per-trial data</a> retains all completed cases, every receiver request, max latency, sample counts, missing values, codec/profile observations and PCM checks. <a href="reports/streaming-0.21.2-main-2026-12-01-provenance.json">Provenance and references</a> identifies the skill revision and consulted files. Secret configurations, raw logs, PCM, recordings and private playlist URLs are excluded from the SDK repository. Source skill revision: `7c630a4510d3b1d9a4343faf76475baec131cb7a`.
 
 ##### Evidence to collect next
 

@@ -28,7 +28,7 @@
 ## 今回の測定詳細
 
 - 対象SDK／サンプルは `2c8819aa3a05c466668e6eb24747a9ba0f3540b8`、基底mainは `865af431` です。開発中の依存先は[サンプルMCPのPR #522](https://github.com/HaishinKit/HaishinKit.kt/pull/522)。通常の最適化済みARM64 debug APK（`isDebuggable=false`）、OpenGL ES host GPU、Android Emulator `sdk_gphone64_arm64`、Android 16/API 36です。Mac上のMediaMTX v1.21.4、FFmpeg／FFprobe 9.1を使用しました。エミュレーターからホストへの経路を使い、ホスト型サービスの認証情報は使っていません。
-- Android配信はサンプルのライブのバーとトーンです。FFmpegで20秒を復号して画像ハッシュとstereo s16le PCMを取得しました。試行用の閾値は要求1秒あたり5枚以上、異なる画像10枚以上、中央1秒の各chでRMS 0.005以上・期待トーン成分0.25以上です。30fpsの性能保証をする閾値ではありません。Codec／profileは同じMediaMTXパスの別読出しで識別しました。
+- Android配信はサンプルのライブのバーとトーンです。FFmpegで20秒を復号して画像ハッシュとstereo s16le PCMを取得しました。試行用の閾値は20秒の試行全体で復号100枚以上、そのうち異なる画像10枚以上、中央1秒の各chでRMS 0.005以上・期待トーン成分0.25以上です。30fpsの性能保証をする閾値ではありません。Codec／profileは同じMediaMTXパスの別読出しで識別しました。
 - Android受信はサンプル録画MP4を診断用のFFmpegコピー送信に使用しました。接続直前に計測を有効にし、開始要求が戻ってから20秒間、約1秒ごとに回収しました。初回buffer時刻の起点は接続直前に作る新しい計測インスタンスです。プレイヤー起動時刻・ネットワーク遅延ではありません。callbackの順序と間隔はMediaLinkの前で、実表示順や画面フリーズではありません。
 - 録画MP4のSHA-256は `5b82ca58617d4099287da958414e45393e7b791754ba3a2314127b7d18b95137`、長さ53.531秒、H.264 Constrained Baseline L3.2／1280×720とAAC-LC／48kHz stereoです。復号PCMは51.669秒でした。中央トーンと完全1秒の51窓はすべて通過しましたが、隣接AAC PTS差50ms以上が10か所あり、最大620msです。**共通素材としては未合格**で、原因は未特定です。PCM内容の継続検査と時刻の連続性は別です。
 - Androidの`toneVerified`と`physicalOutputVerified`はnullです。RMSだけで左右周波数・スピーカー・同期を合格にしません。受信映像の実Codec／profile、ハードウェア／ソフトウェアdecoder、実表示の番号順も取得していません。ライブの送出時刻がないため片道遅延はnullです。時計差補正だけで欠けた起点を復元することはできません。
@@ -154,20 +154,22 @@ Main+B/SRTの初回配信は観測量不足のNGです。受信1回目は復号8
 
 追加の全1秒区間PCM検査は、事前の受け入れ条件である中央1秒検査とは別です。ローカルBaseline WHIPのPCMファイル23〜24秒で右のトーン成分比0.2052（RMS 0.06494）、HEVC+B/SRT・Swift受信300msの11〜12秒で0.2332（RMS 0.05618）となり、成分比の閾値0.25を下回りました。RMSは閾値0.005以上で、観測された無音ではなくスペクトル検査の未達です。Baseline WHIPの再配信は追加検査も通過しました。共通素材単体をAAC復号した対照は完全な1秒区間60件すべて通過しました。送信・伝送・受信・計測の寄与は分離できておらず、原因未特定です。SDKを修正済みとはしていません。最小値・閾値・不合格区間も数値資料へ保持します。
 
+解析窓が0件のPCM検査は判定不能で、実測トーンの閾値未達とは区別します。受信要求の失敗と数値資料の元のフラグは保持します。
+
 28配信ケースに受信要求36件が含まれ、複数回要求したケースは7件です。失敗・観測不足も全件保存しています。起動時間は各受信要求からで、送信接続時間とは別です。HLS音声は初回PCMファイル書込み、SDK音声は初回復号callbackです。表のPCM欄は秒数／中央トーン検査／継続検査を示します。
 
 | Route / attempt | Runner pass | Publish connect ms | First video ms | First audio ms | PCM seconds / central tone / continuity |
 |---|---|---:|---:|---:|---|
 | cloud-baseline-rtmps-1 / 1 | true | 968.2 | 4805.6 | 4813.2 | 30.0 / true / true |
-| local-baseline-rtmp-2 / 1 | false | 245.4 | — | — | — / nil / false |
+| local-baseline-rtmp-2 / 1 | false | 245.4 | — | — | 0.0 / 未確認 / 判定不能（PCMなし） |
 | local-baseline-rtmp-2 / 2 | true | 245.4 | 218.4 | 216.1 | 35.2 / true / true |
 | local-baseline-srt-1 / 1 | true | 209.1 | 2110.5 | 170.9 | 35.3 / true / true |
 | local-baseline-srt-2 / 1 | true | 156.3 | 1715.3 | 157.6 | 34.9 / true / true |
 | local-baseline-whip-1 / 1 | true | 315.3 | 1888.6 | 178.6 | 37.3 / true / false |
 | local-baseline-whip-2 / 1 | true | 411.8 | 1865.7 | 143.8 | 38.3 / true / true |
-| local-main-no-b-rtmp / 1 | false | 259.1 | — | — | — / nil / false |
+| local-main-no-b-rtmp / 1 | false | 259.1 | — | — | 0.0 / 未確認 / 判定不能（PCMなし） |
 | local-main-no-b-rtmp / 2 | true | 259.1 | 1293.3 | 26.8 | 35.4 / true / true |
-| local-main-b-rtmp / 1 | false | 254.5 | — | — | — / nil / false |
+| local-main-b-rtmp / 1 | false | 254.5 | — | — | 0.0 / 未確認 / 判定不能（PCMなし） |
 | local-main-b-rtmp / 2 | true | 254.5 | 1555.5 | 35.0 | 35.3 / true / true |
 | local-hevc-no-b-srt / 1 | true | 214.5 | 2138.8 | 153.0 | 35.3 / true / true |
 | local-hevc-b-srt / 1 | true | 242.2 | 2176.8 | 176.9 | 35.0 / true / true |
