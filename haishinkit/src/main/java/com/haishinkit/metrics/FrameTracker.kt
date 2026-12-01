@@ -4,6 +4,7 @@ import android.util.Log
 import kotlin.math.pow
 import kotlin.math.sqrt
 
+/** Debug frame-interval diagnostics. Tracking and reset are serialized independently per media track. */
 class FrameTracker {
     private class Frame(
         val type: String,
@@ -13,6 +14,7 @@ class FrameTracker {
         private var timestamp = DEFAULT_TIMESTAMP
         private var timestamps = ArrayList<Long>()
 
+        @Synchronized
         fun doFrame(frameTimeNanos: Long) {
             val diff: Long
             count += 1
@@ -40,6 +42,7 @@ class FrameTracker {
             timestamp = frameTimeNanos
         }
 
+        @Synchronized
         fun clear() {
             count = 0
             rotated = DEFAULT_TIMESTAMP
@@ -63,6 +66,11 @@ class FrameTracker {
     private var audio = Frame("audio")
     private var video = Frame("video")
 
+    /**
+     * Records one frame in the selected track. Concurrent reset cannot invalidate its statistics.
+     * @param type [TYPE_AUDIO] or [TYPE_VIDEO]. Other values are ignored.
+     * @param timestamp Monotonic timestamp in milliseconds, using one clock per track.
+     */
     fun track(
         type: Int,
         timestamp: Long,
@@ -78,15 +86,21 @@ class FrameTracker {
         }
     }
 
+    /** Resets both tracks, waiting for each track's active statistics calculation to complete. */
     fun clear() {
         audio.clear()
         video.clear()
     }
 
+    /** Track identifiers and diagnostic logging configuration. */
     companion object {
+        /** Selects encoded/decoded audio frame intervals. */
         const val TYPE_AUDIO = 0
+
+        /** Selects encoded/decoded video frame intervals. */
         const val TYPE_VIDEO = 1
 
+        /** Whether interval summaries are logged each second of the supplied timestamp clock. */
         const val VERBOSE = true
         private val TAG = FrameTracker::class.java.simpleName
         private const val DEFAULT_TIMESTAMP = -1L
