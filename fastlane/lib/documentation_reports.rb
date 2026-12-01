@@ -1,22 +1,12 @@
 require 'fileutils'
 
 module DocumentationReports
-  def self.add_redirect(directory, required: true, source_directory: File.expand_path('../..', __dir__))
+  def self.add_redirect(directory, required: true)
     page = File.join(directory, 'haishinkit', 'index.html')
     unless File.file?(page) && File.read(page).match?(/id=["']streaming-compatibility["']/)
       return false unless required
 
       raise 'Generated HaishinKit documentation is missing the compatibility report anchor'
-    end
-
-    # Report images use paths relative to the generated module page.
-    assets = Dir.glob(File.join(source_directory, 'haishinkit', 'reports', '*')).select do |path|
-      File.file?(path) && %w[.png .svg .json].include?(File.extname(path))
-    end
-    unless assets.empty?
-      report_assets = File.join(File.dirname(page), 'reports')
-      FileUtils.mkdir_p(report_assets)
-      FileUtils.cp(assets, report_assets)
     end
 
     destination = File.join(directory, 'reports')

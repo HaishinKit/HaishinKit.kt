@@ -100,7 +100,7 @@ lane :document do |options|
   UI.user_error!('Generated documentation is missing') unless File.file?(File.join(docs, 'index.html'))
   report_source = File.join(source, 'haishinkit', 'module-docs.md')
   has_report = File.file?(report_source) && File.read(report_source).include?('id="streaming-compatibility"')
-  DocumentationReports.add_redirect(docs, required: has_report, source_directory: source)
+  DocumentationReports.add_redirect(docs, required: has_report)
 
   # Dokka keeps the README's relative screenshot links but does not copy the images.
   # Use the release checkout so a republish keeps that release's screenshots.
