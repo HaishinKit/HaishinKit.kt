@@ -255,7 +255,7 @@ fun CameraScreen(
         modifier = modifier,
         pictureInPicture = pictureInPicture,
         preview = { expanded ->
-            StudioPreviewFrame(expanded || viewModel.loadedSceneSize != null, viewModel.compositionSize.width.toFloat() / viewModel.compositionSize.height) {
+            StudioPreviewFrame(expanded || viewModel.loadedSceneSize != null || viewModel.testSignalEnabled, viewModel.compositionSize.width.toFloat() / viewModel.compositionSize.height) {
                 Box(
                     modifier =
                         Modifier.fillMaxSize().pointerInput(viewModel, configuration.orientation, viewModel.sceneFileBusy, viewModel.testSignalEnabled) {

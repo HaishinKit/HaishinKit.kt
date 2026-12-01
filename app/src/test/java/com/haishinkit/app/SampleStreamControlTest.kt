@@ -13,6 +13,34 @@ import org.junit.Test
 
 class SampleStreamControlTest {
     @Test
+    fun rejectedDuplicateStartDoesNotEndTheActiveMeasurement() =
+        runBlocking {
+            var completions = 0
+            var connects = 0
+            val session =
+                object : StreamSession {
+                    override val stream: Stream get() = error("No media allocation")
+                    override val readyState = MutableStateFlow(StreamSession.ReadyState.CLOSED)
+                    override val isConnected: Boolean get() = readyState.value == StreamSession.ReadyState.OPEN
+
+                    override suspend fun connect(): Result<Unit> {
+                        connects++
+                        readyState.value = StreamSession.ReadyState.OPEN
+                        return Result.success(Unit)
+                    }
+
+                    override suspend fun close(): Result<Unit> = Result.success(Unit)
+                }
+            val control = SampleStreamControl(StreamSession.Mode.PLAYBACK, { session }, { Result.success(Unit) })
+            control.connectionAttemptFinished = { completions++ }
+            control.connect().getOrThrow()
+            assertTrue(control.connect().isFailure)
+            assertEquals(1, connects)
+            assertEquals(1, completions)
+            assertEquals(StreamSession.ReadyState.OPEN, session.readyState.value)
+        }
+
+    @Test
     fun stopInvalidatesAStartWaitingForSessionReplacement() =
         runBlocking {
             val refreshing = CompletableDeferred<Unit>()

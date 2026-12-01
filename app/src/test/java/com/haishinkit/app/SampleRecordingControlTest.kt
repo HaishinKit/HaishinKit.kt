@@ -8,6 +8,23 @@ import java.nio.file.Files
 
 class SampleRecordingControlTest {
     @Test
+    fun reclaimsAbandonedClipsBeforeFirstRecordingWithoutDeletingCurrentProcessFiles() {
+        val root = Files.createTempDirectory("signal-cache").toFile()
+        try {
+            val directory = root.resolve("interop-signals").apply { mkdirs() }
+            val abandoned = directory.resolve("test-signal-abandoned.mp4").apply { writeText("old") }
+            val other = directory.resolve("other.mp4").apply { writeText("unrelated") }
+            val first = SampleRecordingControl.createSignalFile(root)
+            assertFalse(abandoned.exists())
+            assertTrue(other.exists())
+            SampleRecordingControl.createSignalFile(root)
+            assertTrue(first.exists())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun signalToolCannotStopOrMislabelAnOrdinaryRecording() {
         var active = false
         var stops = 0

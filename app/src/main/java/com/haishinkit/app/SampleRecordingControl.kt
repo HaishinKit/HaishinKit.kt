@@ -81,4 +81,19 @@ internal class SampleRecordingControl(
                 isRecording = recording()
             }
         }
+
+    companion object {
+        private val initializedDirectories = mutableSetOf<File>()
+
+        /** Reclaim only this feature's abandoned clips once per process, before creating any new clip. */
+        @Synchronized
+        fun createSignalFile(cacheDir: File): File {
+            val directory = File(cacheDir, "interop-signals")
+            check(directory.isDirectory || directory.mkdirs()) { "Could not prepare the signal recording cache." }
+            if (initializedDirectories.add(directory)) {
+                directory.listFiles()?.filter { it.name.startsWith("test-signal-") && it.extension == "mp4" }?.forEach { it.delete() }
+            }
+            return File.createTempFile("test-signal-", ".mp4", directory)
+        }
+    }
 }

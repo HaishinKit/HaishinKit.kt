@@ -302,6 +302,8 @@ Keep the file private/local; publish sanitized measurements, not raw recordings.
 
 Generated clip storage holds at most the current candidate and the latest finalized
 recording. A replacement is committed on successful stop, then the superseded clip
-is removed; clearing the ViewModel removes owned temporary clips. Export the clip
+is removed; clearing the ViewModel removes owned temporary clips. Abandoned clips
+in the dedicated signal cache are reclaimed before the first recording in a new
+process. Export the clip
 before clearing the screen's ViewModel. Normal user recordings are neither exposed
 nor deleted by these tools, and the generated-recording stop tool cannot stop them.

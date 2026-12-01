@@ -379,15 +379,47 @@ class CameraViewModel(
                         mixer.screen.frame = Rect(0, 0, 1280, 720)
                         testSignal.frame = Rect(0, 0, 1280, 720)
                         mixer.screen.addChild(testSignal)
+                        testSignalEnabled = true
                     } else {
+                        // Keep the selected signal intact until both camera and microphone reopen.
+                        try {
+                            val normalSize = cameraCompositionSize(application.resources.configuration)
+                            mixer.screen.frame = Rect(0, 0, normalSize.width, normalSize.height)
+                            noiseComparisonActive = signalNoiseSettings.first
+                            noiseReductionEnabled = signalNoiseSettings.second
+                            noiseReduction.setEnabled(noiseReductionEnabled)
+                            mainCameraSource = suspendedMainCameraSource
+                            if (frontCameraObject != null) {
+                                addFrontCamera(Offset.Zero, restoring = true)?.let { error(it) }
+                            } else {
+                                val camera = selectedCamera.value
+                                val allowed = application.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                                val source = if (allowed && camera != null) mainCameraSource.replacement(application, camera.id) else null
+                                mixer.attachVideo(0, source).getOrThrow()
+                                source?.copyRequestedControlsFrom(suspendedMainCameraSource)
+                                mainCameraSource = source
+                            }
+                            if (application.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                attachMicrophone().getOrThrow()
+                            } else {
+                                mixer.attachAudio(0, null).getOrThrow()
+                            }
+                        } catch (cause: Exception) {
+                            // Reopening can fail temporarily (for example, another app owns the camera).
+                            // Leave the source selection retryable and restore the working test source.
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                                mixer.attachVideos(mapOf(0 to null, FRONT_CAMERA_TRACK to null))
+                                mainCameraSource = null
+                                mixer.screen.frame = Rect(0, 0, 1280, 720)
+                                noiseComparisonActive = false
+                                noiseReductionEnabled = false
+                                noiseReduction.setEnabled(false)
+                                mixer.attachAudio(0, testSignalAudio)
+                            }
+                            throw cause
+                        }
                         mixer.screen.removeChild(testSignal)
-                        mixer.attachAudio(0, null).getOrThrow()
-                    }
-                    testSignalEnabled = enabled
-                    if (!enabled) {
-                        noiseComparisonActive = signalNoiseSettings.first
-                        noiseReductionEnabled = signalNoiseSettings.second
-                        noiseReduction.setEnabled(noiseReductionEnabled)
+                        testSignalEnabled = false
                         signalVideoSettings?.let { (stream, size) ->
                             if (stream === session?.stream) {
                                 stream.videoSetting.width = size.first
@@ -396,24 +428,12 @@ class CameraViewModel(
                             }
                         }
                         signalVideoSettings = null
-                        mainCameraSource = suspendedMainCameraSource
-                        if (frontCameraObject != null) {
-                            addFrontCamera(Offset.Zero, restoring = true)?.let { error(it) }
-                        } else {
-                            val camera = selectedCamera.value
-                            val allowed = application.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-                            val source = if (allowed && camera != null) mainCameraSource.replacement(application, camera.id) else null
-                            mixer.attachVideo(0, source).getOrThrow()
-                            source?.copyRequestedControlsFrom(suspendedMainCameraSource)
-                            mainCameraSource = source
-                        }
                         suspendedMainCameraSource = null
                     }
                 }
             }
             if (!enabled) {
                 onConfigurationChanged(application.resources.configuration)
-                if (application.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) selectAudioDevice()
             }
             return Result.success(Unit)
         } catch (cause: CancellationException) {
@@ -434,7 +454,7 @@ class CameraViewModel(
             check(testSignalEnabled) { "Select the test signal first." }
             check(AssetScreenObject.findAssets(mixer.screen).isEmpty()) { "Remove asset audio sources before recording a reference signal." }
             check(!recorder.isRecording)
-            val file = java.io.File.createTempFile("test-signal-", ".mp4", application.cacheDir)
+            val file = SampleRecordingControl.createSignalFile(application.cacheDir)
             recordingControl.startSignal(file).getOrThrow()
         }
 
@@ -752,16 +772,12 @@ class CameraViewModel(
             if (testSignalEnabled) {
                 Size(1280, 720)
             } else {
-                loadedSceneSize ?: when (configuration.orientation) {
-                    Configuration.ORIENTATION_PORTRAIT -> Size(Screen.DEFAULT_HEIGHT, Screen.DEFAULT_WIDTH)
-                    Configuration.ORIENTATION_LANDSCAPE -> Size(Screen.DEFAULT_WIDTH, Screen.DEFAULT_HEIGHT)
-                    else -> return
-                }
+                cameraCompositionSize(configuration)
             }
         mixer.screen.frame = Rect(0, 0, composition.width, composition.height)
         if (testSignalEnabled) testSignal.frame = Rect(0, 0, composition.width, composition.height)
         compositionSize = composition
-        if (loadedSceneSize == null) screenObjectDragController.fitObjectsToScreen(composition)
+        if (loadedSceneSize == null && !testSignalEnabled) screenObjectDragController.fitObjectsToScreen(composition)
     }
 
     fun takeSnapShot(context: Context) {
@@ -880,6 +896,12 @@ class CameraViewModel(
             mixer.screen.unregisterCallback(callback)
         }
     }
+
+    private fun cameraCompositionSize(configuration: Configuration): Size =
+        loadedSceneSize ?: when (configuration.orientation) {
+            Configuration.ORIENTATION_LANDSCAPE -> Size(Screen.DEFAULT_WIDTH, Screen.DEFAULT_HEIGHT)
+            else -> Size(Screen.DEFAULT_HEIGHT, Screen.DEFAULT_WIDTH)
+        }
 
     private suspend fun attachMicrophone(): Result<Unit> =
         if (noiseComparisonActive) {

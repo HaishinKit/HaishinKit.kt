@@ -51,6 +51,7 @@ internal class SampleStreamControl(
     suspend fun connect(): Result<Unit> =
         operation {
             var connected = false
+            var attemptStarted = false
             try {
                 check(editable()) { "Finish the current scene operation first." }
                 check(currentSession?.readyState?.value?.let { it != StreamSession.ReadyState.CLOSED } != true) { "Stop the stream first." }
@@ -60,11 +61,12 @@ internal class SampleStreamControl(
                 val current = checkNotNull(currentSession) { "The stream is not ready." }
                 check(current.readyState.value == StreamSession.ReadyState.CLOSED) { "The stream is already connecting or connected." }
                 prepare().getOrThrow()
+                attemptStarted = true
                 beforeConnect?.invoke(current)
                 current.connect().getOrThrow()
                 connected = true
             } finally {
-                connectionAttemptFinished?.invoke(connected)
+                if (attemptStarted) connectionAttemptFinished?.invoke(connected)
             }
         }
 
