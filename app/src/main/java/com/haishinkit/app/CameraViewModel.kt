@@ -124,8 +124,7 @@ class CameraViewModel(
     internal var noiseReductionError: String? by mutableStateOf(null)
         private set
 
-    internal var isRecording by mutableStateOf(false)
-        private set
+    internal val isRecording: Boolean get() = recordingControl.isRecording
 
     internal var testSignalEnabled by mutableStateOf(false)
         private set
@@ -143,8 +142,10 @@ class CameraViewModel(
             it.testSignalSelected = { testSignalEnabled }
             it.recordingActive = { isRecording }
             it.startSignalRecording = ::startSignalRecording
-            it.stopRecording = ::stopRecording
-            it.signalRecording = { signalRecording }
+            it.signalRecording = { recordingControl.completedSignalFile }
+            it.signalRecordingStatus = { recordingControl.currentSignalFile }
+            it.signalRecordingActive = { recordingControl.isSignalRecording }
+            it.stopSignalRecording = { recordingControl.stopSignal() }
         }
     }
 
@@ -161,7 +162,22 @@ class CameraViewModel(
         }
     private val noiseReduction = MicrophoneNoiseReduction(microphoneSource)
     private var frontCameraObject: VideoScreenObject? = null
-    private var signalRecording: java.io.File? = null
+    private val recordingControl by lazy {
+        SampleRecordingControl(
+            { recorder.isRecording },
+            { file ->
+                check(!sceneFileBusy && dynamicRangeMode == com.haishinkit.graphics.DynamicRangeMode.SDR) { "Recording requires an idle SDR scene." }
+                recorder.videoSetting.width = if (testSignalEnabled) 1280 else com.haishinkit.codec.VideoCodec.DEFAULT_WIDTH
+                recorder.videoSetting.height = if (testSignalEnabled) 720 else com.haishinkit.codec.VideoCodec.DEFAULT_HEIGHT
+                recorder.videoSetting.frameRate = 30
+                recorder.startRecording(file.toString(), android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            },
+            { recorder.stopRecording() },
+        )
+    }
+    private var signalNoiseSettings = false to false
+    private var suspendedMainCameraSource: Camera2Source? = null
+    private var signalVideoSettings: Pair<com.haishinkit.stream.Stream, Triple<Int, Int, Int>>? = null
     private val testSignal = TestSignalScreenObject()
     private val testSignalAudio get() = testSignal.audioSource
     private var sessionSettings: Preference.SessionSettings? = null
@@ -349,12 +365,17 @@ class CameraViewModel(
                 audioLock.withLock {
                     if (enabled) {
                         mixer.attachVideos(mapOf(0 to null, FRONT_CAMERA_TRACK to null)).getOrThrow()
+                        suspendedMainCameraSource = mainCameraSource
                         mainCameraSource = null
-                        removeFrontCameraObject()
                         mixer.attachAudio(0, testSignalAudio).getOrThrow()
+                        signalNoiseSettings = noiseComparisonActive to noiseReductionEnabled
                         noiseComparisonActive = false
                         noiseReductionEnabled = false
                         noiseReduction.setEnabled(false)
+                        screenObjectDragController.clearFocus()
+                        webSceneGeneration.incrementAndGet()
+                        webEditorRequest = null
+                        compositionSize = Size(1280, 720)
                         mixer.screen.frame = Rect(0, 0, 1280, 720)
                         testSignal.frame = Rect(0, 0, 1280, 720)
                         mixer.screen.addChild(testSignal)
@@ -363,11 +384,35 @@ class CameraViewModel(
                         mixer.attachAudio(0, null).getOrThrow()
                     }
                     testSignalEnabled = enabled
+                    if (!enabled) {
+                        noiseComparisonActive = signalNoiseSettings.first
+                        noiseReductionEnabled = signalNoiseSettings.second
+                        noiseReduction.setEnabled(noiseReductionEnabled)
+                        signalVideoSettings?.let { (stream, size) ->
+                            if (stream === session?.stream) {
+                                stream.videoSetting.width = size.first
+                                stream.videoSetting.height = size.second
+                                stream.videoSetting.frameRate = size.third
+                            }
+                        }
+                        signalVideoSettings = null
+                        mainCameraSource = suspendedMainCameraSource
+                        if (frontCameraObject != null) {
+                            addFrontCamera(Offset.Zero, restoring = true)?.let { error(it) }
+                        } else {
+                            val camera = selectedCamera.value
+                            val allowed = application.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                            val source = if (allowed && camera != null) mainCameraSource.replacement(application, camera.id) else null
+                            mixer.attachVideo(0, source).getOrThrow()
+                            source?.copyRequestedControlsFrom(suspendedMainCameraSource)
+                            mainCameraSource = source
+                        }
+                        suspendedMainCameraSource = null
+                    }
                 }
             }
             if (!enabled) {
                 onConfigurationChanged(application.resources.configuration)
-                selectCameraDevice(selectedCamera.value)
                 if (application.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) selectAudioDevice()
             }
             return Result.success(Unit)
@@ -380,28 +425,9 @@ class CameraViewModel(
         }
     }
 
-    internal fun startRecording(file: java.io.File): Result<Unit> =
-        runCatching {
-            check(!sceneFileBusy && dynamicRangeMode == com.haishinkit.graphics.DynamicRangeMode.SDR) { "Recording requires an idle SDR scene." }
-            check(!recorder.isRecording)
-            try {
-                recorder.videoSetting.width = if (testSignalEnabled) 1280 else com.haishinkit.codec.VideoCodec.DEFAULT_WIDTH
-                recorder.videoSetting.height = if (testSignalEnabled) 720 else com.haishinkit.codec.VideoCodec.DEFAULT_HEIGHT
-                recorder.videoSetting.frameRate = 30
-                recorder.startRecording(file.toString(), android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-            } finally {
-                isRecording = recorder.isRecording
-            }
-        }
+    internal fun startRecording(file: java.io.File): Result<Unit> = recordingControl.startUser(file)
 
-    internal fun stopRecording(): Result<Unit> =
-        runCatching {
-            try {
-                recorder.stopRecording()
-            } finally {
-                isRecording = recorder.isRecording
-            }
-        }
+    internal fun stopRecording(): Result<Unit> = recordingControl.stopAny()
 
     internal fun startSignalRecording(): Result<Unit> =
         runCatching {
@@ -409,13 +435,7 @@ class CameraViewModel(
             check(AssetScreenObject.findAssets(mixer.screen).isEmpty()) { "Remove asset audio sources before recording a reference signal." }
             check(!recorder.isRecording)
             val file = java.io.File.createTempFile("test-signal-", ".mp4", application.cacheDir)
-            try {
-                startRecording(file).getOrThrow()
-                signalRecording = file
-            } catch (cause: Exception) {
-                if (!recorder.isRecording) file.delete()
-                throw cause
-            }
+            recordingControl.startSignal(file).getOrThrow()
         }
 
     internal fun preparePublishing(): Result<Unit> =
@@ -423,6 +443,10 @@ class CameraViewModel(
             val current = checkNotNull(session) { "The stream is not ready." }
             check(current.readyState.value == StreamSession.ReadyState.CLOSED) { "The stream is already connecting or publishing." }
             if (testSignalEnabled) {
+                if (signalVideoSettings?.first !== current.stream) {
+                    val video = current.stream.videoSetting
+                    signalVideoSettings = current.stream to Triple(video.width, video.height, video.frameRate)
+                }
                 current.stream.videoSetting.width = 1280
                 current.stream.videoSetting.height = 720
                 current.stream.videoSetting.frameRate = 30
@@ -606,6 +630,7 @@ class CameraViewModel(
     }
 
     internal fun removeFocusedScreenObject() {
+        if (sceneFileBusy || testSignalEnabled) return
         val target = screenObjectDragController.focusedObject ?: return
         val activeFront = frontCameraObject
         if (activeFront != null && (target === activeFront || (target is ScreenObjectContainer && activeFront in target.findByClass(VideoScreenObject::class.java)))) {
@@ -827,6 +852,7 @@ class CameraViewModel(
         webSceneGeneration.incrementAndGet()
         onCompositionStopping?.invoke()
         ingestDiscovery.stop()
+        recordingControl.dispose()
         DebugFrameCapture.detach(this)
         session?.stream?.dispose()
         RendererPreference.unregister(this)
@@ -887,8 +913,11 @@ class CameraViewModel(
         }
     }
 
-    private suspend fun addFrontCamera(position: Offset): String? {
-        if (frontCameraObject != null) return "A front camera is already on the screen."
+    private suspend fun addFrontCamera(
+        position: Offset,
+        restoring: Boolean = false,
+    ): String? {
+        if (frontCameraObject != null && !restoring) return "A front camera is already on the screen."
         val context = application.applicationContext
         if (context.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             return "Allow camera access to add the front camera."
@@ -912,7 +941,7 @@ class CameraViewModel(
                     combinations.any { mainCamera.id in it && camera.id in it }
             } ?: return "This back camera cannot run at the same time as a front camera."
 
-        val restoredOverlay = mixer.screen.findByClass(VideoScreenObject::class.java).firstOrNull { it.track == FRONT_CAMERA_TRACK }
+        val restoredOverlay = frontCameraObject ?: mixer.screen.findByClass(VideoScreenObject::class.java).firstOrNull { it.track == FRONT_CAMERA_TRACK }
         val overlay =
             restoredOverlay ?: VideoScreenObject().apply {
                 cornerRadius = 22f

@@ -18,6 +18,7 @@ import kotlinx.serialization.json.put
 
 /** Main-thread adapter to the visible sample screen, never an independent test session. */
 internal object SampleStreamTools {
+    private val observerScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Default)
     private var metricsEnabled = false
     private var metrics: SamplePlaybackMetrics? = null
     private var control: SampleStreamControl? = null
@@ -28,12 +29,24 @@ internal object SampleStreamTools {
         if (this.control === control) return
         this.control?.beforeConnect = null
         this.control?.beforeClose = null
+        this.control?.connectionAttemptFinished = null
         metrics?.stop()
         this.control = control
         control.beforeClose = { metrics?.stop() }
+        control.connectionAttemptFinished = { connected ->
+            if (!connected || control.currentSession?.readyState?.value == StreamSession.ReadyState.CLOSED) metrics?.stop()
+        }
         control.beforeConnect = { session ->
             metrics?.stop()
-            metrics = if (metricsEnabled && control.mode == StreamSession.Mode.PLAYBACK) SamplePlaybackMetrics().also { it.attach(session.stream) } else null
+            metrics =
+                if (metricsEnabled && control.mode == StreamSession.Mode.PLAYBACK) {
+                    SamplePlaybackMetrics().also {
+                        it.attach(session.stream)
+                        it.observeEnd(session.readyState, observerScope)
+                    }
+                } else {
+                    null
+                }
         }
     }
 
@@ -41,6 +54,7 @@ internal object SampleStreamTools {
         if (this.control === control) {
             control.beforeConnect = null
             control.beforeClose = null
+            control.connectionAttemptFinished = null
             metrics?.stop()
             this.control = null
         }
@@ -122,7 +136,12 @@ internal object SampleStreamTools {
                         check(!selected.busy)
                         metricsEnabled = true
                         metrics?.stop()
-                        metrics = SamplePlaybackMetrics().also { it.attach(checkNotNull(selected.currentSession).stream) }
+                        metrics =
+                            SamplePlaybackMetrics().also { tracker ->
+                                val session = checkNotNull(selected.currentSession)
+                                tracker.attach(session.stream)
+                                tracker.observeEnd(session.readyState, observerScope)
+                            }
                     }
                     "stop" -> {
                         metricsEnabled = false

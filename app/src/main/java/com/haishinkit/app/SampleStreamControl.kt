@@ -4,7 +4,7 @@ import com.haishinkit.stream.StreamSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 
-/** Shared by the sample's buttons and its debug MCP adapter; owns no separate stream. */
+/** Main-thread actions shared by the sample buttons and debug MCP, with no separate stream. */
 internal class SampleStreamControl(
     val mode: StreamSession.Mode,
     private val session: () -> StreamSession?,
@@ -22,18 +22,22 @@ internal class SampleStreamControl(
     var testSignalSelected: (() -> Boolean)? = null
     var recordingActive: (() -> Boolean)? = null
     var startSignalRecording: (() -> Result<Unit>)? = null
-    var stopRecording: (() -> Result<Unit>)? = null
+    var signalRecordingStatus: (() -> java.io.File?)? = null
+    var signalRecordingActive: (() -> Boolean)? = null
+    var stopSignalRecording: (() -> Result<Unit>)? = null
     var signalRecording: (() -> java.io.File?)? = null
     var beforeConnect: ((StreamSession) -> Unit)? = null
+    var connectionAttemptFinished: ((Boolean) -> Unit)? = null
     var beforeClose: (() -> Unit)? = null
 
     private val operations = Mutex()
+    private var stopGeneration = 0L
 
     suspend fun configure(preference: Preference): Result<Unit> =
         operation {
             check(editable()) { "Finish the current scene operation first." }
             check(currentSession?.readyState?.value?.let { it != StreamSession.ReadyState.CLOSED } != true) { "Stop the stream before changing its settings." }
-            preference.sessionSettings(mode) // Validate before changing the sample's shared settings.
+            preference.sessionSettings(mode)
             val previous = Preference.shared
             Preference.shared = preference
             try {
@@ -46,18 +50,27 @@ internal class SampleStreamControl(
 
     suspend fun connect(): Result<Unit> =
         operation {
-            check(editable()) { "Finish the current scene operation first." }
-            check(currentSession?.readyState?.value?.let { it != StreamSession.ReadyState.CLOSED } != true) { "Stop the stream first." }
-            refresh().getOrThrow()
-            val current = checkNotNull(currentSession) { "The stream is not ready." }
-            check(current.readyState.value == StreamSession.ReadyState.CLOSED) { "The stream is already connecting or connected." }
-            prepare().getOrThrow()
-            beforeConnect?.invoke(current)
-            current.connect().getOrThrow()
+            var connected = false
+            try {
+                check(editable()) { "Finish the current scene operation first." }
+                check(currentSession?.readyState?.value?.let { it != StreamSession.ReadyState.CLOSED } != true) { "Stop the stream first." }
+                val generation = stopGeneration
+                refresh().getOrThrow()
+                check(generation == stopGeneration) { "Start was cancelled by a stop request." }
+                val current = checkNotNull(currentSession) { "The stream is not ready." }
+                check(current.readyState.value == StreamSession.ReadyState.CLOSED) { "The stream is already connecting or connected." }
+                prepare().getOrThrow()
+                beforeConnect?.invoke(current)
+                current.connect().getOrThrow()
+                connected = true
+            } finally {
+                connectionAttemptFinished?.invoke(connected)
+            }
         }
 
-    // Close remains callable while connect is suspended (SRT/RTC support cancellation).
+    // Close remains callable while refresh/connect is suspended.
     suspend fun close(): Result<Unit> {
+        stopGeneration++
         beforeClose?.invoke()
         onStop()
         return try {

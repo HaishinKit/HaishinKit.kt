@@ -35,13 +35,13 @@ internal object SampleRecordingTools {
                 check(!control.busy)
                 when (action.content) {
                     "start" -> checkNotNull(control.startSignalRecording)().getOrThrow()
-                    "stop" -> checkNotNull(control.stopRecording)().getOrThrow()
+                    "stop" -> checkNotNull(control.stopSignalRecording)().getOrThrow()
                     "status" -> Unit
                     else -> error("Invalid action")
                 }
-                val file = control.signalRecording?.invoke()
+                val file = control.signalRecordingStatus?.invoke()
                 buildJsonObject {
-                    put("recording", control.recordingActive?.invoke() == true)
+                    put("recording", control.signalRecordingActive?.invoke() == true)
                     if (file != null) {
                         put("fileName", file.name)
                         put("bytes", file.length())

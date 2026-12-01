@@ -13,6 +13,40 @@ import org.junit.Test
 
 class SampleStreamControlTest {
     @Test
+    fun stopInvalidatesAStartWaitingForSessionReplacement() =
+        runBlocking {
+            val refreshing = CompletableDeferred<Unit>()
+            val resume = CompletableDeferred<Unit>()
+            var connects = 0
+            val session =
+                object : StreamSession {
+                    override val stream: Stream get() = error("No media allocation")
+                    override val readyState = MutableStateFlow(StreamSession.ReadyState.CLOSED)
+                    override val isConnected = false
+
+                    override suspend fun connect(): Result<Unit> {
+                        connects++
+                        return Result.success(Unit)
+                    }
+
+                    override suspend fun close(): Result<Unit> = Result.success(Unit)
+                }
+            val control =
+                SampleStreamControl(StreamSession.Mode.PUBLISH, { session }, {
+                    refreshing.complete(Unit)
+                    resume.await()
+                    Result.success(Unit)
+                })
+            val pending = async { control.connect() }
+            refreshing.await()
+            control.close().getOrThrow()
+            resume.complete(Unit)
+            assertTrue(pending.await().isFailure)
+            assertEquals(0, connects)
+            assertFalse(control.busy)
+        }
+
+    @Test
     fun controlsUseTheProvidedSessionAndPermitStopWhileConnectIsPending() =
         runBlocking {
             val connecting = CompletableDeferred<Unit>()

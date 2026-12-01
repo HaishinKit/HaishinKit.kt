@@ -3,6 +3,9 @@ package com.haishinkit.app
 import android.media.AudioFormat
 import com.haishinkit.stream.Stream
 import com.haishinkit.stream.StreamPlaybackObserver
+import com.haishinkit.stream.StreamSession
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -13,6 +16,7 @@ import kotlin.math.sqrt
 
 /** Bounded, opt-in decoder observations. Stores numbers only, never PCM or camera images. */
 internal class SamplePlaybackMetrics : StreamPlaybackObserver {
+    private var endObserver: kotlinx.coroutines.Job? = null
     private val startedNanos = System.nanoTime()
     private var active = true
     private var stoppedNanos: Long? = null
@@ -40,9 +44,23 @@ internal class SamplePlaybackMetrics : StreamPlaybackObserver {
     }
 
     @Synchronized
+    fun observeEnd(
+        states: kotlinx.coroutines.flow.StateFlow<StreamSession.ReadyState>,
+        scope: kotlinx.coroutines.CoroutineScope,
+    ) {
+        endObserver?.cancel()
+        endObserver =
+            scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                states.drop(1).collect { if (it == StreamSession.ReadyState.CLOSED) stop() }
+            }
+    }
+
+    @Synchronized
     fun stop() {
         if (active) stoppedNanos = System.nanoTime()
         active = false
+        endObserver?.cancel()
+        endObserver = null
         observedStream?.let { if (it.playbackObserver === this) it.playbackObserver = null }
         observedStream = null
     }

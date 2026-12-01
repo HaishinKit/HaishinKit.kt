@@ -267,7 +267,8 @@ They keep bounded numerical counters, never PCM recordings or image histories.
 Enable them on the Playback screen before starting; each subsequent connection
 starts a fresh measurement baseline while enabled. Reset establishes another
 baseline; stop disables subsequent tracking, preserves the last snapshot and
-ignores in-flight late callbacks. Closing the stream or leaving the screen also
+ignores in-flight late callbacks. Connection failure, asynchronous session closure,
+closing the stream, or leaving the screen also
 stops the current tracker.
 
 The snapshot includes first decoded output times relative to the baseline,
@@ -298,3 +299,9 @@ publisher's actual output codec/profile separately from the file's codec. Record
 its loop/restart boundaries; a clip's recorded timestamps are not live wall-clock
 markers and cannot by themselves yield network latency or physical A/V sync.
 Keep the file private/local; publish sanitized measurements, not raw recordings.
+
+Generated clip storage holds at most the current candidate and the latest finalized
+recording. A replacement is committed on successful stop, then the superseded clip
+is removed; clearing the ViewModel removes owned temporary clips. Export the clip
+before clearing the screen's ViewModel. Normal user recordings are neither exposed
+nor deleted by these tools, and the generated-recording stop tool cannot stop them.

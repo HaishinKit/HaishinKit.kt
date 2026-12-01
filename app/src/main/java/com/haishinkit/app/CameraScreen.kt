@@ -94,6 +94,12 @@ fun CameraScreen(
     var editingText by remember { mutableStateOf<TextScreenObject?>(null) }
     val editingWeb = viewModel.webEditorRequest
     var insertionPosition by remember { mutableStateOf<Offset?>(null) }
+    LaunchedEffect(viewModel.testSignalEnabled) {
+        if (viewModel.testSignalEnabled) {
+            editingText = null
+            insertionPosition = null
+        }
+    }
     LaunchedEffect(viewModel) { viewModel.assetErrors.collect { errorMessage = it } }
     LaunchedEffect(Unit) {
         viewModel.refreshSession().onFailure { errorMessage = it.message ?: context.getString(R.string.studio_connection_error) }
@@ -252,8 +258,8 @@ fun CameraScreen(
             StudioPreviewFrame(expanded || viewModel.loadedSceneSize != null, viewModel.compositionSize.width.toFloat() / viewModel.compositionSize.height) {
                 Box(
                     modifier =
-                        Modifier.fillMaxSize().pointerInput(viewModel, configuration.orientation, viewModel.sceneFileBusy) {
-                            if (viewModel.sceneFileBusy) return@pointerInput
+                        Modifier.fillMaxSize().pointerInput(viewModel, configuration.orientation, viewModel.sceneFileBusy, viewModel.testSignalEnabled) {
+                            if (viewModel.sceneFileBusy || viewModel.testSignalEnabled) return@pointerInput
                             val controller = viewModel.screenObjectDragController
                             awaitEachGesture {
                                 val down = awaitFirstDown()
@@ -317,8 +323,8 @@ fun CameraScreen(
                                 }
                             }
                         }
-                            .pointerInput(viewModel, configuration.orientation, viewModel.sceneFileBusy) {
-                                if (viewModel.sceneFileBusy) return@pointerInput
+                            .pointerInput(viewModel, configuration.orientation, viewModel.sceneFileBusy, viewModel.testSignalEnabled) {
+                                if (viewModel.sceneFileBusy || viewModel.testSignalEnabled) return@pointerInput
                                 awaitPointerEventScope {
                                     while (true) {
                                         val event = awaitPointerEvent()
@@ -343,7 +349,7 @@ fun CameraScreen(
                 if (!pictureInPicture) {
                     ScreenObjectSelectionOverlay(
                         controller = viewModel.screenObjectDragController,
-                        onDelete = { if (!viewModel.sceneFileBusy) viewModel.removeFocusedScreenObject() },
+                        onDelete = { if (!viewModel.sceneFileBusy && !viewModel.testSignalEnabled) viewModel.removeFocusedScreenObject() },
                     )
 
                     if (filterFeedbackVisible && viewModel.videoEffectItems.size > 1) {

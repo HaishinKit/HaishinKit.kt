@@ -18,6 +18,20 @@ import java.nio.ByteOrder
 @Config(manifest = Config.NONE, sdk = [28])
 class SamplePlaybackMetricsTest {
     @Test
+    fun sessionEndStopsMeasurementWithoutExplicitClose() {
+        val states = kotlinx.coroutines.flow.MutableStateFlow(com.haishinkit.stream.StreamSession.ReadyState.CLOSED)
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Unconfined)
+        val metrics = SamplePlaybackMetrics()
+        metrics.observeEnd(states, scope)
+        states.value = com.haishinkit.stream.StreamSession.ReadyState.OPEN
+        states.value = com.haishinkit.stream.StreamSession.ReadyState.CLOSED
+        assertEquals(kotlinx.serialization.json.JsonPrimitive(false), metrics.snapshot()["active"])
+        val elapsed = metrics.snapshot()["elapsedMillis"]
+        assertEquals(elapsed, metrics.snapshot()["elapsedMillis"])
+        scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+    }
+
+    @Test
     fun emptyMeasurementsStayUnmeasuredAndReadOnlyPcmRangeIsRespected() {
         val metrics = SamplePlaybackMetrics()
         assertEquals(JsonNull, metrics.snapshot()["pcmRmsAcrossChannels"])
