@@ -177,6 +177,7 @@ class CameraViewModel(
     }
     private var signalNoiseSettings = false to false
     private var suspendedMainCameraSource: Camera2Source? = null
+    private var cameraInputNeedsRestore = false
     private var signalVideoSettings: Pair<com.haishinkit.stream.Stream, Triple<Int, Int, Int>>? = null
     private val testSignal = TestSignalScreenObject()
     private val testSignalAudio get() = testSignal.audioSource
@@ -353,27 +354,40 @@ class CameraViewModel(
     }
 
     internal suspend fun setTestSignalEnabled(enabled: Boolean): Result<Unit> {
-        if (enabled == testSignalEnabled) return Result.success(Unit)
+        if (enabled == testSignalEnabled && (enabled || !cameraInputNeedsRestore)) return Result.success(Unit)
         if (streamControl.busy) return Result.failure(IllegalStateException("Another stream operation is in progress."))
         if (sceneFileBusy) return Result.failure(IllegalStateException("Finish the current scene operation first."))
         if (recorder.isRecording || session?.readyState?.value?.let { it != StreamSession.ReadyState.CLOSED } == true) {
             return Result.failure(IllegalStateException("Stop publishing and recording before changing the input."))
         }
         sceneFileBusy = true
+        webSceneGeneration.incrementAndGet()
         try {
             cameraLock.withLock {
                 audioLock.withLock {
                     if (enabled) {
-                        mixer.attachVideos(mapOf(0 to null, FRONT_CAMERA_TRACK to null)).getOrThrow()
-                        suspendedMainCameraSource = mainCameraSource
-                        mainCameraSource = null
-                        mixer.attachAudio(0, testSignalAudio).getOrThrow()
-                        signalNoiseSettings = noiseComparisonActive to noiseReductionEnabled
+                        if (!cameraInputNeedsRestore) {
+                            suspendedMainCameraSource = mainCameraSource
+                            signalNoiseSettings = noiseComparisonActive to noiseReductionEnabled
+                        }
+                        cameraInputNeedsRestore = true
+                        try {
+                            mixer.attachVideos(mapOf(0 to null, FRONT_CAMERA_TRACK to null)).getOrThrow()
+                            mainCameraSource = null
+                            mixer.attachAudio(0, testSignalAudio).getOrThrow()
+                        } catch (cause: Exception) {
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                                runCatching { restoreCameraInput() }.onSuccess {
+                                    cameraInputNeedsRestore = false
+                                    suspendedMainCameraSource = null
+                                }.onFailure { cause.addSuppressed(it) }
+                            }
+                            throw cause
+                        }
                         noiseComparisonActive = false
                         noiseReductionEnabled = false
                         noiseReduction.setEnabled(false)
                         screenObjectDragController.clearFocus()
-                        webSceneGeneration.incrementAndGet()
                         webEditorRequest = null
                         compositionSize = Size(1280, 720)
                         mixer.screen.frame = Rect(0, 0, 1280, 720)
@@ -383,27 +397,7 @@ class CameraViewModel(
                     } else {
                         // Keep the selected signal intact until both camera and microphone reopen.
                         try {
-                            val normalSize = cameraCompositionSize(application.resources.configuration)
-                            mixer.screen.frame = Rect(0, 0, normalSize.width, normalSize.height)
-                            noiseComparisonActive = signalNoiseSettings.first
-                            noiseReductionEnabled = signalNoiseSettings.second
-                            noiseReduction.setEnabled(noiseReductionEnabled)
-                            mainCameraSource = suspendedMainCameraSource
-                            if (frontCameraObject != null) {
-                                addFrontCamera(Offset.Zero, restoring = true)?.let { error(it) }
-                            } else {
-                                val camera = selectedCamera.value
-                                val allowed = application.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-                                val source = if (allowed && camera != null) mainCameraSource.replacement(application, camera.id) else null
-                                mixer.attachVideo(0, source).getOrThrow()
-                                source?.copyRequestedControlsFrom(suspendedMainCameraSource)
-                                mainCameraSource = source
-                            }
-                            if (application.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                                attachMicrophone().getOrThrow()
-                            } else {
-                                mixer.attachAudio(0, null).getOrThrow()
-                            }
+                            restoreCameraInput()
                         } catch (cause: Exception) {
                             // Reopening can fail temporarily (for example, another app owns the camera).
                             // Leave the source selection retryable and restore the working test source.
@@ -429,6 +423,7 @@ class CameraViewModel(
                         }
                         signalVideoSettings = null
                         suspendedMainCameraSource = null
+                        cameraInputNeedsRestore = false
                     }
                 }
             }
@@ -501,6 +496,7 @@ class CameraViewModel(
             onError("Switch to Camera before editing the scene.")
             return
         }
+        val generation = webSceneGeneration.get()
         val target =
             when (kind) {
                 ExampleScreenObjectKind.WEB_VIEW -> return // Opens the page editor before creating a source.
@@ -527,7 +523,7 @@ class CameraViewModel(
                     viewModelScope.launch {
                         runCatching {
                             val file = withContext(Dispatchers.IO) { SampleVideo.file(application) }
-                            if (sceneFileBusy) return@launch
+                            if (sceneFileBusy || testSignalEnabled || generation != webSceneGeneration.get()) return@launch
                             if (AssetScreenObject.findAssets(mixer.screen).size >= 4) {
                                 onError(application.getString(R.string.asset_limit))
                                 return@launch
@@ -542,7 +538,7 @@ class CameraViewModel(
                             var inserted = false
                             try {
                                 mixer.attachAudio(asset.audioTrack, asset.audioSource).getOrThrow()
-                                if (sceneFileBusy) return@launch
+                                if (sceneFileBusy || testSignalEnabled || generation != webSceneGeneration.get()) return@launch
                                 if (AssetScreenObject.findAssets(mixer.screen).size >= 4) {
                                     onError(application.getString(R.string.asset_limit))
                                     return@launch
@@ -559,7 +555,10 @@ class CameraViewModel(
                                     pausedAssets.remove(asset)
                                     mixer.screen.removeChild(asset)
                                     screenObjectDragController.unregister(asset)
-                                    asset.close()
+                                    kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                                        mixer.attachAudio(asset.audioTrack, null)
+                                        asset.close()
+                                    }
                                 }
                             }
                         }.onFailure { if (it is CancellationException) throw it else onError(application.getString(R.string.asset_playback_error)) }
@@ -569,7 +568,10 @@ class CameraViewModel(
 
                 ExampleScreenObjectKind.FRONT_CAMERA -> {
                     viewModelScope.launch {
-                        cameraLock.withLock { addFrontCamera(position) }?.let(onError)
+                        cameraLock.withLock {
+                            if (sceneFileBusy || testSignalEnabled || generation != webSceneGeneration.get()) return@withLock null
+                            addFrontCamera(position)
+                        }?.let(onError)
                     }
                     return
                 }
@@ -894,6 +896,31 @@ class CameraViewModel(
             return request.await(5000) ?: error(application.getString(R.string.web_page_preview_not_ready))
         } finally {
             mixer.screen.unregisterCallback(callback)
+        }
+    }
+
+    /** Caller holds both cameraLock and audioLock. */
+    private suspend fun restoreCameraInput() {
+        val normalSize = cameraCompositionSize(application.resources.configuration)
+        mixer.screen.frame = Rect(0, 0, normalSize.width, normalSize.height)
+        noiseComparisonActive = signalNoiseSettings.first
+        noiseReductionEnabled = signalNoiseSettings.second
+        noiseReduction.setEnabled(noiseReductionEnabled)
+        mainCameraSource = suspendedMainCameraSource
+        if (frontCameraObject != null) {
+            addFrontCamera(Offset.Zero, restoring = true)?.let { error(it) }
+        } else {
+            val camera = selectedCamera.value
+            val allowed = application.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+            val source = if (allowed && camera != null) mainCameraSource.replacement(application, camera.id) else null
+            mixer.attachVideo(0, source).getOrThrow()
+            source?.copyRequestedControlsFrom(suspendedMainCameraSource)
+            mainCameraSource = source
+        }
+        if (application.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            attachMicrophone().getOrThrow()
+        } else {
+            mixer.attachAudio(0, null).getOrThrow()
         }
     }
 

@@ -21,8 +21,10 @@ interface StreamPlaybackObserver {
     /**
      * Observes decoded PCM before it is queued for audio playback.
      *
-     * @param pcm Read-only view of the valid buffer range. Consume synchronously; do not retain it.
-     * Its position may be changed without changing the decoder's buffer position.
+     * @param pcm Read-only, native-byte-order view containing only the valid buffer range.
+     * Its initial position is zero and its capacity is the valid byte count.
+     * Consume synchronously; do not retain it. Changing its position does not change
+     * the decoder's buffer position.
      * @param presentationTimeUs Presentation timestamp in microseconds.
      * @param sampleRate Actual output sample rate in Hz, or `null` when unavailable.
      * @param channelCount Actual interleaved channel count, or `null` when unavailable.

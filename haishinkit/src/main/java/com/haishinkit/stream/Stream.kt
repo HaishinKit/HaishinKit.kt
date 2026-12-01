@@ -207,7 +207,7 @@ abstract class Stream(
 
                     fun integer(key: String): Int? = format?.takeIf { it.containsKey(key) }?.getInteger(key)
                     observer.onAudioBuffer(
-                        payload.asReadOnlyBuffer(),
+                        payload.slice().asReadOnlyBuffer().order(java.nio.ByteOrder.nativeOrder()),
                         timestamp,
                         integer(android.media.MediaFormat.KEY_SAMPLE_RATE),
                         integer(android.media.MediaFormat.KEY_CHANNEL_COUNT),

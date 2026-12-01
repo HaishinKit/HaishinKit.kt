@@ -134,11 +134,11 @@ internal object SampleStreamTools {
                 when (string(args, "action")) {
                     "start", "reset" -> {
                         check(!selected.busy)
+                        val session = checkNotNull(selected.currentSession)
                         metricsEnabled = true
                         metrics?.stop()
                         metrics =
                             SamplePlaybackMetrics().also { tracker ->
-                                val session = checkNotNull(selected.currentSession)
                                 tracker.attach(session.stream)
                                 tracker.observeEnd(session.readyState, observerScope)
                             }
