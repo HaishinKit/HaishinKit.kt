@@ -570,7 +570,7 @@ Earlier measurements (`73260a5a`, `3b783c1a` / `864b6eba`), not the latest eight
 
 | Route / trial | Result | Total video frames | SDK PTS backsteps | Complete 1 s audio windows | One-way median / p95 ms |
 |---|---|---:|---:|---:|---|
-| RTMPS → HLS, FFmpeg, 1 | Unverified | 0 | Unmeasured | Unassessable; no PCM | Unmeasured |
+| RTMPS → HLS, FFmpeg, 1 | Unverified | Unmeasured | Unmeasured | Unassessable; no PCM | Unmeasured |
 | RTMPS → HLS, FFmpeg, 2 | OK | 301 | Unmeasured | 10 | Unmeasured |
 | SRT → HLS, FFmpeg, 1 | OK | 300 | Unmeasured | 10 | Unmeasured |
 | SRT → HLS, FFmpeg, 2 | OK | 299 | Unmeasured | 10 | Unmeasured |

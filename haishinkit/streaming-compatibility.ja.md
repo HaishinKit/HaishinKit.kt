@@ -255,7 +255,7 @@ HEVCは読出しTSとRTMP送信元からMain・level3.1・720pと実際のBフ�
 
 | 経路・試行 | 結果 | 映像総枚数 | SDK PTS後退 | 完全1秒音声窓 | 一方向遅延 中央値/p95 ms |
 |---|---|---:|---:|---:|---|
-| RTMPS → HLS, FFmpeg, 1 | Unverified | 0 | 未測定 | PCMなし・判定不能 | 未測定 |
+| RTMPS → HLS, FFmpeg, 1 | Unverified | 未測定 | 未測定 | PCMなし・判定不能 | 未測定 |
 | RTMPS → HLS, FFmpeg, 2 | OK | 301 | 未測定 | 10 | 未測定 |
 | SRT → HLS, FFmpeg, 1 | OK | 300 | 未測定 | 10 | 未測定 |
 | SRT → HLS, FFmpeg, 2 | OK | 299 | 未測定 | 10 | 未測定 |

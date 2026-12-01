@@ -186,8 +186,8 @@
         {
           "number": 1,
           "processSuccess": false,
-          "decodedVideoFrames": 0,
-          "distinctVideoHashes": 0,
+          "decodedVideoFrames": null,
+          "distinctVideoHashes": null,
           "ocrCounterSamples": 0,
           "minimumReceivedCounter": null,
           "maximumReceivedCounter": null,
@@ -209,13 +209,20 @@
             "completePcmSecondWindows": null,
             "videoSpanFractionOfRequest": null,
             "pcmDurationFractionOfRequest": null
+          },
+          "videoCountProvenance": {
+            "status": "unmeasured; framemd5 artifact absent from retained trial directory",
+            "runnerFallbackCountsNotMeasurements": {
+              "decodedVideoFrames": 0,
+              "distinctVideoHashes": 0
+            }
           }
         },
         {
           "number": 2,
           "processSuccess": false,
-          "decodedVideoFrames": 0,
-          "distinctVideoHashes": 0,
+          "decodedVideoFrames": null,
+          "distinctVideoHashes": null,
           "ocrCounterSamples": 0,
           "minimumReceivedCounter": null,
           "maximumReceivedCounter": null,
@@ -237,13 +244,20 @@
             "completePcmSecondWindows": null,
             "videoSpanFractionOfRequest": null,
             "pcmDurationFractionOfRequest": null
+          },
+          "videoCountProvenance": {
+            "status": "unmeasured; framemd5 artifact absent from retained trial directory",
+            "runnerFallbackCountsNotMeasurements": {
+              "decodedVideoFrames": 0,
+              "distinctVideoHashes": 0
+            }
           }
         },
         {
           "number": 3,
           "processSuccess": false,
-          "decodedVideoFrames": 0,
-          "distinctVideoHashes": 0,
+          "decodedVideoFrames": null,
+          "distinctVideoHashes": null,
           "ocrCounterSamples": 0,
           "minimumReceivedCounter": null,
           "maximumReceivedCounter": null,
@@ -265,6 +279,13 @@
             "completePcmSecondWindows": null,
             "videoSpanFractionOfRequest": null,
             "pcmDurationFractionOfRequest": null
+          },
+          "videoCountProvenance": {
+            "status": "unmeasured; framemd5 artifact absent from retained trial directory",
+            "runnerFallbackCountsNotMeasurements": {
+              "decodedVideoFrames": 0,
+              "distinctVideoHashes": 0
+            }
           }
         }
       ],
@@ -541,8 +562,15 @@
         {
           "number": 1,
           "processSuccess": false,
-          "decodedVideoFrames": 0,
-          "distinctVideoHashes": 0
+          "decodedVideoFrames": null,
+          "distinctVideoHashes": null,
+          "videoCountProvenance": {
+            "status": "unmeasured; framemd5 artifact absent from retained trial directory",
+            "runnerFallbackCountsNotMeasurements": {
+              "decodedVideoFrames": 0,
+              "distinctVideoHashes": 0
+            }
+          }
         }
       ],
       "serviceInputCodecObserved": null,
@@ -572,8 +600,15 @@
         {
           "number": 1,
           "processSuccess": false,
-          "decodedVideoFrames": 0,
-          "distinctVideoHashes": 0
+          "decodedVideoFrames": null,
+          "distinctVideoHashes": null,
+          "videoCountProvenance": {
+            "status": "unmeasured; framemd5 artifact absent from retained trial directory",
+            "runnerFallbackCountsNotMeasurements": {
+              "decodedVideoFrames": 0,
+              "distinctVideoHashes": 0
+            }
+          }
         }
       ],
       "serviceInputCodecObserved": null,
@@ -665,16 +700,30 @@
         {
           "number": 1,
           "processSuccess": false,
-          "decodedVideoFrames": 0,
-          "distinctVideoHashes": 0,
-          "passed": false
+          "decodedVideoFrames": null,
+          "distinctVideoHashes": null,
+          "passed": false,
+          "videoCountProvenance": {
+            "status": "unmeasured; framemd5 artifact absent from retained trial directory",
+            "runnerFallbackCountsNotMeasurements": {
+              "decodedVideoFrames": 0,
+              "distinctVideoHashes": 0
+            }
+          }
         },
         {
           "number": 2,
           "processSuccess": false,
-          "decodedVideoFrames": 0,
-          "distinctVideoHashes": 0,
-          "passed": false
+          "decodedVideoFrames": null,
+          "distinctVideoHashes": null,
+          "passed": false,
+          "videoCountProvenance": {
+            "status": "unmeasured; framemd5 artifact absent from retained trial directory",
+            "runnerFallbackCountsNotMeasurements": {
+              "decodedVideoFrames": 0,
+              "distinctVideoHashes": 0
+            }
+          }
         },
         {
           "number": 3,
@@ -1367,23 +1416,44 @@
         {
           "number": 1,
           "processSuccess": false,
-          "decodedVideoFrames": 0,
-          "distinctVideoHashes": 0,
-          "passed": false
+          "decodedVideoFrames": null,
+          "distinctVideoHashes": null,
+          "passed": false,
+          "videoCountProvenance": {
+            "status": "unmeasured; framemd5 artifact absent from retained trial directory",
+            "runnerFallbackCountsNotMeasurements": {
+              "decodedVideoFrames": 0,
+              "distinctVideoHashes": 0
+            }
+          }
         },
         {
           "number": 2,
           "processSuccess": false,
-          "decodedVideoFrames": 0,
-          "distinctVideoHashes": 0,
-          "passed": false
+          "decodedVideoFrames": null,
+          "distinctVideoHashes": null,
+          "passed": false,
+          "videoCountProvenance": {
+            "status": "unmeasured; framemd5 artifact absent from retained trial directory",
+            "runnerFallbackCountsNotMeasurements": {
+              "decodedVideoFrames": 0,
+              "distinctVideoHashes": 0
+            }
+          }
         },
         {
           "number": 3,
           "processSuccess": false,
-          "decodedVideoFrames": 0,
-          "distinctVideoHashes": 0,
-          "passed": false
+          "decodedVideoFrames": null,
+          "distinctVideoHashes": null,
+          "passed": false,
+          "videoCountProvenance": {
+            "status": "unmeasured; framemd5 artifact absent from retained trial directory",
+            "runnerFallbackCountsNotMeasurements": {
+              "decodedVideoFrames": 0,
+              "distinctVideoHashes": 0
+            }
+          }
         }
       ],
       "serviceInputCodecObserved": null,
@@ -3705,7 +3775,8 @@
     "scope": "Additional analysis of retained media and timing records; no new streaming trial and no change to original central-one-second acceptance criteria",
     "decodedObservationToolSha256": "13833666eb9bbf9b9e1864393c09ecc1b53c408eb46931c58e2a6c04dbe18645",
     "pcmContinuityToolSha256": "1820914e282d636104fde3d834e52ff922d7f125b53f41f5dd5502f7e537cc43",
-    "decodedObservationRevalidationToolSha256": "3b6b9ec3b06e0d2bb5ca4a93ab4440b22e87aa61dac64b949bfe5f5a5f4095a1",
-    "decodedObservationInputTypeValidated": true
+    "decodedObservationRevalidationToolSha256": "d91dbfeda645060b529b3b1663903d2dad673d4b6ff67fd85d1e63fa8de781ad",
+    "decodedObservationInputTypeValidated": true,
+    "absentArtifactFallbacksNormalizedToNull": 10
   }
 }
