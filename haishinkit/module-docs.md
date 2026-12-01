@@ -315,52 +315,39 @@ and playback positions are not part of a portable scene.
 
 ## Streaming compatibility
 
-**0.21.2 candidate · reviewed sender `f7a63e3e` · measured 2026-12-01 · no release tag.** Earlier fixed-sender results identify `3b783c1a` / `864b6eba`. Original-main Baseline results remain identified as `73260a5a`.
+HaishinKit.kt 0.21.2 candidate was tested by publishing from a Pixel 8. No release tag has been created.
 
-- **Verified:** MediaMTX and Cloudflare Stream delivered progressing decoded video and non-silent stereo PCM on the routes below. Cloudflare RTMPS/SRT Main+B each passed twice; zero-B RTMPS also passed on a fresh retry.
-- **Settings:** B-frame publishing explicitly requests `KEY_MAX_B_FRAMES=2` on a supporting device. The fixed RTMP/SRT sender reconstructs DTS from observed PTS with bounded startup/lookahead. Local final trials use a 300 ms **Swift receiver** playback buffer, adding latency; this is not an Android playback-API result. Default no-B publishing is retained.
-- **Scope:** Physical display smoothness, audible speaker output and perceptual A/V sync were not measured. Stop/republication used fresh connections and StreamSessions; same-instance reuse and automatic network-loss recovery were not verified. Cloudflare's LL-HLS setting is unknown.
+- **Verified:** All eight post-review publishing cases passed. H.264 and HEVC with B frames were decoded with stereo audio by Swift through MediaMTX over RTMP/SRT. Cloudflare RTMPS/SRT also delivered H.264 video and stereo audio through HLS; both SRT cases passed on the second receive request.
+- **Settings:** B frames are off by default. These tests requested maximum B-frame counts of 1 or 2 on a supporting device; actual B pictures were confirmed separately. Local Swift receivers used a 300 ms playback buffer, adding latency. This is a test setting, not an Android receiver requirement, and its isolated effect was not measured.
+- **Unverified:** Android receiving, physical display smoothness, audible output, perceptual A/V sync and automatic network-loss recovery were not measured. Cloudflare's LL-HLS setting during the trials is unknown; B frames are unsupported with LL-HLS enabled ([official notice](https://developers.cloudflare.com/changelog/post/2026-11-19-ll-hls-b-frame-warning/)).
 
 **OK** means the row's stated video/PCM and, where tested, output-order conditions passed. **NG** means an exercised condition failed. **Unverified** means evidence needed for that judgment is missing; **Excluded** means the condition was outside this rerun. Receiver-codec identification is separate from video/PCM success. Retried success does not erase failed trials.
 
 ### MediaMTX
 
-The receiver is HaishinKit.swift. Video/audio codec columns describe Android publishing settings; independently observed profiles are retained in the measurement details. Original-main Baseline and fixed-sender results are not measurements of one revision.
+The following is the latest eight-case cohort (`f7a63e3e`), measured on December 1, 2026. The receiver is HaishinKit.swift with a 300 ms playback buffer. Codec names describe publishing settings; actual B pictures were confirmed. Numerical measurements follow below. Earlier Baseline, zero-B and WHIP/WHEP trials are separate historical evidence, not reruns of this revision.
 
-| Publish protocol | Receive protocol | Video codec | Audio codec | Result | Notes |
-|---|---|---|---|---|---|
-| RTMP | RTMP | H.264 Baseline | AAC | OK | Original main `73260a5a`; fresh-session stop/republication passed |
-| SRT | SRT | H.264 Baseline | AAC | OK | Original main; fresh-session stop/republication passed |
-| WHIP | WHEP | H.264 Baseline | Opus | OK | Original main; WHEP compressed profile/payload mapping unverified |
-| RTMP | RTMP | HEVC Main, B frames | AAC | OK | Fixed sender; actual B pictures and direct publisher bytes inspected |
-| SRT | SRT | HEVC Main, B frames | AAC | OK | Fixed sender; actual B pictures in the read-side TS capture |
-
-#### B frames and playback buffering
-
-The receiver is HaishinKit.swift and the audio codec is AAC. The buffer column is the Swift receiver setting, separate from SRT socket latency. The original-main sender failure is recorded under earlier diagnostics, not treated as a zero-buffer comparison.
-
-| Publish protocol | Receive protocol | Video codec / condition | Playback buffer | Result | Notes |
-|---|---|---|---:|---|---|
-| RTMP | RTMP | H.264 Main, no B frames | 300 ms | OK | Fixed sender; default publishing path |
-| SRT | SRT | H.264 Main, no B frames | 300 ms | OK | Fixed sender; default publishing path |
-| RTMP | RTMP | H.264 Main, B frames | 300 ms | OK | Actual B pictures; fresh-session stop/republication passed |
-| SRT | SRT | H.264 Main, B frames | 300 ms | OK | Actual B pictures; fresh-session stop/republication passed |
-| RTMP | RTMP | HEVC Main, B frames | 300 ms | OK | Repeated with a transparent ingress observer |
-| SRT | SRT | HEVC Main, B frames | 300 ms | OK | One publication; HEVC/SRT restart unverified |
+| Publish protocol | Receive protocol | Video codec / requested maximum B frames | Audio codec | Result |
+|---|---|---|---|---|
+| RTMP | RTMP | H.264 Main / 1 | AAC | OK |
+| SRT | SRT | H.264 Main / 1 | AAC | OK |
+| RTMP | RTMP | HEVC Main / 2 | AAC | OK |
+| SRT | SRT | HEVC Main / 2 | AAC | OK |
 
 ### Cloudflare Stream
 
 Codec arrows mean **publishing setting → independently identified receiving codec**. HLS is FFmpeg decoding; WHEP is SDK output. The publisher's own SPS was observed, but service-side ingress was not independently captured. The hosted output profile is not substituted for the input profile.
 
-| Publish protocol | Receive protocol | Video codec: publish → receive | Audio codec: publish → receive | Receiver | Result | Notes |
-|---|---|---|---|---|---|---|
-| RTMPS | HLS | H.264 Baseline → H.264 High | AAC → AAC-LC | FFmpeg | OK | Original main; fresh-session stop/republication passed |
-| SRT | HLS | H.264 Baseline → H.264 High | AAC → AAC-LC | FFmpeg | OK | Original main; fresh-session stop/republication passed |
-| WHIP | WHEP | H.264 → Unverified | Opus → Unverified | HaishinKit | OK | Original main; decoded video/PCM passed; compressed payload mapping unverified |
-| RTMPS | HLS | H.264 Main, no B frames → H.264 High | AAC → AAC-LC | FFmpeg | OK | Fresh retry passed; debug-statistics race fixed in #520 |
-| SRT | HLS | H.264 Main, no B frames → H.264 High | AAC → AAC-LC | FFmpeg | OK | Fixed sender |
-| RTMPS | HLS | H.264 Main, B frames → H.264 High | AAC → AAC-LC | FFmpeg | OK | Fixed sender; both publications passed on the first receive request |
-| SRT | HLS | H.264 Main, B frames → H.264 High | AAC → AAC-LC | FFmpeg | OK | Fixed sender; both publications passed on the first receive request |
+Latest cohort `f7a63e3e`; all rows use FFmpeg HLS decoding. Maximum B counts are requested settings.
+
+| Publish protocol | Receive protocol | Video codec: publish → receive | Audio codec: publish → receive | Result | Notes |
+|---|---|---|---|---|---|
+| RTMPS | HLS | H.264 Main → High | AAC → AAC-LC | OK | Maximum B=1; first receive request |
+| RTMPS | HLS | H.264 Main → High | AAC → AAC-LC | OK | Maximum B=2; first receive request |
+| SRT | HLS | H.264 Main → High | AAC → AAC-LC | OK | Maximum B=1; second receive request |
+| SRT | HLS | H.264 Main → High | AAC → AAC-LC | OK | Maximum B=2; second receive request |
+
+The two SRT cases each failed their first receive request and passed a second request during the same publication. The cause of those first-request failures is unconfirmed. Eight successful publishing cases does not mean eight first-request successes.
 
 Selected HLS output is H.264 High/720p and AAC-LC/48 kHz stereo. HEVC was not tested on Cloudflare. Input/recording/low-latency settings were not changed. Cloudflare does not support B frames when LL-HLS is enabled ([official notice](https://developers.cloudflare.com/changelog/post/2026-11-19-ll-hls-b-frame-warning/)); the successes apply to this configured input and do not establish LL-HLS B-frame support.
 
@@ -384,68 +371,80 @@ Reviewed executable `f7a63e3ea29e475f8b5a2b00adb6f5f9b09b028e` was additionally 
 
 Local MediaMTX:
 
+Latency is marker-to-Swift output, not physical display latency.
+
 | Route / condition | Result | Frames | Marker / PTS backsteps | Median / p95 latency, ms |
 |---|---|---:|---:|---:|
-| local-rtmps-avc-b1-review | OK | 993 | 0 / 0 | 563.1 / 585.1 |
-| local-rtmps-hevc-b2-review | OK | 994 | 0 / 0 | 615.0 / 620.5 |
-| local-srt-avc-b1-review | OK | 988 | 0 / 0 | 860.6 / 864.5 |
-| local-srt-hevc-b2-review | OK | 981 | 0 / 0 | 888.8 / 896.6 |
+| RTMP → RTMP / H.264 / B≤1 | OK | 993 | 0 / 0 | 563.1 / 585.1 |
+| RTMP → RTMP / HEVC / B≤2 | OK | 994 | 0 / 0 | 615.0 / 620.5 |
+| SRT → SRT / H.264 / B≤1 | OK | 988 | 0 / 0 | 860.6 / 864.5 |
+| SRT → SRT / HEVC / B≤2 | OK | 981 | 0 / 0 | 888.8 / 896.6 |
 
 Cloudflare Stream (H.264/AAC publishing, H.264 High/AAC-LC HLS output):
 
+Latency is marker-to-FFmpeg HLS decode, not physical display latency.
+
 | Route / condition | Result | Frames | Marker / PTS backsteps | Median / p95 latency, ms |
 |---|---|---:|---:|---:|
-| cloudflare-rtmps-avc-b1-review | OK | 898 | 0 / — | 9171.8 / 14227.0 |
-| cloudflare-rtmps-avc-b2-review | OK | 899 | 0 / — | 9169.7 / 13959.8 |
-| cloudflare-srt-avc-b1-review | OK | 899 | 0 / — | 9137.2 / 27244.4 |
-| cloudflare-srt-avc-b2-review | OK | 840 | 0 / — | 9169.6 / 27390.6 |
+| RTMPS → HLS / H.264 / B≤1 / receive request 1 | OK | 898 | 0 / — | 9171.8 / 14227.0 |
+| RTMPS → HLS / H.264 / B≤2 / receive request 1 | OK | 899 | 0 / — | 9169.7 / 13959.8 |
+| SRT → HLS / H.264 / B≤1 / receive request 2 | OK | 899 | 0 / — | 9137.2 / 27244.4 |
+| SRT → HLS / H.264 / B≤2 / receive request 2 | OK | 840 | 0 / — | 9169.6 / 27390.6 |
 
-AVC B pictures were observed in all six H.264 publishers. Direct HEVC RTMP publisher bytes and the HEVC SRT read capture independently confirm actual B pictures. Every complete one-second PCM window passed (256 additional windows); physical output and perceptual A/V sync remain unmeasured. The numerical supplement retains the clock uncertainty, maximum latency, attempt count, observed codecs and exact revision for each case.
+AVC B pictures were observed in all six H.264 publishers. Direct HEVC RTMP publisher bytes and the HEVC SRT read capture independently confirm actual B pictures. Every complete one-second PCM window passed (256 additional windows); physical output and perceptual A/V sync remain unmeasured. The numerical supplement, including all eight latest cases, retains the clock uncertainty, maximum latency, attempt count, observed codecs and exact revision for each case.
 
 Local checks for the reviewed revision passed: 8 common timing tests, 147 RTMP tests, and 29 SRT tests with 38 skips/zero failures. Earlier test counts below belong to the original sweep.
 
-#### Local basic routes and restart
+#### Earlier measurements: local basic routes and restart
 
 Original main `73260a5a`, Baseline/no B, fresh sessions.
 
+Latency is marker-to-Swift output, not physical display latency.
+
 | Route / condition | Result | Frames | Marker / PTS backsteps | Median / p95 latency, ms |
 |---|---|---:|---:|---:|
-| local-rtmps-1 | OK | 603 | 0 / 0 | 178.3 / 183.2 |
-| local-rtmps-2 | OK | 578 | 0 / 0 | 193.7 / 199.6 |
-| local-srt-1 | OK | 565 | 0 / 0 | 493.5 / 497.0 |
-| local-srt-2 | OK | 568 | 0 / 0 | 480.6 / 498.1 |
-| local-whip-1 | OK | 603 | 0 / 0 | 231.1 / 235.7 |
-| local-whip-2 | OK | 574 | 0 / 0 | 240.5 / 244.7 |
+| RTMP → RTMP / Baseline / trial 1 | OK | 603 | 0 / 0 | 178.3 / 183.2 |
+| RTMP → RTMP / Baseline / trial 2 | OK | 578 | 0 / 0 | 193.7 / 199.6 |
+| SRT → SRT / Baseline / trial 1 | OK | 565 | 0 / 0 | 493.5 / 497.0 |
+| SRT → SRT / Baseline / trial 2 | OK | 568 | 0 / 0 | 480.6 / 498.1 |
+| WHIP → WHEP / Baseline / trial 1 | OK | 603 | 0 / 0 | 231.1 / 235.7 |
+| WHIP → WHEP / Baseline / trial 2 | OK | 574 | 0 / 0 | 240.5 / 244.7 |
 
 #### Additional local codecs
 
-Fixed sender, HEVC Main+B/AAC and a repeated AVC ingress-observer case.
+Earlier fixed sender (`3b783c1a` / `864b6eba`), HEVC Main+B/AAC and a repeated AVC ingress-observer case.
+
+Latency is marker-to-Swift output, not physical display latency.
 
 | Route / condition | Result | Frames | Marker / PTS backsteps | Median / p95 latency, ms |
 |---|---|---:|---:|---:|
-| local-rtmps-avc-b2-extra | OK | 994 | 0 / 0 | 607.3 / 611.1 |
-| local-rtmps-hevc-b2-extra | OK | 988 | 0 / 0 | 606.0 / 610.6 |
-| local-rtmps-hevc-b2-proxy-extra | OK | 992 | 0 / 0 | 590.0 / 606.7 |
-| local-srt-hevc-b2-extra | OK | 988 | 0 / 0 | 896.0 / 913.4 |
+| RTMP → RTMP / H.264 / B≤2 / ingress observer | OK | 994 | 0 / 0 | 607.3 / 611.1 |
+| RTMP → RTMP / HEVC / B≤2 / trial 1 | OK | 988 | 0 / 0 | 606.0 / 610.6 |
+| RTMP → RTMP / HEVC / B≤2 / ingress observer | OK | 992 | 0 / 0 | 590.0 / 606.7 |
+| SRT → SRT / HEVC / B≤2 / trial 1 | OK | 988 | 0 / 0 | 896.0 / 913.4 |
 
 HEVC read-side TS and direct RTMP publisher bytes independently identify Main/level 3.1/720p and actual B pictures. The first HEVC RTMP FFprobe subscription exposed audio only; the later direct publisher capture fills that metadata gap. Swift decoded video/PCM in both trials. This is not a HEVC/SRT restart result.
 
 #### B-frame playback and 300 ms buffering
 
-All rows below use the fixed Android sender and a 300 ms Swift receiver buffer. No unbuffered comparison was measured for this sender revision; these rows do not isolate the effect of receiver buffering.
+All rows below use the earlier fixed Android sender (`3b783c1a` / `864b6eba`) and a 300 ms Swift receiver buffer. No unbuffered comparison was measured for this sender revision; these rows do not isolate the effect of receiver buffering.
+
+Latency is marker-to-Swift output, not physical display latency.
 
 | Route / condition | Result | Frames | Marker / PTS backsteps | Median / p95 latency, ms |
 |---|---|---:|---:|---:|
-| local-rtmps-main-b0-1 | OK | 987 | 0 / 0 | 478.1 / 494.4 |
-| local-rtmps-main-b2-1-input15 | OK | 493 | 0 / 0 | 735.4 / 741.2 |
-| local-rtmps-main-b2-1-input60 | OK | 2048 | 0 / 0 | 536.4 / 546.2 |
-| local-rtmps-main-b2-1 | OK | 993 | 0 / 0 | 658.5 / 664.2 |
-| local-rtmps-main-b2-2 | OK | 997 | 0 / 0 | 620.8 / 634.9 |
-| local-srt-main-b0-1 | OK | 994 | 0 / 0 | 788.1 / 792.4 |
-| local-srt-main-b2-1 | OK | 994 | 0 / 0 | 911.4 / 916.8 |
-| local-srt-main-b2-2 | OK | 989 | 0 / 0 | 932.0 / 935.6 |
+| RTMP → RTMP / H.264 Main / B=0 | OK | 987 | 0 / 0 | 478.1 / 494.4 |
+| RTMP → RTMP / H.264 Main / B≤2 / input 15 fps | OK | 493 | 0 / 0 | 735.4 / 741.2 |
+| RTMP → RTMP / H.264 Main / B≤2 / input 60 fps | OK | 2048 | 0 / 0 | 536.4 / 546.2 |
+| RTMP → RTMP / H.264 Main / B≤2 / trial 1 | OK | 993 | 0 / 0 | 658.5 / 664.2 |
+| RTMP → RTMP / H.264 Main / B≤2 / trial 2 | OK | 997 | 0 / 0 | 620.8 / 634.9 |
+| SRT → SRT / H.264 Main / B=0 | OK | 994 | 0 / 0 | 788.1 / 792.4 |
+| SRT → SRT / H.264 Main / B≤2 / trial 1 | OK | 994 | 0 / 0 | 911.4 / 916.8 |
+| SRT → SRT / H.264 Main / B≤2 / trial 2 | OK | 989 | 0 / 0 | 932.0 / 935.6 |
 
 Actual 15/60 fps input versus configured 30 fps passed clock stress checks. At 60 fps the device emits AVC level 3.1 despite requesting Main 4.0: this is a clock test, not AVC-level conformance. MediaCodec provides PTS, not DTS; reconstructed timestamps are not native encoder DTS. Startup/lookahead add latency and pending lookahead is discarded on stop.
+
+Earlier measurements (`73260a5a`, `3b783c1a` / `864b6eba`), not the latest eight-case rerun. Local latency ends at Swift output; HLS latency ends at FFmpeg decode. Physical display latency is unmeasured.
 
 ![First 100 decoded B-frame outputs; annotations describe each complete trial.](reports/streaming-main-frame-order.png)
 
@@ -453,25 +452,31 @@ Actual 15/60 fps input versus configured 30 fps passed clock stress checks. At 6
 
 Original-main Baseline and fixed-sender Main rows are labeled by condition; the numeric supplement identifies each revision.
 
+HLS latency is marker-to-FFmpeg decode; WHEP is marker-to-SDK output. These are not physical display latency comparisons.
+
 | Route / condition | Result | Frames | Marker / PTS backsteps | Median / p95 latency, ms |
 |---|---|---:|---:|---:|
-| cloudflare-rtmps-1 | OK | 329 | 0 / — | 23437.0 / 25892.6 |
-| cloudflare-rtmps-2 | OK | 390 | 0 / — | 20474.8 / 24712.0 |
-| cloudflare-srt-1 | OK | 448 | 0 / — | 9569.4 / 13894.9 |
-| cloudflare-srt-2 | OK | 448 | 0 / — | 10006.0 / 13549.6 |
-| cloudflare-whip-1 | OK | 590 | 0 / 0 | 215.3 / 232.0 |
-| cloudflare-whip-2 | OK | 564 | 0 / 0 | 249.6 / 253.2 |
-| cloudflare-rtmps-main-b0-1 | NG | 899 | 0 / — | 9174.3 / 13554.8 |
-| cloudflare-rtmps-main-b0-2 | OK | 899 | 0 / — | 9297.5 / 13656.7 |
-| cloudflare-rtmps-main-b2-1 | OK | 899 | 0 / — | 8929.6 / 13624.7 |
-| cloudflare-rtmps-main-b2-2 | OK | 900 | 0 / — | 9045.8 / 13738.9 |
-| cloudflare-srt-main-b0-1 | OK | 899 | 0 / — | 8327.7 / 11334.0 |
-| cloudflare-srt-main-b2-1 | OK | 899 | 0 / — | 9023.2 / 13439.2 |
-| cloudflare-srt-main-b2-2 | OK | 899 | 0 / — | 9106.2 / 12557.2 |
+| RTMPS → HLS / Baseline / trial 1 | OK | 329 | 0 / — | 23437.0 / 25892.6 |
+| RTMPS → HLS / Baseline / trial 2 | OK | 390 | 0 / — | 20474.8 / 24712.0 |
+| SRT → HLS / Baseline / trial 1 | OK | 448 | 0 / — | 9569.4 / 13894.9 |
+| SRT → HLS / Baseline / trial 2 | OK | 448 | 0 / — | 10006.0 / 13549.6 |
+| WHIP → WHEP / Baseline / trial 1 | OK | 590 | 0 / 0 | 215.3 / 232.0 |
+| WHIP → WHEP / Baseline / trial 2 | OK | 564 | 0 / 0 | 249.6 / 253.2 |
+| RTMPS → HLS / Main / B≤0 / trial 1 | NG | 899 | 0 / — | 9174.3 / 13554.8 |
+| RTMPS → HLS / Main / B≤0 / trial 2 | OK | 899 | 0 / — | 9297.5 / 13656.7 |
+| RTMPS → HLS / Main / B≤2 / trial 1 | OK | 899 | 0 / — | 8929.6 / 13624.7 |
+| RTMPS → HLS / Main / B≤2 / trial 2 | OK | 900 | 0 / — | 9045.8 / 13738.9 |
+| SRT → HLS / Main / B≤0 / trial 1 | OK | 899 | 0 / — | 8327.7 / 11334.0 |
+| SRT → HLS / Main / B≤2 / trial 1 | OK | 899 | 0 / — | 9023.2 / 13439.2 |
+| SRT → HLS / Main / B≤2 / trial 2 | OK | 899 | 0 / — | 9106.2 / 12557.2 |
 
-The zero-B RTMPS condition is **OK**, based on the successful fresh retry. Its earlier trial received 899 frames and the expected PCM, then crashed in the debug `FrameTracker` reset/iteration race; that historical trial remains NG in the evidence. The race is fixed in [PR #520](https://github.com/HaishinKit/HaishinKit.kt/pull/520), with regression tests and CI passed. That fix is not included in these measured revisions, so device verification of the fix itself remains separate. Main+B publications all passed on the first receive request. HLS PTS-order metrics are unmeasured, not zero; HLS success does not establish native RTMP playback order.
+The zero-B RTMPS condition is **OK**, based on the successful fresh retry. Its earlier trial received 899 frames and the expected PCM, then crashed in the debug `FrameTracker` reset/iteration race; that historical trial remains NG in the evidence. The race is fixed in [PR #520](https://github.com/HaishinKit/HaishinKit.kt/pull/520), with regression tests and CI passed. That fix is not included in these measured revisions, so device verification of the fix itself remains separate. In this earlier cohort, Main+B publications passed on their first receive requests. In the latest eight-case cohort, both Cloudflare SRT cases required a second receive request during the same publication; this differs from the fresh-publication zero-B retry above. HLS PTS-order metrics are unmeasured, not zero; HLS success does not establish native RTMP playback order.
+
+Earlier measurements (`73260a5a`, `3b783c1a` / `864b6eba`), not the latest eight-case rerun. Local latency ends at Swift output; HLS latency ends at FFmpeg decode. Physical display latency is unmeasured.
 
 ![Marker-to-output latency; local SDK and hosted HLS have separate axes and measurement boundaries.](reports/streaming-local-hosted-latency.png)
+
+Earlier measurements (`73260a5a`, `3b783c1a` / `864b6eba`), not the latest eight-case rerun. Local latency ends at Swift output; HLS latency ends at FFmpeg decode. Physical display latency is unmeasured.
 
 ![Additional local codec latency.](reports/streaming-codec-latency.png)
 
@@ -482,6 +487,8 @@ Original main `73260a5a` produced only two decoded local Main+B frames per trial
 Direct publisher-ingress captures before MediaMTX contain 4,599 AVC/AAC and 4,596 HEVC/AAC media tags, with zero global DTS backsteps, no per-track DTS duplicates and nonnegative video CTS. These observations are distinct from MediaMTX read-side normalization. SRT read-side PES has separate PTS/DTS; observed PCR did not reverse.
 
 #### Output intervals and evidence
+
+Earlier measurements (`73260a5a`, `3b783c1a` / `864b6eba`), not the latest eight-case rerun. Local latency ends at Swift output; HLS latency ends at FFmpeg decode. Physical display latency is unmeasured.
 
 ![SDK output intervals; separate axes, not screen-freeze counts.](reports/streaming-callback-intervals.png)
 
