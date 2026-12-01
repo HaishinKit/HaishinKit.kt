@@ -8,7 +8,11 @@
 
 **OK**は記載した復号映像・PCM・完全1秒窓の左右トーンの条件を満たします。実施した不合格は**NG**、証拠不足は**未確認**、範囲外は**対象外**です。再試行が通過しても、前の失敗を保持します。
 
-## MediaMTX — ローカルのAndroid受信
+## MediaMTX
+
+
+
+### ローカルのAndroid受信（305545fd）
 
 Codec欄は検証済みのFFmpegコピー送信素材を示します。SDK内部の圧縮受信形式／profileは、このサンプルから独立には取得できません。メディアの観測点はMediaLinkへ渡す前です。Swift版と同じ8列を、サービス間で共通に使用します。
 
@@ -17,11 +21,7 @@ Codec欄は検証済みのFFmpegコピー送信素材を示します。SDK内部
 | FFmpeg | RTMP | RTMP | H.264（コピー送信素材） | AAC-LC（コピー送信素材） | HaishinKit.kt | OK | アプリ再起動後の直近2件は通過。先行する停止・再開始でSurfaceエラー1件、修正済みとはしていない |
 | FFmpeg | SRT | SRT | H.264（コピー送信素材） | AAC-LC（コピー送信素材） | HaishinKit.kt | OK | 停止・再開始を含む2件で、復号した左右440／880 Hzまで通過 |
 
-## Cloudflare Stream — 今回の受信検証では再実施なし
-
-新しいホスト型サービスの結果には数えません。以前の結果は、元の測定版・受信実装を後半へ保持します。
-
-## ローカル音声検証の証拠と制約
+#### 音声検証の証拠と制約
 
 対象SDK／サンプルは `305545fdbb41831cc9478a8c5f74ef4d61dbe166` です。[PR #522](https://github.com/HaishinKit/HaishinKit.kt/pull/522)にdebug限定の左右トーン計測を追加しました。通常の最適化済みARM64 debug APK、Android 16/API 36エミュレーター、OpenGL ES host GPU、MediaMTX v1.21.4とFFmpeg 9.1を使用しました。カメラ・マイクは使っていません。
 
@@ -46,7 +46,7 @@ Codec欄は検証済みのFFmpegコピー送信素材を示します。SDK内部
 
 [秘密情報を除いた6試行・追加前の対照・素材検査](reports/streaming-local-tone-2026-12-01-measurements.json)。Surface問題とAndroid録画の時刻欠落は残件です。以下の以前のサンプル試行・実機観測は別の集計として保持します。
 
-## 以前のサンプルMCP試行 — 別の測定版
+### 通常Androidサンプルと独立した対向（2c8819aa）
 
 **開発中サンプルMCPの試行・実測日2026年12月1日（日本時間）・未マージ候補・リリースタグなし。**
 
@@ -55,8 +55,6 @@ Codec欄は検証済みのFFmpegコピー送信素材を示します。SDK内部
 - **確認範囲：** API 36エミュレーターでの開発中サンプルの試行で、main・リリース・Pixelの検証ではありません。Android受信の左右トーン、実表示・実音、A/V同期、片道遅延は未測定です。録画MP4には音声PTSの間隔欠落が残るため診断用です。この試行ではWHIP/WHEP、Cloudflare、Bフレーム条件を再試験していません。以前の実機結果は後半の別集計として保持します。
 
 **OK**はその行で示す復号動画と中央1秒の左右トーンの条件を満たします。**未確認**は復号出力があっても完全な判定の証拠が不足する状態、**NG**は実施した条件の不合格、**対象外**は未実施です。連続再生や体感A/V同期まで保証する件数ではありません。
-
-### MediaMTX — 通常Androidサンプルと独立した対向
 
 すべて通常サンプル画面のViewModel／StreamSessionの操作をdebug MCPから呼び出しています。この試行ではinstrumentation APKやSwift受信を使っていません。各行は停止・再開始を挟む20秒の観測2回です。MCPからSessionの実インスタンスIDは取得できません。Android受信行は映像の復号と非無音PCMを確認済みです。「未確認」は左右トーンの検査不足と、音声PTS欠落のある診断用素材による完全な音声判定の保留を示します。
 
@@ -69,11 +67,7 @@ Codec欄は検証済みのFFmpegコピー送信素材を示します。SDK内部
 
 送信側の観測は復号画像の変化で、番号順の検査ではありません。中央トーンと、追加した完全1秒窓のPCM内容検査は通過しました。素材・通信の時刻連続性やスピーカー出力を保証する検査ではありません。
 
-### Cloudflare Stream — この試行では再実施なし
-
-今回の新しい成功結果には数えません。以前の実機によるCloudflare測定と再試行履歴は、元のSDK版・受信実装を明記して後半へ保持します。
-
-### 今回の測定詳細
+#### サンプル試行の測定詳細
 
 - 対象SDK／サンプルは `2c8819aa3a05c466668e6eb24747a9ba0f3540b8`、基底mainは `865af431` です。開発中の依存先は[サンプルMCPのPR #522](https://github.com/HaishinKit/HaishinKit.kt/pull/522)。通常の最適化済みARM64 debug APK（`isDebuggable=false`）、OpenGL ES host GPU、Android Emulator `sdk_gphone64_arm64`、Android 16/API 36です。Mac上のMediaMTX v1.21.4、FFmpeg／FFprobe 9.1を使用しました。エミュレーターからホストへの経路を使い、ホスト型サービスの認証情報は使っていません。
 - Android配信はサンプルのライブのバーとトーンです。FFmpegで20秒を復号して画像ハッシュとstereo s16le PCMを取得しました。試行用の閾値は20秒の試行全体で復号100枚以上、そのうち異なる画像10枚以上、中央1秒の各chでRMS 0.005以上・期待トーン成分0.25以上です。30fpsの性能保証をする閾値ではありません。Codec／profileは同じMediaMTXパスの別読出しで識別しました。
@@ -87,19 +81,7 @@ Codec欄は検証済みのFFmpegコピー送信素材を示します。SDK内部
 
 [秘密情報を除いた8試行の数値と素材の由来](reports/streaming-sample-mcp-2026-12-01-measurements.json)。録画・PCM・トークン・サーバーログは非公開です。受信行を完全なメディア検証へ進めるには、Android側のトーン／内容の観測と、時刻が連続する共通素材が必要です。
 
-### 以前のmain／実機測定 — 別集計
-
-以下は専用の試験入口と別の受信実装で測った、以前のmainの結果です。SDK間・ホスト型サービスの証拠として保持し、上の通常Androidサンプルの受信検証に代用しません。
-
-**別集計のmain候補・リリースタグなし・実測日2026年12月1日（日本時間）。**
-
-- **動作確認：** MediaMTXとCloudflareの下表でOKの経路は、進行する動画と非無音のステレオ復号PCMを確認しました。Main/BとHEVC/Bの出力順比較は別判定です。動画・PCM runnerの条件は28配信ケース中27件が通過しました。この件数は出力順の合格数ではありません。
-- **必要な設定：** 720p30、約3Mbps、keyframe 2秒、48kHz stereo。RTMP/SRTはAAC-LC、WHIPはOpusです。最大B枚数の指定と実際のB生成を区別します。Swift受信バッファは受信側の比較条件で、Android配信側の必須設定とはしません。
-- **確認範囲：** 中央トーン検査が通過した受信2件で、追加の全1秒区間トーン継続検査がNGでした。詳細と素材単体の対照検査を後述します。実表示・実音・再生時計・体感A/V同期は未測定です。SDK内部の圧縮受信映像Codec／profileとWebRTC payload対応は未確認で、音声converter入力形式は別に記録しています。再試行を省略しません。
-
-**OK**は動画・PCMと、ローカルでは番号・PTS逆戻りゼロの条件を満たします。実施して条件を満たさないものは**NG**、証拠が不足するものは**未確認**、範囲外は**対象外**です。動画・PCMのrunner判定と出力順判定を分け、再試行が成功しても初回の不成功を保持します。
-
-#### MediaMTX
+### 以前のmain／実機測定（865af431）
 
 Android配信→HaishinKit.swift受信です。独立したCodec観測は同じパスのRTMP読出しを使い、SRT配信パスもMediaMTXでremuxして観測しています。Swift内部の受信圧縮トラック観測とは別です。WHIPの受信Codec／payload対応は未確認で、復号寸法やPCMだけから断定しません。
 
@@ -120,35 +102,7 @@ Android配信→HaishinKit.swift受信です。独立したCodec観測は同じ�
 | HaishinKit.kt | SRT | SRT | H.264 Main, max B=0 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
 | HaishinKit.kt | SRT | SRT | H.264 Main, max B=2 → h264 Main L3.1 | AAC-LC → aac LC 48000 2ch | HaishinKit.swift | OK | Swift buffer 0 ms |
 
-#### Cloudflare Stream
-
-RTMPS/SRT→FFmpeg HLSと、WHIP→HaishinKit.swift WHEPを分けます。矢印はAndroid設定→同じ試行で独立に識別したHLS出力です。HLSのprofileをCloudflare入力側に流用しません。AndroidのSPS／slice証拠は数値資料に別記します。受信形式はFFprobeまたはFFmpeg demuxer入力記述から識別し、RGB／PCMから推定しません。
-
-| 配信側 | 配信プロトコル | 受信プロトコル | 映像Codec | 音声Codec | 受信側 | 結果 | 注記 |
-|---|---|---|---|---|---|---|---|
-| HaishinKit.kt | RTMPS | HLS | H.264 Baseline, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | 新規接続で停止・再配信 |
-| HaishinKit.kt | SRT | HLS | H.264 Baseline, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | 新規接続で停止・再配信; receive request 2/2 |
-| HaishinKit.kt | WHIP | WHEP | H.264 Baseline, max B=0 → Unverified | Opus → opus 48000 2ch (SDK input) | HaishinKit.swift | OK | 新規接続で停止・再配信 |
-| HaishinKit.kt | RTMPS | HLS | H.264 Main, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK |  |
-| HaishinKit.kt | RTMPS | HLS | H.264 Main, max B=2 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | receive request 2/2 |
-| HaishinKit.kt | SRT | HLS | H.264 Main, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | receive request 2/2 |
-| HaishinKit.kt | SRT | HLS | H.264 Main, max B=2 → h264 High | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | 前の配信ケースはNG。新規配信で通過 |
-
-提供された接続情報だけではLL-HLSの実設定と試行時イベントを取得できませんでした。設定変更は行っていません。警告がないことから設定を推定しません。[Cloudflare公式説明ではLL-HLS有効時のBフレームは非対応](https://developers.cloudflare.com/changelog/post/2026-11-19-ll-hls-b-frame-warning/)ですが、個別の起動結果の原因をこの説明だけで断定しません。
-
-#### 測定詳細
-
-##### 条件と制約
-
-- Android SDK `865af43130d6f6553a5344c450ad02a61de0b522`、Swift受信 `bde6935286572c24ffb986661c8cb3e42d8b3418`。Pixel 8、Android 17/API37（DP11.261030.003）。arm64 Mac、macOS 27.2.1（26B131）、固定Xcode 27.2（27B52）。試験アプリのtargetSdkは28、Cloudflare Baseline RTMPS初回のみ37です。MediaMTX v1.21.4は同一LAN。Cloudflare稼働版は取得不能。FFmpeg 9.0.2。
-- 共通Swift製60秒SDR素材SHA-256 `9586eb2dc7f64adb3d423a98b1ff451e1d03d9df0a227da01608eca95f16cfd1`、生成版 `578c0aa845e1eaf98fa3d1e7c6ebc35506eaae4c`。素材は既存のものを照合して利用し、この版の数値は今回の新規実測だけです。旧Pixel 5aレポートは不足項目の参考閲覧のみで、数値を流用していません。
-- 配信最大60秒、SDK受信要求35秒、HLS30秒、ケース判定上限90秒。SDKは900枚・900マーカー・実動画30秒以上、HLSは810枚・810マーカーと左右トーンを要求します。送信の完了と終了時接続も必要です。ローカルの出力順はrunnerの動画・PCM条件に加えて別判定します。
-- 動作中MediaCodec出力形式・AVC SPSを診断し、所有権・呼出しを変えずに転送する試験側リスナーでAVC I/P/Bを数えます。この診断負荷を含みます。AVCカウンターは配信3秒後から採取し、独立読出しは約5秒、直接採取は配信Session全体を対象とします。HEVCのB生成は圧縮データの独立読出しで確認し、AVCカウンターを流用しません。読出し側のpacket時刻は送信元のネイティブDTS／直接採取ではありません。
-- Swift映像の観測点はMediaLink後のStreamOutputです。AudioPlayerは接続していません。callbackから再生ヘッド・実表示・実音を推定しません。
-- 遅延はAndroid実行時マーカー→Swift復号callback、HLSではFFmpeg RGB出力までです。各完了ケース前後のADB midpoint時計補正と保守的誤差を記録します。時刻分解能1ms。callback間隔やHLS segment到着を実画面フリーズへ読み替えず、初回映像・音声時刻差を再生中A/V同期としません。
-- 48kHz stereo PCMの中央1秒を左440Hz／右880Hzで検査し、完全な1秒区間ごとの継続検査も別に行います。末尾の部分区間は除外します。実音・PTS連続性・欠落監査・体感同期の代用ではありません。不成功の受信要求もPCMがあれば検査し、データへ残します。
-
-##### ローカル基本方式・再配信・Bフレーム
+#### ローカル基本方式・再配信・Bフレーム
 
 再配信は同じ専用サーバー／パスへ接続・Sessionを作り直します。同一インスタンス再利用や回線断自動復旧ではありません。0msの順序比較とSwift受信300msバッファを分け、過去フレームの破棄は追加していません。
 
@@ -176,7 +130,101 @@ RTMPS/SRT→FFmpeg HLSと、WHIP→HaishinKit.swift WHEPを分けます。矢印
 
 ![SDK復号出力でのBフレーム番号順。実画面の滑らかさではありません。](reports/streaming-main-2026-12-01-frame-order.png)
 
-##### Cloudflare試行別
+### レビュー修正後の送信確認（f7a63e3e）
+
+MediaMTX：
+
+遅延はマーカーからSwift出力までの値です。実画面の遅延ではありません。
+
+| 経路・条件 | 結果 | 映像枚数 | 番号／PTS逆戻り | 遅延 中央値／p95 ms |
+|---|---|---:|---:|---:|
+| RTMP → RTMP / H.264 / B≤1 | OK | 993 | 0 / 0 | 563.1 / 585.1 |
+| RTMP → RTMP / HEVC / B≤2 | OK | 994 | 0 / 0 | 615.0 / 620.5 |
+| SRT → SRT / H.264 / B≤1 | OK | 988 | 0 / 0 | 860.6 / 864.5 |
+| SRT → SRT / HEVC / B≤2 | OK | 981 | 0 / 0 | 888.8 / 896.6 |
+
+### 過去のローカル測定
+
+元のmain `73260a5a`、Baseline／Bなし。新しい接続で測定しています。
+
+遅延はマーカーからSwift出力までの値です。実画面の遅延ではありません。
+
+| 経路・条件 | 結果 | 映像枚数 | 番号／PTS逆戻り | 遅延 中央値／p95 ms |
+|---|---|---:|---:|---:|
+| RTMP → RTMP / Baseline / 試行1 | OK | 603 | 0 / 0 | 178.3 / 183.2 |
+| RTMP → RTMP / Baseline / 試行2 | OK | 578 | 0 / 0 | 193.7 / 199.6 |
+| SRT → SRT / Baseline / 試行1 | OK | 565 | 0 / 0 | 493.5 / 497.0 |
+| SRT → SRT / Baseline / 試行2 | OK | 568 | 0 / 0 | 480.6 / 498.1 |
+| WHIP → WHEP / Baseline / 試行1 | OK | 603 | 0 / 0 | 231.1 / 235.7 |
+| WHIP → WHEP / Baseline / 試行2 | OK | 574 | 0 / 0 | 240.5 / 244.7 |
+
+#### 追加コーデック
+
+以前の修正後（`3b783c1a`／`864b6eba`）のHEVC Main+B／AACと、AVC送信元観測の追加試行です。
+
+遅延はマーカーからSwift出力までの値です。実画面の遅延ではありません。
+
+| 経路・条件 | 結果 | 映像枚数 | 番号／PTS逆戻り | 遅延 中央値／p95 ms |
+|---|---|---:|---:|---:|
+| RTMP → RTMP / H.264 / B≤2 / 送信元観測 | OK | 994 | 0 / 0 | 607.3 / 611.1 |
+| RTMP → RTMP / HEVC / B≤2 / 試行1 | OK | 988 | 0 / 0 | 606.0 / 610.6 |
+| RTMP → RTMP / HEVC / B≤2 / 送信元観測 | OK | 992 | 0 / 0 | 590.0 / 606.7 |
+| SRT → SRT / HEVC / B≤2 / 試行1 | OK | 988 | 0 / 0 | 896.0 / 913.4 |
+
+HEVCは読出しTSとRTMP送信元からMain・level3.1・720pと実際のBフレームを独立に確認しました。初回HEVC RTMPのFFprobe購読は音声のみ観測し、後の送信元採取で映像メタデータを補っています。Swiftは両試行で動画・PCMを復号。HEVC/SRT再配信の確認結果ではありません。
+
+#### Bフレームと300msバッファ
+
+下表は以前の修正後（`3b783c1a`／`864b6eba`）のAndroid送信と300msのSwift受信バッファです。この送信リビジョンではバッファ0の比較試験をしていないため、バッファ単独の効果を示す表ではありません。
+
+遅延はマーカーからSwift出力までの値です。実画面の遅延ではありません。
+
+| 経路・条件 | 結果 | 映像枚数 | 番号／PTS逆戻り | 遅延 中央値／p95 ms |
+|---|---|---:|---:|---:|
+| RTMP → RTMP / H.264 Main / B=0 | OK | 987 | 0 / 0 | 478.1 / 494.4 |
+| RTMP → RTMP / H.264 Main / B≤2 / 入力15 fps | OK | 493 | 0 / 0 | 735.4 / 741.2 |
+| RTMP → RTMP / H.264 Main / B≤2 / 入力60 fps | OK | 2048 | 0 / 0 | 536.4 / 546.2 |
+| RTMP → RTMP / H.264 Main / B≤2 / 試行1 | OK | 993 | 0 / 0 | 658.5 / 664.2 |
+| RTMP → RTMP / H.264 Main / B≤2 / 試行2 | OK | 997 | 0 / 0 | 620.8 / 634.9 |
+| SRT → SRT / H.264 Main / B=0 | OK | 994 | 0 / 0 | 788.1 / 792.4 |
+| SRT → SRT / H.264 Main / B≤2 / 試行1 | OK | 994 | 0 / 0 | 911.4 / 916.8 |
+| SRT → SRT / H.264 Main / B≤2 / 試行2 | OK | 989 | 0 / 0 | 932.0 / 935.6 |
+
+実入力15/60fps・エンコーダー設定30fpsの時計負荷試験も通過。60fpsではMain4.0指定でも端末出力はAVC level3.1で、レベル適合性の試験ではありません。MediaCodecはPTSのみを返し、構成したDTSはエンコーダー内部から取得した値ではありません。初期蓄積・先読みで遅延が増え、停止時の未送出先読みは破棄します。
+
+以下の図は過去の測定（`73260a5a`、`3b783c1a`／`864b6eba`）で、最新8件の再測定ではありません。ローカル遅延はSwift出力まで、HLS遅延はFFmpeg復号までです。実画面の遅延は未測定です。
+
+![Bフレームの先頭100出力。注記は各試行の全区間です。](reports/streaming-main-frame-order.png)
+
+## Cloudflare Stream
+
+
+
+### 今回の受信検証（305545fd・再実施なし）
+
+新しいホスト型サービスの結果には数えません。以前の結果は、元の測定版・受信実装を後半へ保持します。
+
+### サンプルMCP試行（2c8819aa・再実施なし）
+
+今回の新しい成功結果には数えません。以前の実機によるCloudflare測定と再試行履歴は、元のSDK版・受信実装を明記して後半へ保持します。
+
+### 以前のmain／実機測定（865af431）
+
+RTMPS/SRT→FFmpeg HLSと、WHIP→HaishinKit.swift WHEPを分けます。矢印はAndroid設定→同じ試行で独立に識別したHLS出力です。HLSのprofileをCloudflare入力側に流用しません。AndroidのSPS／slice証拠は数値資料に別記します。受信形式はFFprobeまたはFFmpeg demuxer入力記述から識別し、RGB／PCMから推定しません。
+
+| 配信側 | 配信プロトコル | 受信プロトコル | 映像Codec | 音声Codec | 受信側 | 結果 | 注記 |
+|---|---|---|---|---|---|---|---|
+| HaishinKit.kt | RTMPS | HLS | H.264 Baseline, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | 新規接続で停止・再配信 |
+| HaishinKit.kt | SRT | HLS | H.264 Baseline, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | 新規接続で停止・再配信; receive request 2/2 |
+| HaishinKit.kt | WHIP | WHEP | H.264 Baseline, max B=0 → Unverified | Opus → opus 48000 2ch (SDK input) | HaishinKit.swift | OK | 新規接続で停止・再配信 |
+| HaishinKit.kt | RTMPS | HLS | H.264 Main, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK |  |
+| HaishinKit.kt | RTMPS | HLS | H.264 Main, max B=2 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | receive request 2/2 |
+| HaishinKit.kt | SRT | HLS | H.264 Main, max B=0 → h264 High L3.1 | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | receive request 2/2 |
+| HaishinKit.kt | SRT | HLS | H.264 Main, max B=2 → h264 High | AAC-LC → aac LC 48000 2ch | FFmpeg | OK | 前の配信ケースはNG。新規配信で通過 |
+
+提供された接続情報だけではLL-HLSの実設定と試行時イベントを取得できませんでした。設定変更は行っていません。警告がないことから設定を推定しません。[Cloudflare公式説明ではLL-HLS有効時のBフレームは非対応](https://developers.cloudflare.com/changelog/post/2026-11-19-ll-hls-b-frame-warning/)ですが、個別の起動結果の原因をこの説明だけで断定しません。
+
+#### 試行別の測定
 
 遅延はHLS復号出力またはSwift WHEP callbackまでで、実表示性能の比較ではありません。HLSのPTS順序は欠測で、ゼロとはしません。観測秒はSDK復号映像の区間、またはHLSの最初から最後の有効マーカーcallbackの区間で、HLSのメディア長とは別です。
 
@@ -196,9 +244,70 @@ Main+B/SRTの初回配信は観測量不足のNGです。受信1回目は復号8
 | cloud-main-b-srt | NG | — | — / — | — / — / — | — | — | 46.9 | 1084 |
 | cloud-main-b-srt-fresh-retry | OK | 899 | 0 / — | 11752.8 / 15135.5 / 15837.7 | 899 | 23.8 | 46.2 | 1084 |
 
-![実行時マーカーから復号出力まで。MediaMTXとCloudflareの軸・観測点を分けています。](reports/streaming-main-2026-12-01-latency.png)
+### レビュー修正後の送信確認（f7a63e3e）
 
-##### 起動要求と音声証拠
+Cloudflare Stream（配信H.264/AAC、HLS出力H.264 High/AAC-LC）：
+
+遅延はマーカーからFFmpegによるHLS復号までの値で、実画面の遅延ではありません。
+
+| 経路・条件 | 結果 | 映像枚数 | 番号／PTS逆戻り | 遅延 中央値／p95 ms |
+|---|---|---:|---:|---:|
+| RTMPS → HLS / H.264 / B≤1 / 受信要求1 | OK | 898 | 0 / — | 9171.8 / 14227.0 |
+| RTMPS → HLS / H.264 / B≤2 / 受信要求1 | OK | 899 | 0 / — | 9169.7 / 13959.8 |
+| SRT → HLS / H.264 / B≤1 / 受信要求2 | OK | 899 | 0 / — | 9137.2 / 27244.4 |
+| SRT → HLS / H.264 / B≤2 / 受信要求2 | OK | 840 | 0 / — | 9169.6 / 27390.6 |
+
+### 過去のCloudflare測定
+
+元のmainのBaselineと修正後のMainを条件別に表示。各リビジョンは数値資料に残しています。
+
+HLS遅延はマーカーからFFmpeg復号まで、WHEPはSDK出力までの値です。実画面の遅延比較には使えません。
+
+| 経路・条件 | 結果 | 映像枚数 | 番号／PTS逆戻り | 遅延 中央値／p95 ms |
+|---|---|---:|---:|---:|
+| RTMPS → HLS / Baseline / 試行1 | OK | 329 | 0 / — | 23437.0 / 25892.6 |
+| RTMPS → HLS / Baseline / 試行2 | OK | 390 | 0 / — | 20474.8 / 24712.0 |
+| SRT → HLS / Baseline / 試行1 | OK | 448 | 0 / — | 9569.4 / 13894.9 |
+| SRT → HLS / Baseline / 試行2 | OK | 448 | 0 / — | 10006.0 / 13549.6 |
+| WHIP → WHEP / Baseline / 試行1 | OK | 590 | 0 / 0 | 215.3 / 232.0 |
+| WHIP → WHEP / Baseline / 試行2 | OK | 564 | 0 / 0 | 249.6 / 253.2 |
+| RTMPS → HLS / Main / B≤0 / 試行1 | NG | 899 | 0 / — | 9174.3 / 13554.8 |
+| RTMPS → HLS / Main / B≤0 / 試行2 | OK | 899 | 0 / — | 9297.5 / 13656.7 |
+| RTMPS → HLS / Main / B≤2 / 試行1 | OK | 899 | 0 / — | 8929.6 / 13624.7 |
+| RTMPS → HLS / Main / B≤2 / 試行2 | OK | 900 | 0 / — | 9045.8 / 13738.9 |
+| SRT → HLS / Main / B≤0 / 試行1 | OK | 899 | 0 / — | 8327.7 / 11334.0 |
+| SRT → HLS / Main / B≤2 / 試行1 | OK | 899 | 0 / — | 9023.2 / 13439.2 |
+| SRT → HLS / Main / B≤2 / 試行2 | OK | 899 | 0 / — | 9106.2 / 12557.2 |
+
+BなしRTMPSの条件判定は、再試行の成功に基づき**OK**です。修正前の履歴として、初回は899枚と左右PCMを受信した後、デバッグ統計`FrameTracker`の集計／リセット競合でクラッシュしました。この試行のNGは数値資料に保持しています。競合は[PR #520](https://github.com/HaishinKit/HaishinKit.kt/pull/520)で修正済みで、回帰テストとCIも通過しました。この修正は測定コードには含まれず、修正自体の実機確認とは区別しています。この過去の測定ではMain+Bは初回受信要求で通過しました。最新8件のCloudflare SRTは両件とも同じ配信中の2回目の受信要求で通過し、前述のBなしの新しい配信による再試行とは別です。HLSのPTS順序は未測定で0回とはせず、SDKのRTMP再生順序の証拠にはしません。
+
+## 共通の測定条件と履歴
+
+
+
+### main／実機測定の共通条件（865af431）
+
+この実機測定は、専用の試験入口と別の受信実装で測った以前のmainの結果です。SDK間・ホスト型サービスの証拠として保持し、上の通常Androidサンプルの受信検証に代用しません。
+
+**別集計のmain候補・リリースタグなし・実測日2026年12月1日（日本時間）。**
+
+- **動作確認：** MediaMTXとCloudflareのこの測定版のサービス別表でOKの経路は、進行する動画と非無音のステレオ復号PCMを確認しました。Main/BとHEVC/Bの出力順比較は別判定です。動画・PCM runnerの条件は28配信ケース中27件が通過しました。この件数は出力順の合格数ではありません。
+- **必要な設定：** 720p30、約3Mbps、keyframe 2秒、48kHz stereo。RTMP/SRTはAAC-LC、WHIPはOpusです。最大B枚数の指定と実際のB生成を区別します。Swift受信バッファは受信側の比較条件で、Android配信側の必須設定とはしません。
+- **確認範囲：** 中央トーン検査が通過した受信2件で、追加の全1秒区間トーン継続検査がNGでした。詳細と素材単体の対照検査を後述します。実表示・実音・再生時計・体感A/V同期は未測定です。SDK内部の圧縮受信映像Codec／profileとWebRTC payload対応は未確認で、音声converter入力形式は別に記録しています。再試行を省略しません。
+
+**OK**は動画・PCMと、ローカルでは番号・PTS逆戻りゼロの条件を満たします。実施して条件を満たさないものは**NG**、証拠が不足するものは**未確認**、範囲外は**対象外**です。動画・PCMのrunner判定と出力順判定を分け、再試行が成功しても初回の不成功を保持します。
+
+
+
+- Android SDK `865af43130d6f6553a5344c450ad02a61de0b522`、Swift受信 `bde6935286572c24ffb986661c8cb3e42d8b3418`。Pixel 8、Android 17/API37（DP11.261030.003）。arm64 Mac、macOS 27.2.1（26B131）、固定Xcode 27.2（27B52）。試験アプリのtargetSdkは28、Cloudflare Baseline RTMPS初回のみ37です。MediaMTX v1.21.4は同一LAN。Cloudflare稼働版は取得不能。FFmpeg 9.0.2。
+- 共通Swift製60秒SDR素材SHA-256 `9586eb2dc7f64adb3d423a98b1ff451e1d03d9df0a227da01608eca95f16cfd1`、生成版 `578c0aa845e1eaf98fa3d1e7c6ebc35506eaae4c`。素材は既存のものを照合して利用し、この版の数値は今回の新規実測だけです。旧Pixel 5aレポートは不足項目の参考閲覧のみで、数値を流用していません。
+- 配信最大60秒、SDK受信要求35秒、HLS30秒、ケース判定上限90秒。SDKは900枚・900マーカー・実動画30秒以上、HLSは810枚・810マーカーと左右トーンを要求します。送信の完了と終了時接続も必要です。ローカルの出力順はrunnerの動画・PCM条件に加えて別判定します。
+- 動作中MediaCodec出力形式・AVC SPSを診断し、所有権・呼出しを変えずに転送する試験側リスナーでAVC I/P/Bを数えます。この診断負荷を含みます。AVCカウンターは配信3秒後から採取し、独立読出しは約5秒、直接採取は配信Session全体を対象とします。HEVCのB生成は圧縮データの独立読出しで確認し、AVCカウンターを流用しません。読出し側のpacket時刻は送信元のネイティブDTS／直接採取ではありません。
+- Swift映像の観測点はMediaLink後のStreamOutputです。AudioPlayerは接続していません。callbackから再生ヘッド・実表示・実音を推定しません。
+- 遅延はAndroid実行時マーカー→Swift復号callback、HLSではFFmpeg RGB出力までです。各完了ケース前後のADB midpoint時計補正と保守的誤差を記録します。時刻分解能1ms。callback間隔やHLS segment到着を実画面フリーズへ読み替えず、初回映像・音声時刻差を再生中A/V同期としません。
+- 48kHz stereo PCMの中央1秒を左440Hz／右880Hzで検査し、完全な1秒区間ごとの継続検査も別に行います。末尾の部分区間は除外します。実音・PTS連続性・欠落監査・体感同期の代用ではありません。不成功の受信要求もPCMがあれば検査し、データへ残します。
+
+#### 起動要求と音声証拠
 
 追加の全1秒区間PCM検査は、事前の受け入れ条件である中央1秒検査とは別です。ローカルBaseline WHIPのPCMファイル23〜24秒で右のトーン成分比0.2052（RMS 0.06494）、HEVC+B/SRT・Swift受信300msの11〜12秒で0.2332（RMS 0.05618）となり、成分比の閾値0.25を下回りました。RMSは閾値0.005以上で、観測された無音ではなくスペクトル検査の未達です。Baseline WHIPの再配信は追加検査も通過しました。共通素材単体をAAC復号した対照は完全な1秒区間60件すべて通過しました。送信・伝送・受信・計測の寄与は分離できておらず、原因未特定です。SDKを修正済みとはしていません。最小値・閾値・不合格区間も数値資料へ保持します。
 
@@ -245,7 +354,7 @@ Main+B/SRTの初回配信は観測量不足のNGです。受信1回目は復号8
 | cloud-main-b-srt / 3 | Unverified | 501.8 | — | — | — / nil / nil |
 | cloud-main-b-srt-fresh-retry / 1 | true | 785.9 | 6172.4 | 6180.1 | 30.0 / true / true |
 
-##### 準備履歴と証拠
+#### 準備履歴と証拠
 
 追加RTMPケースでは、同じMediaMTXへの透過TCP relayで送信直後の圧縮データを採取しました。診断負荷を含みますが、別のストリーミングサーバーではありません。音声・映像を混ぜたタグ到着順とトラック別DTS順は別で、トラック間の並びだけから不具合とは判定しません。Main/RTMPのバッファ比較にはこの診断経路の差もあるため、遅延差をバッファ単独の効果としません。サーバー読出し側の正規化と区別し、MediaCodecのネイティブDTSを取得したとはしません。
 
@@ -263,21 +372,21 @@ Main+B/SRTの初回配信は観測量不足のNGです。受信1回目は復号8
 
 [秘匿済み試行別データ](reports/streaming-0.21.2-main-2026-12-01-measurements.json)は全完了ケース、全受信要求、最大遅延、サンプル数、欠測、Codec／profile、PCM検査を保持します。[原本版と参照資料](reports/streaming-0.21.2-main-2026-12-01-provenance.json)にスキルの版と読んだファイルを記録しています。設定・未加工ログ・PCM・録画・秘密付きplaylistは公開SDKへ含めません。スキル原本SHA `7c630a4510d3b1d9a4343faf76475baec131cb7a`。
 
-##### 次回に必要な確認
+#### 次回に必要な確認と比較図
 
 ![SDK callback全観測区間。軸は独立しており、実画面のフリーズ回数ではありません。](reports/streaming-main-2026-12-01-callback-intervals.png)
 
 SDK内部の圧縮受信トラック、WHEPの実payload対応、デコーダーのHW／SW選択、送信直後のDTS／CTS、Cloudflare入力側を独立に観測します。Bありだけ起動しない場合の診断には、実LL-HLS設定と同一試行イベントの読取権限が必要です。実画面フリーズと体感A/V同期には画面・スピーカーの観測と同期撮影の準備が必要です。損失・帯域負荷・長時間・別解像度・Twitch・同一インスタンス再利用・回線断復旧は対象外です。候補の実測結果であってリリース検証完了ではありません。
 
-#### 以前の測定版 — 履歴を保持
+![実行時マーカーから復号出力まで。MediaMTXとCloudflareの軸・観測点を分けています。](reports/streaming-main-2026-12-01-latency.png)
+
+### 以前の測定版 — 履歴を保持
 
 以下は過去原稿の記録です。旧main `73260a5a`（12 OK）、以前の修正版（18 OK／1 NG）、レビュー後 `f7a63e3e`（8 OK）は、今回の `865af4313` と別集計です。以下の『最新』は当時の原稿だけを指します。送信失敗・再試行・未確認・テスト件数・元の実測日・数値資料・4枚の図を保持し、新しいmainの実測へ数えません。
 
-#### 過去の測定詳細
-
 既存の実測結果を表示し直したもので、この文書更新による接続再試験はありません。先の修正後の測定は**18 OK／1 NG**。BなしRTMPSの初回失敗と再試行成功を別々に残しています。元のmainのBaselineは12 OKで別集計です。過去・途中の診断はこの件数に含めません。
 
-##### 条件と制約
+#### 過去の共通条件
 
 - Pixel 8・Android17/API37・OpenGL、受信arm64 Mac・macOS27.2.1。同一LANのMediaMTX1.21.4と既存Cloudflare入力を分けて測定しています。
 - 共通Swift製SDR素材・720p30・映像目標3Mbps・keyframe2秒。単純な信号のため実ビットレートは目標を下回る場合があります。RTMP/SRTはAAC-LC・48kHzステレオ・128kbps、WHIPはOpus。復号PCMの左440Hz／右880Hzを確認します。
@@ -287,112 +396,21 @@ SDK内部の圧縮受信トラック、WHEPの実payload対応、デコーダー
 - 修正後の19試行は完全な1秒区間ごとにPCMのRMSと期待周波数成分（±2Hz）も確認し、失敗試行で受信できた音声を含む629区間が通過。末尾の1秒未満は除外。元のmainのBaselineは中央1秒のみの検査です。いずれも実音やパケット欠落監査の代用ではありません。
 - 実表示・実音・音声再生時計・体感A/V同期・Android受信・HDR・長時間運転・時刻一周・同一インスタンス再利用・回線断復旧・途中の任意ドロップ／間隔変更・帯域不足は未確認または対象外です。
 
-##### レビュー修正後の送信確認
+#### レビュー修正後の共通条件と集計（f7a63e3e）
 
 レビュー対象の実行コード`f7a63e3ea29e475f8b5a2b00adb6f5f9b09b028e`を2026年12月1日に追加測定し、**8/8 OK**でした。通常のPTSの揺れを表現可能な範囲で許容し、音声開始が遅くても未確定時刻を初期の間隔計算へ混ぜない修正です。同じ端末・素材・Codec・配信60秒・観測点を使い、接続とStreamSessionは毎回新規作成。ローカルのSwift受信バッファは300msです。先の19試行とNGは別の証拠として保持し、下のグラフは以前の測定リビジョンのままで、今回の再測定値に読み替えていません。
-
-MediaMTX：
-
-遅延はマーカーからSwift出力までの値です。実画面の遅延ではありません。
-
-| 経路・条件 | 結果 | 映像枚数 | 番号／PTS逆戻り | 遅延 中央値／p95 ms |
-|---|---|---:|---:|---:|
-| RTMP → RTMP / H.264 / B≤1 | OK | 993 | 0 / 0 | 563.1 / 585.1 |
-| RTMP → RTMP / HEVC / B≤2 | OK | 994 | 0 / 0 | 615.0 / 620.5 |
-| SRT → SRT / H.264 / B≤1 | OK | 988 | 0 / 0 | 860.6 / 864.5 |
-| SRT → SRT / HEVC / B≤2 | OK | 981 | 0 / 0 | 888.8 / 896.6 |
-
-Cloudflare Stream（配信H.264/AAC、HLS出力H.264 High/AAC-LC）：
-
-遅延はマーカーからFFmpegによるHLS復号までの値で、実画面の遅延ではありません。
-
-| 経路・条件 | 結果 | 映像枚数 | 番号／PTS逆戻り | 遅延 中央値／p95 ms |
-|---|---|---:|---:|---:|
-| RTMPS → HLS / H.264 / B≤1 / 受信要求1 | OK | 898 | 0 / — | 9171.8 / 14227.0 |
-| RTMPS → HLS / H.264 / B≤2 / 受信要求1 | OK | 899 | 0 / — | 9169.7 / 13959.8 |
-| SRT → HLS / H.264 / B≤1 / 受信要求2 | OK | 899 | 0 / — | 9137.2 / 27244.4 |
-| SRT → HLS / H.264 / B≤2 / 受信要求2 | OK | 840 | 0 / — | 9169.6 / 27390.6 |
 
 H.264の6配信全てでAVCのB種別を確認。HEVCはRTMP送信元とSRT読出しの圧縮データでも実際のBフレームを確認しました。合格した受信8回を対象に、完全な1秒区間ごとのPCM検査は追加256区間が通過。実表示・実音・体感A/V同期は未測定です。最新8件を含む数値資料に試行別の時計誤差・最大遅延・要求回数・実Codec・SHAを保持しています。
 
 このリビジョンのローカル検査は共通時計8件、RTMP147件、SRT29件成功・38件スキップ・失敗0。後掲の以前のテスト数は先の測定時点です。
 
-##### 過去の測定：ローカル基本3方式と再配信
+#### 過去の送信診断
 
-元のmain `73260a5a`、Baseline／Bなし。新しい接続で測定しています。
+元のmain `73260a5a`はMain+Bのローカル各試行で2枚しか復号できませんでした。逆行するPTS差分を符号なしRTMP差分へ書き、CTSも0だったためです。途中のRTMP修正でローカルは改善しましたがCloudflare HLSはHTTP204のままでした。共通時計で初期時刻差を保持しDTS順に送出した後はCloudflareも通過しましたが、内部の拒否理由は確定していません。ツール起動エラーとセグメント期限切れの途中試行を合格例に含めていません。
 
-遅延はマーカーからSwift出力までの値です。実画面の遅延ではありません。
+MediaMTX前のRTMP送信元はAVC/AAC4,599タグとHEVC/AAC4,596タグで、全体のDTS逆行0・トラック別DTS重複0・映像CTS非負。サーバーの読出し正規化とは別の観測です。SRT読出しPESにはPTS/DTSが入り、観測したPCRに逆行はありませんでした。
 
-| 経路・条件 | 結果 | 映像枚数 | 番号／PTS逆戻り | 遅延 中央値／p95 ms |
-|---|---|---:|---:|---:|
-| RTMP → RTMP / Baseline / 試行1 | OK | 603 | 0 / 0 | 178.3 / 183.2 |
-| RTMP → RTMP / Baseline / 試行2 | OK | 578 | 0 / 0 | 193.7 / 199.6 |
-| SRT → SRT / Baseline / 試行1 | OK | 565 | 0 / 0 | 493.5 / 497.0 |
-| SRT → SRT / Baseline / 試行2 | OK | 568 | 0 / 0 | 480.6 / 498.1 |
-| WHIP → WHEP / Baseline / 試行1 | OK | 603 | 0 / 0 | 231.1 / 235.7 |
-| WHIP → WHEP / Baseline / 試行2 | OK | 574 | 0 / 0 | 240.5 / 244.7 |
-
-##### 追加コーデック
-
-以前の修正後（`3b783c1a`／`864b6eba`）のHEVC Main+B／AACと、AVC送信元観測の追加試行です。
-
-遅延はマーカーからSwift出力までの値です。実画面の遅延ではありません。
-
-| 経路・条件 | 結果 | 映像枚数 | 番号／PTS逆戻り | 遅延 中央値／p95 ms |
-|---|---|---:|---:|---:|
-| RTMP → RTMP / H.264 / B≤2 / 送信元観測 | OK | 994 | 0 / 0 | 607.3 / 611.1 |
-| RTMP → RTMP / HEVC / B≤2 / 試行1 | OK | 988 | 0 / 0 | 606.0 / 610.6 |
-| RTMP → RTMP / HEVC / B≤2 / 送信元観測 | OK | 992 | 0 / 0 | 590.0 / 606.7 |
-| SRT → SRT / HEVC / B≤2 / 試行1 | OK | 988 | 0 / 0 | 896.0 / 913.4 |
-
-HEVCは読出しTSとRTMP送信元からMain・level3.1・720pと実際のBフレームを独立に確認しました。初回HEVC RTMPのFFprobe購読は音声のみ観測し、後の送信元採取で映像メタデータを補っています。Swiftは両試行で動画・PCMを復号。HEVC/SRT再配信の確認結果ではありません。
-
-##### Bフレームと300msバッファ
-
-下表は以前の修正後（`3b783c1a`／`864b6eba`）のAndroid送信と300msのSwift受信バッファです。この送信リビジョンではバッファ0の比較試験をしていないため、バッファ単独の効果を示す表ではありません。
-
-遅延はマーカーからSwift出力までの値です。実画面の遅延ではありません。
-
-| 経路・条件 | 結果 | 映像枚数 | 番号／PTS逆戻り | 遅延 中央値／p95 ms |
-|---|---|---:|---:|---:|
-| RTMP → RTMP / H.264 Main / B=0 | OK | 987 | 0 / 0 | 478.1 / 494.4 |
-| RTMP → RTMP / H.264 Main / B≤2 / 入力15 fps | OK | 493 | 0 / 0 | 735.4 / 741.2 |
-| RTMP → RTMP / H.264 Main / B≤2 / 入力60 fps | OK | 2048 | 0 / 0 | 536.4 / 546.2 |
-| RTMP → RTMP / H.264 Main / B≤2 / 試行1 | OK | 993 | 0 / 0 | 658.5 / 664.2 |
-| RTMP → RTMP / H.264 Main / B≤2 / 試行2 | OK | 997 | 0 / 0 | 620.8 / 634.9 |
-| SRT → SRT / H.264 Main / B=0 | OK | 994 | 0 / 0 | 788.1 / 792.4 |
-| SRT → SRT / H.264 Main / B≤2 / 試行1 | OK | 994 | 0 / 0 | 911.4 / 916.8 |
-| SRT → SRT / H.264 Main / B≤2 / 試行2 | OK | 989 | 0 / 0 | 932.0 / 935.6 |
-
-実入力15/60fps・エンコーダー設定30fpsの時計負荷試験も通過。60fpsではMain4.0指定でも端末出力はAVC level3.1で、レベル適合性の試験ではありません。MediaCodecはPTSのみを返し、構成したDTSはエンコーダー内部から取得した値ではありません。初期蓄積・先読みで遅延が増え、停止時の未送出先読みは破棄します。
-
-以下の図は過去の測定（`73260a5a`、`3b783c1a`／`864b6eba`）で、最新8件の再測定ではありません。ローカル遅延はSwift出力まで、HLS遅延はFFmpeg復号までです。実画面の遅延は未測定です。
-
-![Bフレームの先頭100出力。注記は各試行の全区間です。](reports/streaming-main-frame-order.png)
-
-##### Cloudflare：試行別の数値
-
-元のmainのBaselineと修正後のMainを条件別に表示。各リビジョンは数値資料に残しています。
-
-HLS遅延はマーカーからFFmpeg復号まで、WHEPはSDK出力までの値です。実画面の遅延比較には使えません。
-
-| 経路・条件 | 結果 | 映像枚数 | 番号／PTS逆戻り | 遅延 中央値／p95 ms |
-|---|---|---:|---:|---:|
-| RTMPS → HLS / Baseline / 試行1 | OK | 329 | 0 / — | 23437.0 / 25892.6 |
-| RTMPS → HLS / Baseline / 試行2 | OK | 390 | 0 / — | 20474.8 / 24712.0 |
-| SRT → HLS / Baseline / 試行1 | OK | 448 | 0 / — | 9569.4 / 13894.9 |
-| SRT → HLS / Baseline / 試行2 | OK | 448 | 0 / — | 10006.0 / 13549.6 |
-| WHIP → WHEP / Baseline / 試行1 | OK | 590 | 0 / 0 | 215.3 / 232.0 |
-| WHIP → WHEP / Baseline / 試行2 | OK | 564 | 0 / 0 | 249.6 / 253.2 |
-| RTMPS → HLS / Main / B≤0 / 試行1 | NG | 899 | 0 / — | 9174.3 / 13554.8 |
-| RTMPS → HLS / Main / B≤0 / 試行2 | OK | 899 | 0 / — | 9297.5 / 13656.7 |
-| RTMPS → HLS / Main / B≤2 / 試行1 | OK | 899 | 0 / — | 8929.6 / 13624.7 |
-| RTMPS → HLS / Main / B≤2 / 試行2 | OK | 900 | 0 / — | 9045.8 / 13738.9 |
-| SRT → HLS / Main / B≤0 / 試行1 | OK | 899 | 0 / — | 8327.7 / 11334.0 |
-| SRT → HLS / Main / B≤2 / 試行1 | OK | 899 | 0 / — | 9023.2 / 13439.2 |
-| SRT → HLS / Main / B≤2 / 試行2 | OK | 899 | 0 / — | 9106.2 / 12557.2 |
-
-BなしRTMPSの条件判定は、再試行の成功に基づき**OK**です。修正前の履歴として、初回は899枚と左右PCMを受信した後、デバッグ統計`FrameTracker`の集計／リセット競合でクラッシュしました。この試行のNGは数値資料に保持しています。競合は[PR #520](https://github.com/HaishinKit/HaishinKit.kt/pull/520)で修正済みで、回帰テストとCIも通過しました。この修正は測定コードには含まれず、修正自体の実機確認とは区別しています。この過去の測定ではMain+Bは初回受信要求で通過しました。最新8件のCloudflare SRTは両件とも同じ配信中の2回目の受信要求で通過し、前述のBなしの新しい配信による再試行とは別です。HLSのPTS順序は未測定で0回とはせず、SDKのRTMP再生順序の証拠にはしません。
+#### 過去の比較図・出力間隔と証拠
 
 以下の図は過去の測定（`73260a5a`、`3b783c1a`／`864b6eba`）で、最新8件の再測定ではありません。ローカル遅延はSwift出力まで、HLS遅延はFFmpeg復号までです。実画面の遅延は未測定です。
 
@@ -401,14 +419,6 @@ BなしRTMPSの条件判定は、再試行の成功に基づき**OK**です。�
 以下の図は過去の測定（`73260a5a`、`3b783c1a`／`864b6eba`）で、最新8件の再測定ではありません。ローカル遅延はSwift出力まで、HLS遅延はFFmpeg復号までです。実画面の遅延は未測定です。
 
 ![追加コーデックのローカル遅延。](reports/streaming-codec-latency.png)
-
-##### 過去の送信診断
-
-元のmain `73260a5a`はMain+Bのローカル各試行で2枚しか復号できませんでした。逆行するPTS差分を符号なしRTMP差分へ書き、CTSも0だったためです。途中のRTMP修正でローカルは改善しましたがCloudflare HLSはHTTP204のままでした。共通時計で初期時刻差を保持しDTS順に送出した後はCloudflareも通過しましたが、内部の拒否理由は確定していません。ツール起動エラーとセグメント期限切れの途中試行を合格例に含めていません。
-
-MediaMTX前のRTMP送信元はAVC/AAC4,599タグとHEVC/AAC4,596タグで、全体のDTS逆行0・トラック別DTS重複0・映像CTS非負。サーバーの読出し正規化とは別の観測です。SRT読出しPESにはPTS/DTSが入り、観測したPCRに逆行はありませんでした。
-
-##### 出力間隔と証拠
 
 以下の図は過去の測定（`73260a5a`、`3b783c1a`／`864b6eba`）で、最新8件の再測定ではありません。ローカル遅延はSwift出力まで、HLS遅延はFFmpeg復号までです。実画面の遅延は未測定です。
 
@@ -420,6 +430,6 @@ MediaMTX前のRTMP送信元はAVC/AAC4,599タグとHEVC/AAC4,596タグで、全�
 
 共通時計テスト6件、RTMP146件成功。SRT28件成功・38件スキップ・失敗0。スキップを成功に数えず実サーバー結果と区別。関連Kotlin書式・Android lint・Dokka・試験APKビルドも通過しています。
 
-##### 次回に確認する項目
+#### 次回に確認する項目
 
 WHEPの実payload／圧縮プロファイル、実際のSwiftデコーダー選択、取得可能なCloudflare LL-HLS設定／イベントを優先します。復号出力やサービスの一般仕様から推定して埋めません。実表示・実音・再生時計・体感A/V同期の確認には観測方法を事前に用意します。同一インスタンス再利用・損失・帯域不足は今後の合意した範囲とします。
