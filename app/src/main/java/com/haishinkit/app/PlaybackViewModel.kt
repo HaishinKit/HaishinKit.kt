@@ -17,6 +17,8 @@ class PlaybackViewModel(
     var sessionError: String? by mutableStateOf(null)
         private set
 
+    internal val streamControl by lazy { SampleStreamControl(StreamSession.Mode.PLAYBACK, { session }, ::refreshSession) }
+
     private var sessionSettings: Preference.SessionSettings? = null
 
     init {
@@ -24,8 +26,8 @@ class PlaybackViewModel(
     }
 
     fun stopPlayback() {
-        val stoppedSession = session ?: return
-        viewModelScope.launch { stoppedSession.close() }
+        if (session == null) return
+        viewModelScope.launch { streamControl.close() }
     }
 
     override suspend fun stopForRendererChange() {

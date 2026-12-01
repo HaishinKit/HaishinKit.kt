@@ -1,0 +1,4 @@
+<resources>
+    <string name="signal_camera_source">カメラ・マイク</string>
+    <string name="signal_stereo_source">テスト信号＋ステレオ音声</string>
+</resources>

@@ -9,12 +9,21 @@ import android.graphics.Typeface
 import java.lang.ref.WeakReference
 
 /**
- * Moving video-only 720p color bars. Add to a Screen without a capture or audio source.
+ * Moving 720p color bars with optional synthesized stereo audio, requiring no capture device.
  * Animation uses monotonic elapsed time; restoring a scene starts a new timeline.
  * Configure and attach on the composition thread, as with other ScreenObjects.
  */
 class TestSignalScreenObject(id: String? = null) : ImageScreenObject(id) {
     override val type: String = TYPE
+
+    /**
+     * Optional 48 kHz PCM16 stereo input: left 440 Hz and right 880 Hz, peak amplitude 0.2.
+     * Attach to a free track with `MediaMixer.attachAudio(track, audioSource)` to mix the tones.
+     * No local speaker is opened. Opening resets the sample clock; detaching closes the source.
+     * Audio is paced by the mixer's input worker, not a background timer. Video and audio
+     * timelines are not calibrated for measuring absolute A/V synchronization.
+     */
+    val audioSource: com.haishinkit.media.source.PcmAudioSource by lazy { com.haishinkit.media.source.TestSignalAudioSource() }
 
     override var textureId: Int
         get() = super.textureId
@@ -137,6 +146,10 @@ class TestSignalScreenObject(id: String? = null) : ImageScreenObject(id) {
 
     companion object {
         const val TYPE: String = "testSignal"
+
+        internal fun hasSignals(container: ScreenObjectContainer): Boolean =
+            if (container is com.haishinkit.gles.screen.ThreadScreen) container.hasTestSignals() else container.findByClass(TestSignalScreenObject::class.java).isNotEmpty()
+
         private const val WIDTH = 1280
         private const val HEIGHT = 720
         private val DECIMAL = Regex("[+-]?[0-9]+")

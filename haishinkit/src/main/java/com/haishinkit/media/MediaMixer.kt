@@ -73,7 +73,7 @@ class MediaMixer(
         get() = audioMixer.hasAudio
 
     override val hasVideo: Boolean
-        get() = videoSources.isNotEmpty() || (screenDelegate.isInitialized() && AssetScreenObject.hasReadingAssets(screen))
+        get() = videoSources.isNotEmpty() || (screenDelegate.isInitialized() && (AssetScreenObject.hasReadingAssets(screen) || com.haishinkit.screen.TestSignalScreenObject.hasSignals(screen)))
 
     override val screen: Screen get() = screenDelegate.value
 
