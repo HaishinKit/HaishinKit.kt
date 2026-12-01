@@ -317,7 +317,7 @@ and playback positions are not part of a portable scene.
 
 **0.21.2 candidate · reviewed sender `f7a63e3e` · measured 2026-12-01 · no release tag.** Earlier fixed-sender results identify `3b783c1a` / `864b6eba`. Original-main Baseline results remain identified as `73260a5a`.
 
-- **Verified:** MediaMTX and Cloudflare Stream delivered progressing decoded video and non-silent stereo PCM on the routes below. Cloudflare RTMPS/SRT Main+B each passed twice. A separate zero-B RTMPS trial crashed in existing debug statistics; its fresh retry passed.
+- **Verified:** MediaMTX and Cloudflare Stream delivered progressing decoded video and non-silent stereo PCM on the routes below. Cloudflare RTMPS/SRT Main+B each passed twice; zero-B RTMPS also passed on a fresh retry.
 - **Settings:** B-frame publishing explicitly requests `KEY_MAX_B_FRAMES=2` on a supporting device. The fixed RTMP/SRT sender reconstructs DTS from observed PTS with bounded startup/lookahead. Local final trials use a 300 ms **Swift receiver** playback buffer, adding latency; this is not an Android playback-API result. Default no-B publishing is retained.
 - **Scope:** Physical display smoothness, audible speaker output and perceptual A/V sync were not measured. Stop/republication used fresh connections and StreamSessions; same-instance reuse and automatic network-loss recovery were not verified. Cloudflare's LL-HLS setting is unknown.
 
@@ -357,7 +357,7 @@ Codec arrows mean **publishing setting → independently identified receiving co
 | RTMPS | HLS | H.264 Baseline → H.264 High | AAC → AAC-LC | FFmpeg | OK | Original main; fresh-session stop/republication passed |
 | SRT | HLS | H.264 Baseline → H.264 High | AAC → AAC-LC | FFmpeg | OK | Original main; fresh-session stop/republication passed |
 | WHIP | WHEP | H.264 → Unverified | Opus → Unverified | HaishinKit | OK | Original main; decoded video/PCM passed; compressed payload mapping unverified |
-| RTMPS | HLS | H.264 Main, no B frames → H.264 High | AAC → AAC-LC | FFmpeg | OK | First trial NG: existing debug-statistics crash; fresh retry passed |
+| RTMPS | HLS | H.264 Main, no B frames → H.264 High | AAC → AAC-LC | FFmpeg | OK | Fresh retry passed; debug-statistics race fixed in #520 |
 | SRT | HLS | H.264 Main, no B frames → H.264 High | AAC → AAC-LC | FFmpeg | OK | Fixed sender |
 | RTMPS | HLS | H.264 Main, B frames → H.264 High | AAC → AAC-LC | FFmpeg | OK | Fixed sender; both publications passed on the first receive request |
 | SRT | HLS | H.264 Main, B frames → H.264 High | AAC → AAC-LC | FFmpeg | OK | Fixed sender; both publications passed on the first receive request |
@@ -469,7 +469,7 @@ Original-main Baseline and fixed-sender Main rows are labeled by condition; the 
 | cloudflare-srt-main-b2-1 | OK | 899 | 0 / — | 9023.2 / 13439.2 |
 | cloudflare-srt-main-b2-2 | OK | 899 | 0 / — | 9106.2 / 12557.2 |
 
-The initial fixed-sender zero-B RTMPS trial received 899 frames and the expected PCM but crashed in `FrameTracker`'s existing reset/iteration race before its final sender report. It is NG; the fresh retry is a separate OK. The independent fix is [PR #520](https://github.com/HaishinKit/HaishinKit.kt/pull/520), excluded from these measured revisions and not device-tested here. Main+B publications all passed on the first receive request. HLS PTS-order metrics are unmeasured, not zero; HLS success does not establish native RTMP playback order.
+The zero-B RTMPS condition is **OK**, based on the successful fresh retry. Its earlier trial received 899 frames and the expected PCM, then crashed in the debug `FrameTracker` reset/iteration race; that historical trial remains NG in the evidence. The race is fixed in [PR #520](https://github.com/HaishinKit/HaishinKit.kt/pull/520), with regression tests and CI passed. That fix is not included in these measured revisions, so device verification of the fix itself remains separate. Main+B publications all passed on the first receive request. HLS PTS-order metrics are unmeasured, not zero; HLS success does not establish native RTMP playback order.
 
 ![Marker-to-output latency; local SDK and hosted HLS have separate axes and measurement boundaries.](reports/streaming-local-hosted-latency.png)
 

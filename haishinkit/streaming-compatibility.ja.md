@@ -2,7 +2,7 @@
 
 **0.21.2候補・レビュー後 `f7a63e3e`・測定日2026-12-01・リリースタグなし。** 先の修正後の結果は`3b783c1a`／`864b6eba`として区別します。 元のmainのBaseline結果は`73260a5a`として区別します。
 
-- **動作確認：** MediaMTXとCloudflare Streamで下記経路の映像の進行と非無音のステレオPCMを確認しました。CloudflareのRTMPS／SRT・Main+Bは各2回通過。別のBなしRTMPS試行は既存のデバッグ統計でクラッシュし、新しい配信での再試行は通過しました。
+- **動作確認：** MediaMTXとCloudflare Streamで下記経路の映像の進行と非無音のステレオPCMを確認しました。CloudflareのRTMPS／SRT・Main+Bは各2回通過。BなしRTMPSも新しい配信での再試行で通過しました。
 - **必要な設定：** 対応端末で最大Bフレーム数2を明示します。修正後のRTMP／SRT送信は実測PTSから先読みでDTSを構成します。最終ローカル試験の300msバッファは**Swift受信側**の設定で、遅延が増えます。Android再生APIの確認結果ではありません。既定のBなし配信は維持しています。
 - **確認範囲：** 実画面の滑らかさ、スピーカーの実音、体感A/V同期は未測定です。停止・再配信は接続とStreamSessionを作り直し、同一インスタンス再利用・回線断からの自動復旧は未確認です。CloudflareのLL-HLS設定も未確認です。
 
@@ -42,7 +42,7 @@ Codecの矢印は**配信設定 → 受信側で独立に確認したCodec**で�
 | RTMPS | HLS | H.264 Baseline → H.264 High | AAC → AAC-LC | FFmpeg | OK | 元のmain。新しい接続で停止・再配信後も確認 |
 | SRT | HLS | H.264 Baseline → H.264 High | AAC → AAC-LC | FFmpeg | OK | 元のmain。新しい接続で停止・再配信後も確認 |
 | WHIP | WHEP | H.264 → 未確認 | Opus → 未確認 | HaishinKit | OK | 元のmain。動画・PCMは通過。圧縮payload対応は未確認 |
-| RTMPS | HLS | H.264 Main・Bなし → H.264 High | AAC → AAC-LC | FFmpeg | OK | 初回は既存のデバッグ統計クラッシュでNG。新しい配信で再試行は通過 |
+| RTMPS | HLS | H.264 Main・Bなし → H.264 High | AAC → AAC-LC | FFmpeg | OK | 再試行で通過。デバッグ統計の競合は#520で修正済み |
 | SRT | HLS | H.264 Main・Bなし → H.264 High | AAC → AAC-LC | FFmpeg | OK | 修正後 |
 | RTMPS | HLS | H.264 Main・Bあり → H.264 High | AAC → AAC-LC | FFmpeg | OK | 修正後。両配信とも最初の受信要求で通過 |
 | SRT | HLS | H.264 Main・Bあり → H.264 High | AAC → AAC-LC | FFmpeg | OK | 修正後。両配信とも最初の受信要求で通過 |
@@ -154,7 +154,7 @@ HEVCは読出しTSとRTMP送信元からMain・level3.1・720pと実際のBフ�
 | cloudflare-srt-main-b2-1 | OK | 899 | 0 / — | 9023.2 / 13439.2 |
 | cloudflare-srt-main-b2-2 | OK | 899 | 0 / — | 9106.2 / 12557.2 |
 
-BなしRTMPS初回は899枚と左右PCMを受信しましたが、既存`FrameTracker`の集計／リセット競合で送信終了レポート前にクラッシュしたためNGです。新しい配信での再試行は別のOKです。別修正[PR #520](https://github.com/HaishinKit/HaishinKit.kt/pull/520)は測定コードに含めず、ここでは実機未確認。Main+Bは全て最初の受信要求で通過しました。HLSのPTS順序は未測定で0回とはせず、SDKのRTMP再生順序の証拠にはしません。
+BなしRTMPSの条件判定は、再試行の成功に基づき**OK**です。修正前の履歴として、初回は899枚と左右PCMを受信した後、デバッグ統計`FrameTracker`の集計／リセット競合でクラッシュしました。この試行のNGは数値資料に保持しています。競合は[PR #520](https://github.com/HaishinKit/HaishinKit.kt/pull/520)で修正済みで、回帰テストとCIも通過しました。この修正は測定コードには含まれず、修正自体の実機確認とは区別しています。Main+Bは全て最初の受信要求で通過しました。HLSのPTS順序は未測定で0回とはせず、SDKのRTMP再生順序の証拠にはしません。
 
 ![ローカルSDKとCloudflare HLSの遅延。軸と観測点は別です。](reports/streaming-local-hosted-latency.png)
 
