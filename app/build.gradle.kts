@@ -75,7 +75,6 @@ android {
             signingConfig = signingConfigs.findByName("distribution")
         }
     }
-    sourceSets.getByName("uiTest").java.srcDir("src/release/java")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

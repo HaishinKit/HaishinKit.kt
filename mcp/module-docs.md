@@ -105,8 +105,7 @@ adb forward tcp:8080 tcp:8080
 
 Set `Authorization: Bearer <server.configuration.bearerToken>` on every MCP request.
 Securely share the instance-specific token through your application's UI or trusted
-configuration; the library never logs it. The sample's debug adapter logs its token
-for developer convenience. A custom `McpServerConfiguration` can change the port or
+configuration; the library never logs it. The sample offers **Settings → MCP → Copy MCP token** for explicit retrieval; it never logs the token. A custom `McpServerConfiguration` can change the port or
 supply a token (32–256 URL-safe ASCII characters). A configuration object does not
 print its credential through `toString()`.
 
@@ -174,7 +173,7 @@ saved registration. Process death during a pending sign-in requires a new attemp
 
 `LocalMcpBridge` connects the official MCP Kotlin client to an application-owned
 `McpServer` at `127.0.0.1:8081`. Its random bearer token stays on the device and is
-never included in an OpenAI request. The existing debug endpoint uses another port.
+never included in an OpenAI request. The sample control endpoint uses another port.
 Only `hello_android` and `capture_frame` are exposed to the model. The sample maps
 these MCP schemas into a function namespace and executes requested tools locally;
 it does not expose the local endpoint as a hosted OpenAI MCP connector.
@@ -229,10 +228,10 @@ Never put real tokens, callback URLs, camera images or account details into test
 
 ## Sample application control
 
-The Android sample's **debug build** adds the following application-owned tools to
+The Android sample's **debug and release builds** adds the following application-owned tools to
 its existing authenticated loopback endpoint. They operate the visible Publish or
 Playback screen and the same ViewModel actions as the buttons, not a second test
-pipeline. Release builds do not start this debug endpoint.
+pipeline. Both build types start the authenticated loopback endpoint while the sample is active.
 
 | Tool | Purpose |
 |---|---|
@@ -262,7 +261,7 @@ audio, so remove them before creating a reference recording. Scene-file controls
 are unavailable while the temporary test source is selected. Select media and grant permissions through the sample as usual.
 `capture_frame` supports the visible Playback composition as well as Publish.
 
-Decoder measurements are disabled by default and exist only in the debug sample.
+Decoder measurements are disabled by default and are available in every sample build.
 They keep bounded numerical counters, never PCM recordings or image histories.
 Enable them on the Playback screen before starting; each subsequent connection
 starts a fresh measurement baseline while enabled. Reset establishes another

@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name" translatable="false">HaishinKit</string>
+    <string name="studio_mcp_title">MCP · Local sample control</string>
+    <string name="studio_mcp_help">Debug and Release. Connect over USB forwarding with bearer authentication. The token is not logged.</string>
+    <string name="studio_mcp_copy_token">Copy MCP token</string>
 </resources>

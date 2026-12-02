@@ -56,8 +56,8 @@ fun PlaybackScreen(
     onOpenSettings: () -> Unit = {},
 ) {
     DisposableEffect(viewModel) {
-        DebugMcpServer.attachStream(viewModel.streamControl)
-        onDispose { DebugMcpServer.detachStream(viewModel.streamControl) }
+        SampleMcpServer.attachStream(viewModel.streamControl)
+        onDispose { SampleMcpServer.detachStream(viewModel.streamControl) }
     }
     val activity = LocalContext.current.mainActivity()
     val pictureInPicture = activity?.pictureInPicture == true
@@ -86,8 +86,8 @@ fun PlaybackScreen(
         return
     }
     DisposableEffect(currentSession) {
-        DebugFrameCapture.attach(viewModel, currentSession.stream.screen)
-        onDispose { DebugFrameCapture.detach(viewModel) }
+        SampleFrameCapture.attach(viewModel, currentSession.stream.screen)
+        onDispose { SampleFrameCapture.detach(viewModel) }
     }
     LaunchedEffect(currentSession) {
         (currentSession as? RtcSession)?.failure?.filterNotNull()?.collect { cause ->

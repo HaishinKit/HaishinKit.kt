@@ -166,6 +166,17 @@ fun PreferenceScreen(
             val vulkanAvailable = remember { RendererPreference.isVulkanAvailable() }
             var applyingRenderer by remember { mutableStateOf(false) }
             var rendererError by remember { mutableStateOf<String?>(null) }
+            StudioSection(stringResource(R.string.studio_mcp_title), stringResource(R.string.studio_mcp_help)) {
+                Text(SampleMcpServer.server.endpoint)
+                Button(onClick = {
+                    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    val clip = android.content.ClipData.newPlainText("MCP token", SampleMcpServer.server.configuration.bearerToken)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        clip.description.extras = android.os.PersistableBundle().apply { putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true) }
+                    }
+                    clipboard.setPrimaryClip(clip)
+                }) { Text(stringResource(R.string.studio_mcp_copy_token)) }
+            }
             StudioSection(stringResource(R.string.studio_renderer), stringResource(R.string.studio_renderer_help)) {
                 Renderer.entries.forEach { renderer ->
                     val enabled = !applyingRenderer && (renderer != Renderer.VULKAN || (vulkanAvailable && !HdrPreference.selected(context).enabled))

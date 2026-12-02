@@ -7,17 +7,16 @@ import com.haishinkit.mcp.McpServer
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.Executors
 
-/** The sample opts into MCP only in its debug build; library users choose their own lifecycle. */
-internal class DebugMcpServer : DefaultLifecycleObserver {
+/** The sample opts into MCP in every build; library users choose their own lifecycle. */
+internal class SampleMcpServer : DefaultLifecycleObserver {
     override fun onStart(owner: LifecycleOwner) {
         worker.execute {
             activeOwners.add(this)
             try {
                 runBlocking { server.start() }
                 Log.i(TAG, "MCP ready at ${server.endpoint}")
-                Log.i(TAG, "MCP bearer token: ${server.configuration.bearerToken}")
             } catch (error: Exception) {
-                Log.e(TAG, "Could not start debug MCP server", error)
+                Log.e(TAG, "Could not start sample MCP server", error)
             }
         }
     }
@@ -37,9 +36,9 @@ internal class DebugMcpServer : DefaultLifecycleObserver {
 
     companion object {
         val server = McpServer { SampleStreamTools.register(this) }
-        private const val TAG = "DebugMcpServer"
+        private const val TAG = "SampleMcpServer"
         private val worker = Executors.newSingleThreadExecutor()
-        private val activeOwners = mutableSetOf<DebugMcpServer>()
+        private val activeOwners = mutableSetOf<SampleMcpServer>()
 
         fun attachStream(control: SampleStreamControl) = SampleStreamTools.attach(control)
 

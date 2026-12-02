@@ -36,5 +36,5 @@ and will contain this module after the next documentation release.
 
 ## 🎬 Examples
 
-The [Android sample](../app/README.md) opts into this library in debug builds.
+The [Android sample](../app/README.md) opts into this library in debug and release builds.
 Applications can choose to include it in release builds and supply their own lifecycle.
