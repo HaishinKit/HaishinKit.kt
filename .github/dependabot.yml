@@ -8,6 +8,16 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      # These build tools are shared with release workflows. Review the group manually.
+      shared-build-actions:
+        applies-to: version-updates
+        patterns:
+          - "actions/checkout"
+          - "actions/setup-java"
+          - "gradle/actions"
+          - "gradle/actions/setup-gradle"
+          - "ruby/setup-ruby"
   - package-ecosystem: "bundler"
     directory: "/"
     schedule:
@@ -15,6 +25,13 @@ updates:
       day: "sunday"
       time: "09:00"
       timezone: "Asia/Tokyo"
+    groups:
+      # Keep Fastlane and release-related gems separate.
+      ci-ruby-tools:
+        applies-to: version-updates
+        patterns:
+          - "rubocop"
+          - "rubocop-*"
   - package-ecosystem: "gradle" # See documentation for possible values
     directory: "/" # Location of package manifests
     schedule:
