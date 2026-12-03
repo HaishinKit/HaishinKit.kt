@@ -67,8 +67,8 @@ Validation completed on this working branch (base `50112e3f64d2c1bfb0f3c03b69d8f
 - `:vulkan:testDebugUnitTest`: 8 tests, no failures/errors/skips, including failed-GSR shader fallback.
 - `:app:testUiTestUnitTest -PlicenseUiTests=true --tests com.haishinkit.app.LicenseCatalogTest.binaryDistributionIncludesOfflineGsrNoticeInLicenseCatalog`: passed (one resource-backed test).
 - `:vulkan:ktlintCheck` and `:compose:ktlintCheck`: passed. App main-source ktlint remains blocked by four pre-existing violations in unchanged `LicenseCatalog.kt` and `LicenseScreen.kt`; none are in the changed Playback screen.
-- NDK `spirv-val --target-env vulkan1.0` passed. The shader extracted from the final APK matches standalone compilation (SHA-256 `94ed4da0074746a660b0e5974da4dfa127d65c3eb10980865d4c2ca9718e3e8d`). The APK contains the complete GSR license asset.
-- `git diff --check`: passed.
+- NDK `spirv-val --target-env vulkan1.0` passed. The shader extracted from the initial APK matched standalone compilation (SHA-256 `94ed4da0074746a660b0e5974da4dfa127d65c3eb10980865d4c2ca9718e3e8d`). The APK contains the complete GSR license asset.
+- PR-wide `git diff --check origin/main HEAD`: passed after shader whitespace cleanup.
 
 `adb devices -l` returned no connected devices on 2026-12-03. No Pixel or Adreno
 hardware results, GPU time, visual quality, frame-drop measurements or actual
@@ -80,6 +80,12 @@ revalidated: `:app:assembleDebug`, app JVM tests (142), Vulkan JVM tests (10),
 Vulkan/Compose ktlint all passed. `javap` confirmed both the original public
 Composable descriptor and the new effect overload. The resource-backed license
 test remains unchanged and passed in the earlier run.
+
+The second review removed shader trailing whitespace and repeated input-size
+queries. The final SPIR-V has one `OpImageQuerySizeLod` instead of twelve; this
+is an instruction-count observation, not a measured GPU-time improvement.
+The final shader passed `glslc` and `spirv-val` and was rebuilt into the sample
+APK (SHA-256 `c0518fec03844e39ea5d9c3a9e1f85ed76f9237a504399b73e29459243549709`).
 
 To complete device verification:
 
