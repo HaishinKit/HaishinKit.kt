@@ -19,6 +19,17 @@ class VulkanEffectRegistryTest {
     }
 
     @Test
+    fun failedGsrUsesTheSameBilinearShaderAsOrdinaryDisplay() {
+        val effect = SgsrVideoEffect()
+        org.junit.Assert.assertEquals("shaders/scene-sgsr.frag.spv", VulkanEffectRegistry.resolve(effect).fragmentAsset)
+        effect.failed.set(true)
+        org.junit.Assert.assertEquals(
+            VulkanEffectRegistry.resolve(BilinearVideoEffect()).fragmentAsset,
+            VulkanEffectRegistry.resolve(effect).fragmentAsset,
+        )
+    }
+
+    @Test
     fun registrationBindsCurrentParametersAndUnregisterRestoresExplicitFailure() {
         val effect = CustomEffect(0.25f)
         assertThrows(IllegalStateException::class.java) { VulkanEffectRegistry.resolve(effect) }

@@ -38,10 +38,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.haishinkit.compose.HaishinKitView
 import com.haishinkit.compose.rememberStreamSessionState
+import com.haishinkit.graphics.effect.BilinearVideoEffect
 import com.haishinkit.rtc.RtcSession
 import com.haishinkit.rtc.RtcStream
 import com.haishinkit.srt.SrtStream
 import com.haishinkit.stream.StreamSession
+import com.haishinkit.vulkan.SgsrVideoEffect
+import com.haishinkit.vulkan.VkScreen
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
@@ -94,6 +97,19 @@ fun PlaybackScreen(
             errorMessage = cause.message ?: "WHEP connection failed."
         }
     }
+    var gsrEnabled by remember(currentSession) { mutableStateOf(false) }
+    var gsrFailed by remember(currentSession) { mutableStateOf(false) }
+    val gsrAvailable = currentSession.stream.screen is VkScreen && !gsrFailed
+    val gsrEffect =
+        remember(currentSession) {
+            SgsrVideoEffect {
+                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                    gsrFailed = true
+                    gsrEnabled = false
+                }
+            }
+        }
+    val bilinearEffect = remember { BilinearVideoEffect() }
     val session = rememberStreamSessionState(currentSession)
     val readyState by session.readyState.collectAsState()
     PictureInPictureEffect(enabled = readyState == StreamSession.ReadyState.OPEN)
@@ -117,6 +133,7 @@ fun PlaybackScreen(
             key(session.stream) {
                 HaishinKitView(
                     stream = session.stream,
+                    videoEffect = if (gsrEnabled && gsrAvailable) gsrEffect else bilinearEffect,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -124,6 +141,10 @@ fun PlaybackScreen(
         controls = { expanded ->
             PlaybackControls(
                 expanded = expanded,
+                gsrEnabled = gsrEnabled,
+                gsrAvailable = gsrAvailable,
+                gsrFailed = gsrFailed,
+                onToggleGsr = { gsrEnabled = !gsrEnabled },
                 dynamicRange = currentSession.stream.screen.dynamicRangeMode,
                 readyState = readyState,
                 errorMessage = errorMessage,
@@ -143,6 +164,10 @@ internal fun PlaybackControls(
     errorMessage: String?,
     onOpenSettings: () -> Unit,
     onToggleConnection: () -> Unit,
+    gsrEnabled: Boolean = false,
+    gsrAvailable: Boolean = false,
+    gsrFailed: Boolean = false,
+    onToggleGsr: () -> Unit = {},
     canCancelConnection: Boolean = false,
     dynamicRange: com.haishinkit.graphics.DynamicRangeMode = com.haishinkit.graphics.DynamicRangeMode.SDR,
 ) {
@@ -161,6 +186,15 @@ internal fun PlaybackControls(
             Surface(shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(if (dynamicRange == com.haishinkit.graphics.DynamicRangeMode.HLG) R.string.studio_hdr_playback else R.string.studio_sdr_playback), style = MaterialTheme.typography.labelLarge)
+                    TextButton(onClick = onToggleGsr, enabled = gsrAvailable) {
+                        Text(stringResource(if (gsrEnabled) R.string.gsr_on else R.string.gsr_off))
+                    }
+                    if (!gsrAvailable) {
+                        Text(
+                            stringResource(if (gsrFailed) R.string.gsr_failed else R.string.gsr_requires_vulkan),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                     if (expanded) {
                         Text(stringResource(R.string.studio_playback), style = MaterialTheme.typography.headlineSmall)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

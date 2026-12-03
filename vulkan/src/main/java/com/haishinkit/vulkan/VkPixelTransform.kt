@@ -113,7 +113,13 @@ class VkPixelTransform(override val context: Context) : PixelTransform {
             } catch (cleanupError: Exception) {
                 error.addSuppressed(cleanupError)
             }
-            throw error
+            val effect = videoEffect
+            if (effect is SgsrVideoEffect) {
+                if (effect.failed.compareAndSet(false, true)) effect.onFailure()
+                android.util.Log.w("VkPixelTransform", "GSR failed; using bilinear on the next frame", error)
+            } else {
+                throw error
+            }
         }
     }
 

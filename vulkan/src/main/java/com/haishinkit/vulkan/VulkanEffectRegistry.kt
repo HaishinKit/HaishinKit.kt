@@ -39,6 +39,7 @@ object VulkanEffectRegistry {
 
     internal fun resolve(effect: VideoEffect): VulkanShader =
         factories[effect.javaClass]?.invoke(effect) ?: when (effect) {
+            is SgsrVideoEffect -> VulkanShader(if (effect.failed.get()) "shaders/scene-default.frag.spv" else "shaders/scene-sgsr.frag.spv")
             is DefaultVideoEffect -> VulkanShader("shaders/scene-default.frag.spv")
             is BicubicVideoEffect -> VulkanShader("shaders/scene-bicubic.frag.spv")
             is BilinearVideoEffect -> VulkanShader("shaders/scene-default.frag.spv")
