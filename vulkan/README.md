@@ -1,6 +1,6 @@
 # Vulkan rendering
 
-Native builds pin Vulkan-Headers to `v1.4.368`. This is a build-time header update;
+Native builds pin Vulkan-Headers to `v1.4.369`. This is a build-time header update;
 the renderer still requests Vulkan 1.1 and checks required device features at runtime.
 
 Select both factories **before** creating mixers, streams, recorders, or preview views:
@@ -110,6 +110,24 @@ Use normalized texture sampling operations compatible with YCbCr converted image
 operate on video inputs. Custom descriptor sets, extra textures, storage buffers and arbitrary
 uniform layouts are outside this initial API. Shader authors are responsible for matching the
 interface above and device-supported shader capabilities.
+
+## 🛠️ Python environment for source builds
+
+The pinned SPIRV-Tools generator imports its own `utils.Table` package. A host Python
+module named `utils` can shadow that package and fail the native build with
+`ModuleNotFoundError: No module named 'utils.Table'`. If this occurs, use an empty
+virtual environment and remove inherited Python search paths before configuring/building:
+
+```sh
+python3 -m venv /tmp/haishinkit-vulkan-python
+. /tmp/haishinkit-vulkan-python/bin/activate
+unset PYTHONPATH
+```
+
+Reconfigure with a fresh CMake build directory so a previously cached Python interpreter
+is not reused. For Android builds, clear the generated `vulkan/.cxx` directory before
+running Gradle again from this environment. No additional Python packages are needed.
+This is a source-build requirement; applications using the published AAR do not run Python.
 
 ## Validation
 
