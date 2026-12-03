@@ -7,4 +7,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 class SgsrVideoEffect(internal val onFailure: () -> Unit = {}) : VideoEffect {
     override val name: String = "sgsr"
     internal val failed = AtomicBoolean(false)
+
+    internal fun fallBack(): Boolean {
+        if (!failed.compareAndSet(false, true)) return false
+        onFailure()
+        return true
+    }
 }

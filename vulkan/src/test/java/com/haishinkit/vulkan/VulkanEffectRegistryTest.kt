@@ -19,13 +19,30 @@ class VulkanEffectRegistryTest {
     }
 
     @Test
+    fun fallbackNotifiesOnlyOnceAndSubsequentPresentationFailuresCanPropagate() {
+        var notifications = 0
+        val effect = SgsrVideoEffect { notifications++ }
+        assertTrue(effect.fallBack())
+        org.junit.Assert.assertFalse(effect.fallBack())
+        org.junit.Assert.assertEquals(1, notifications)
+    }
+
+    @Test
+    fun gsrIsRejectedForDecoderLayersButSupportedForComposedOutputs() {
+        val effect = SgsrVideoEffect()
+        assertThrows(IllegalStateException::class.java) { VulkanEffectRegistry.resolve(effect) }
+        assertTrue(VulkanEffectRegistry.resolveOutput(effect).fragmentAsset.endsWith("scene-sgsr.frag.spv"))
+    }
+
+    @Test
     fun failedGsrUsesTheSameBilinearShaderAsOrdinaryDisplay() {
         val effect = SgsrVideoEffect()
-        org.junit.Assert.assertEquals("shaders/scene-sgsr.frag.spv", VulkanEffectRegistry.resolve(effect).fragmentAsset)
-        effect.failed.set(true)
+        org.junit.Assert.assertEquals("shaders/scene-sgsr.frag.spv", VulkanEffectRegistry.resolveOutput(effect).fragmentAsset)
+        assertTrue(effect.fallBack())
+        org.junit.Assert.assertFalse(effect.fallBack())
         org.junit.Assert.assertEquals(
             VulkanEffectRegistry.resolve(BilinearVideoEffect()).fragmentAsset,
-            VulkanEffectRegistry.resolve(effect).fragmentAsset,
+            VulkanEffectRegistry.resolveOutput(effect).fragmentAsset,
         )
     }
 

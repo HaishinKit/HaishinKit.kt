@@ -2,7 +2,7 @@
 
 The sample's Playback screen has a GSR v1 on/off button (off by default).
 Select **Vulkan** in the sample's renderer settings before starting playback and
-use SDR. OpenGL, HDR, and unavailable Vulkan devices retain ordinary display.
+use SDR. OpenGL, HDR, and unavailable Vulkan devices retain their existing display effect (bicubic by default). Only Vulkan SDR comparison outputs explicitly select bilinear or GSR.
 Changing renderer settings is a separate operation that stops existing sessions;
 toggling **GSR v1** only updates the existing view's effect and does not reconnect.
 If GSR pipeline creation or presentation fails, that effect instance uses the
@@ -21,6 +21,12 @@ YCbCr decoder image directly. Composition, sender outputs, encoding and recordin
 are unchanged. Source dimensions come from `textureSize`, so stream format
 changes and view layout changes do not require hardcoded sizes. The existing
 aspect matrix, viewport and view size are shared by GSR and bilinear.
+
+The public Compose overload without an effect retains its original JVM signature.
+GSR is resolved only for composed output targets; applying it as a decoder layer
+is rejected to prevent texture gathers on YCbCr-converted samplers. Only the
+first GSR failure triggers fallback; later ordinary-display errors propagate
+through the existing screen error handler.
 
 GSR v1 uses a spatial filter and adaptive sharpening; no temporal history, motion
 vectors or GSR v2 are involved. The adaptation retains upstream mode 1 (green
@@ -67,6 +73,13 @@ Validation completed on this working branch (base `50112e3f64d2c1bfb0f3c03b69d8f
 `adb devices -l` returned no connected devices on 2026-12-03. No Pixel or Adreno
 hardware results, GPU time, visual quality, frame-drop measurements or actual
 live-receive toggle results are available from this run.
+
+After the first independent review, the OpenGL/default-display behavior, legacy
+Compose JVM overload, output-only GSR guard and one-time fallback transition were
+revalidated: `:app:assembleDebug`, app JVM tests (142), Vulkan JVM tests (10),
+Vulkan/Compose ktlint all passed. `javap` confirmed both the original public
+Composable descriptor and the new effect overload. The resource-backed license
+test remains unchanged and passed in the earlier run.
 
 To complete device verification:
 

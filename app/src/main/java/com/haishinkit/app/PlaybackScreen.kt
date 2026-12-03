@@ -99,7 +99,10 @@ fun PlaybackScreen(
     }
     var gsrEnabled by remember(currentSession) { mutableStateOf(false) }
     var gsrFailed by remember(currentSession) { mutableStateOf(false) }
-    val gsrAvailable = currentSession.stream.screen is VkScreen && !gsrFailed
+    val gsrBackend =
+        currentSession.stream.screen is VkScreen &&
+            currentSession.stream.screen.dynamicRangeMode == com.haishinkit.graphics.DynamicRangeMode.SDR
+    val gsrAvailable = gsrBackend && !gsrFailed
     val gsrEffect =
         remember(currentSession) {
             SgsrVideoEffect {
@@ -133,7 +136,14 @@ fun PlaybackScreen(
             key(session.stream) {
                 HaishinKitView(
                     stream = session.stream,
-                    videoEffect = if (gsrEnabled && gsrAvailable) gsrEffect else bilinearEffect,
+                    videoEffect =
+                        if (!gsrBackend) {
+                            null
+                        } else if (gsrEnabled && gsrAvailable) {
+                            gsrEffect
+                        } else {
+                            bilinearEffect
+                        },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -187,7 +197,15 @@ internal fun PlaybackControls(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(if (dynamicRange == com.haishinkit.graphics.DynamicRangeMode.HLG) R.string.studio_hdr_playback else R.string.studio_sdr_playback), style = MaterialTheme.typography.labelLarge)
                     TextButton(onClick = onToggleGsr, enabled = gsrAvailable) {
-                        Text(stringResource(if (gsrEnabled) R.string.gsr_on else R.string.gsr_off))
+                        Text(
+                            stringResource(
+                                when {
+                                    gsrEnabled -> R.string.gsr_on
+                                    gsrAvailable || gsrFailed -> R.string.gsr_off
+                                    else -> R.string.gsr_off_default
+                                },
+                            ),
+                        )
                     }
                     if (!gsrAvailable) {
                         Text(

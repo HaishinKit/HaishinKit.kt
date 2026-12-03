@@ -4,4 +4,5 @@
     <string name="gsr_off">GSR v1: Off (Bilinear)</string>
     <string name="gsr_failed">GSR v1 failed; using bilinear.</string>
     <string name="gsr_requires_vulkan">GSR v1 requires the Vulkan renderer and SDR.</string>
+    <string name="gsr_off_default">GSR v1: Off (Default scaling)</string>
 </resources>

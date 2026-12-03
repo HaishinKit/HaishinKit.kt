@@ -29,8 +29,6 @@ import com.haishinkit.view.HkTextureView
  * @param isOpaque Whether the texture view is opaque. Applies only to [HaishinKitViewType.TextureView].
  * @param videoGravity The initial scaling mode for the video.
  * @param viewType The Android view implementation to create.
- * @param videoEffect Display resampling effect, updated without replacing the stream output.
- * Null retains the view's current effect. Effects must support the selected renderer.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -41,7 +39,26 @@ fun HaishinKitView(
     isOpaque: Boolean = true,
     videoGravity: VideoGravity = VideoGravity.RESIZE_ASPECT,
     viewType: HaishinKitViewType = HaishinKitViewType.SurfaceView,
-    videoEffect: VideoEffect? = null,
+) {
+    HaishinKitView(stream, modifier, backgroundColor, isOpaque, videoGravity, viewType, videoEffect = null)
+}
+
+/**
+ * Displays a stream with an explicitly supplied display resampling effect.
+ * [videoEffect] updates without replacing the stream output; null retains the current effect.
+ * The effect must support the selected renderer. The overload without an effect preserves
+ * the original public JVM signature for already-compiled consumers.
+ */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+fun HaishinKitView(
+    stream: Stream,
+    modifier: Modifier = Modifier,
+    backgroundColor: Int = Color.BLACK,
+    isOpaque: Boolean = true,
+    videoGravity: VideoGravity = VideoGravity.RESIZE_ASPECT,
+    viewType: HaishinKitViewType = HaishinKitViewType.SurfaceView,
+    videoEffect: VideoEffect?,
 ) {
     val context = LocalContext.current
 
