@@ -1,4 +1,5 @@
-# The gitlinks pin SPIRV-Tools v2026.4 and the Headers revision from its DEPS file.
+# The gitlinks pin SPIRV-Tools b1d2dc27 (v2026.5 plus validator fixes)
+# and the compatible SPIRV-Headers revision specified by its DEPS file.
 # Only the core validator is linked; executables, tests and optimizer targets are excluded.
 # Require a host interpreter capable of running the pinned generator scripts.
 find_package(Python3 3.8 REQUIRED COMPONENTS Interpreter)
