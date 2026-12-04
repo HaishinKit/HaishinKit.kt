@@ -1,0 +1,131 @@
+package com.haishinkit.sample.pag
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.os.SystemClock
+import com.haishinkit.screen.ImageScreenObject
+import com.haishinkit.screen.Renderer
+import org.libpag.PAGDecoder
+import org.libpag.PAGFile
+import java.io.InputStream
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+
+/** Sample bridge: decode on a worker, then upload only the latest available frame on the mixer thread. */
+internal class PagScreenObject(
+    private val openDocument: () -> InputStream,
+    private val onReady: (Int, Int) -> Unit,
+    private val onError: (Exception) -> Unit,
+) : ImageScreenObject(), AutoCloseable {
+    override val type = "pag"
+
+    override var shouldInvalidateLayout: Boolean
+        get() = super.shouldInvalidateLayout || pending.get() != null
+        protected set(value) {
+            super.shouldInvalidateLayout = value
+        }
+
+    private val started = AtomicBoolean(false)
+    private val closed = AtomicBoolean(false)
+    private val paused = AtomicBoolean(false)
+    private val pending = AtomicReference<Bitmap?>()
+    private val spare = AtomicReference<Bitmap?>()
+    private val worker = Executors.newSingleThreadScheduledExecutor()
+    private val canvas = Canvas()
+    private val copyPaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC) }
+
+    // Accessed and released only on the decode worker.
+    private var decoder: PAGDecoder? = null
+
+    fun playAnimation() {
+        if (closed.get() || !started.compareAndSet(false, true)) return
+        worker.execute {
+            try {
+                if (closed.get()) return@execute
+                val decoder = createDecoder().also { this.decoder = it }
+                renderFrame(decoder, 0)
+                onReady(decoder.width(), decoder.height())
+                if (!closed.get()) scheduleFrames(decoder)
+            } catch (error: Exception) {
+                if (!closed.get()) onError(error)
+                close()
+            }
+        }
+    }
+
+    fun setPaused(value: Boolean) {
+        paused.set(value)
+    }
+
+    override fun layout(renderer: Renderer) {
+        pending.getAndSet(null)?.let { frame ->
+            if (bitmap?.width != frame.width || bitmap?.height != frame.height) {
+                bitmap = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
+                canvas.setBitmap(bitmap)
+            }
+            canvas.drawBitmap(frame, 0f, 0f, copyPaint)
+            spare.compareAndSet(null, frame)
+        }
+        super.layout(renderer)
+    }
+
+    override fun draw(renderer: Renderer) {
+        if (bitmap != null) super.draw(renderer)
+    }
+
+    override fun close() {
+        if (!closed.compareAndSet(false, true)) return
+        worker.execute {
+            decoder?.release()
+            decoder = null
+        }
+        worker.shutdown()
+        pending.set(null)
+        spare.set(null)
+    }
+
+    private fun createDecoder(): PAGDecoder {
+        val file = checkNotNull(PAGFile.Load(openDocument().use { readPagBytes(it) })) {
+            "This file is not a supported PAG animation."
+        }
+        val largestDimension = maxOf(file.width(), file.height())
+        require(file.width() > 0 && file.height() > 0 && largestDimension <= 4096) {
+            "PAG composition size is outside the sample limit."
+        }
+        val scale = (320f / largestDimension).coerceAtMost(1f)
+        return checkNotNull(PAGDecoder.Make(file, 12f, scale)) { "Cannot create a PAG decoder." }.also {
+            check(it.width() > 0 && it.height() > 0 && it.numFrames() > 0) { "The PAG has no drawable frames." }
+        }
+    }
+
+    private fun scheduleFrames(decoder: PAGDecoder) {
+        val start = SystemClock.elapsedRealtime()
+        val count = decoder.numFrames()
+        val fps = decoder.frameRate().coerceIn(1f, 12f)
+        var last = 0
+        worker.scheduleWithFixedDelay({
+            if (!closed.get() && !paused.get()) {
+                try {
+                    val index = (((SystemClock.elapsedRealtime() - start) * fps / 1000).toLong() % count).toInt()
+                    if (index != last && decoder.checkFrameChanged(index)) renderFrame(decoder, index)
+                    last = index
+                } catch (error: Exception) {
+                    if (!closed.get()) onError(error)
+                    close()
+                }
+            }
+        }, 83, 83, TimeUnit.MILLISECONDS)
+    }
+
+    private fun renderFrame(decoder: PAGDecoder, index: Int) {
+        val frame = spare.getAndSet(null)
+            ?: Bitmap.createBitmap(decoder.width(), decoder.height(), Bitmap.Config.ARGB_8888)
+        check(decoder.copyFrameTo(frame, index)) { "PAG frame $index could not be decoded on this device." }
+        if (!closed.get()) pending.getAndSet(frame)?.let { spare.compareAndSet(null, it) }
+    }
+}

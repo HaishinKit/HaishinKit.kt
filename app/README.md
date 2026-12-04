@@ -9,6 +9,9 @@ and screen composition. It requires **Android 10 (API 29) or later** so it can
 include the optional libdatachannel-based RTC module. The core and RTMP/SRT
 libraries retain their API 23 minimum.
 
+For local After Effects exports, the separate [PAG overlay example](pag/README.md)
+opens `.pag` documents and previews the MediaMixer output.
+
 ## 🎨 Screens
 
 Publishing, settings and screen sharing in the sample app, shown in English on a Pixel 5a:
