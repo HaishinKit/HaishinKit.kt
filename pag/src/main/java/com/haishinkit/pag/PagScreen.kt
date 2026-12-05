@@ -150,10 +150,8 @@ class PagScreen(
             if (!closed.get() && !paused.get()) {
                 try {
                     val index = (((SystemClock.elapsedRealtime() - start).toDouble() * fps / 1000).toLong() % count).toInt()
-                    if (index != last && decoder.checkFrameChanged(index)) {
-                        if (retry.decode(SystemClock.elapsedRealtime()) { renderFrame(decoder, index) }) last = index
-                    } else {
-                        retry.reset()
+                    val needsDecode = index != last && decoder.checkFrameChanged(index)
+                    if (retry.decode(SystemClock.elapsedRealtime(), needsDecode) { renderFrame(decoder, index) }) {
                         last = index
                     }
                 } catch (error: Exception) {

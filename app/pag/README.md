@@ -46,7 +46,8 @@ With the same `PAG_SOURCE` checkout:
 ./gradlew -PpagSourceDir="$PAG_SOURCE" :pag:connectedDebugAndroidTest
 ```
 
-Use a dedicated emulator for the device test. It measures half-transparent white
+Use a dedicated, awake and unlocked emulator for the device test; screen rendering
+depends on display frame callbacks. It measures half-transparent white
 on black through the SDK's offscreen screen and checks for half intensity.
 Unit tests cover bounded reads, cancellation while reading or opening a stream, and playback retry/recovery timeouts.
 Selection, replacement and rotation still need normal UI checks with trusted assets.

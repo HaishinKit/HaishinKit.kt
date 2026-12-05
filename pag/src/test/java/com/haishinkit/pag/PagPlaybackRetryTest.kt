@@ -43,6 +43,24 @@ class PagPlaybackRetryTest {
     }
 
     @Test
+    fun failedSecondFrameStillTimesOutWhenEachLoopReturnsToTheFirstFrame() {
+        val retry = PagPlaybackRetry()
+        var last = 0
+        for (now in 0L until 5_000L step 100) {
+            val index = if (now % 200L == 0L) 1 else 0
+            val decoded =
+                retry.decode(now, needsDecode = index != last) {
+                    assertEquals(1, index)
+                    false
+                }
+            if (decoded) last = index
+        }
+        assertThrows(IllegalStateException::class.java) {
+            retry.decode(5_000, needsDecode = 1 != last) { false }
+        }
+    }
+
+    @Test
     fun pausingDoesNotConsumeTheFailureWindow() {
         val retry = PagPlaybackRetry()
         assertFalse(retry.decode(0) { false })

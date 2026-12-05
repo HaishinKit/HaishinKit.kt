@@ -6,8 +6,11 @@ internal class PagPlaybackRetry {
 
     fun decode(
         nowMillis: Long,
+        needsDecode: Boolean = true,
         read: () -> Boolean,
     ): Boolean {
+        // A no-op tick does not demonstrate recovery from a failed decode.
+        if (!needsDecode) return true
         if (read()) {
             reset()
             return true
