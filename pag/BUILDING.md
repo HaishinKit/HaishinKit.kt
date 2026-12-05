@@ -1,12 +1,8 @@
-# 🎞️ PAG overlay sample (Android)
+# 🛠️ Building the PAG integration
 
-Open a local `.pag` file and preview it over a checkerboard in HaishinKit's `MediaMixer`. The preview reads the mixer output, not a separate PAG view. Choose **Open .pag** to replace the layer or **Clear** to remove it. An invalid replacement leaves the last working layer in place.
+Enable PAG in the main application's publishing screen. Use **Add object → PAG** to select a local document, then move or delete it with the normal screen object controls.
 
-Clear also cancels an active import. Configuration changes restore the last accepted document without requesting persistent document access across fresh launches.
-
-The example consumes the optional [`:pag` library](../../pag/module-docs.md), which exposes `com.haishinkit.pag.PagScreen` and a `pag` Maven publication, matching the separate Lottie module structure.
-
-This is an opt-in example. The normal sample, CI and published SDK do not acquire a PAG dependency.
+The core SDK and default app builds have no PAG dependency.
 
 ## 🛠️ Build and run
 
@@ -18,17 +14,17 @@ This is an opt-in example. The normal sample, CI and published SDK do not acquir
    PAG_SOURCE="$(cd libpag && pwd -P)"
    npm install -g depsync@1.3.12
    (cd "$PAG_SOURCE" && depsync)
-   ./gradlew -PpagSourceDir="$PAG_SOURCE" :pag-example:installDebug
+   ./gradlew -PpagSourceDir="$PAG_SOURCE" :app:installDebug
    ```
 
    Put the checkout outside HaishinKit or ignore it locally. The upstream checkout uses Git LFS. See [libpag's build guide](https://github.com/Tencent/libpag/tree/v4.5.106#compiling) for platform requirements.
-3. Open **HaishinKit PAG Sample** on an arm64 Android 8+ device. Select a trusted `.pag` file from Downloads or another document provider. To try Tencent's public fixtures without adding them to this repo, download [alpha.pag](https://media.githubusercontent.com/media/Tencent/libpag/v4.5.106/assets/alpha.pag) or [RootLayerBitmap.pag](https://media.githubusercontent.com/media/Tencent/libpag/v4.5.106/assets/RootLayerBitmap.pag). No asset is bundled.
+3. Open the main HaishinKit app on an arm64 Android 10+ device. In the publishing screen, choose **Add object → PAG** and select a trusted `.pag` file. No asset is bundled.
 
 The example compiles the native library and Java bindings from source. Android's `ffavc` and `libavc` software fallbacks are disabled, and upstream prebuilt JNI libraries are not packaged. For a distribution build, audit the actual binary, dependency notices and asset rights separately.
 
 ## 🔎 Scope
 
-Default SDR/OpenGL ES composition path only; no camera, microphone, network delivery, or persistent document access. The sample limits imports to 16 MiB and source compositions to 4096 px on each axis. It uses a 320 px / 12 fps bitmap bridge to demonstrate the integration, not a zero-copy or production performance path. Some assets requiring a software decoder may fail on a given device. During playback, temporary decode misses retain the last frame; five seconds of sustained failure stops the decoder with an error.
+PAG supports the SDR/OpenGL ES composition path only. Select it in Settings before adding a PAG. The object is included in the existing mixer output; actual network delivery and audio synchronization are not verified. PAG audio and saving/restoring PAG documents in scene files are unsupported. The sample limits imports to 16 MiB and source compositions to 4096 px on each axis. It uses a 320 px / 12 fps bitmap bridge to demonstrate the integration, not a zero-copy or production performance path. Some assets requiring a software decoder may fail on a given device. During playback, temporary decode misses retain the last frame; five seconds of sustained failure stops the decoder with an error.
 
 If the pinned upstream vendor tool reports that `vendor_tools/vendor.json`
 is missing, explicitly add `-s "${CMAKE_CURRENT_SOURCE_DIR}"` after
@@ -42,7 +38,7 @@ workaround; it does not change the runtime code.
 With the same `PAG_SOURCE` checkout:
 
 ```sh
-./gradlew -PpagSourceDir="$PAG_SOURCE" :pag:testDebugUnitTest :pag:lintDebug :pag-example:assembleDebug
+./gradlew -PpagSourceDir="$PAG_SOURCE" :pag:testDebugUnitTest :pag:lintDebug :app:assembleDebug
 ./gradlew -PpagSourceDir="$PAG_SOURCE" :pag:connectedDebugAndroidTest
 ```
 

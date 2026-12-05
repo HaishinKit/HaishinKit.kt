@@ -20,7 +20,7 @@ class PagBlendingTest {
     @Test
     fun halfTransparentWhiteOverBlackIsHalfIntensity() {
         val screen = Screen.createOpenGL(InstrumentationRegistry.getInstrumentation().targetContext)
-        val overlay = PagScreen(openDocument = { error("No decoder needed") }, onReady = { _, _ -> }, onError = { throw it })
+        val overlay = PagScreenObject(openDocument = { error("No decoder needed") }, onReady = { _, _ -> }, onError = { throw it })
         try {
             screen.frame = Rect(0, 0, 32, 32)
             screen.addChild(

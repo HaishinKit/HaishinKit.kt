@@ -1,16 +1,16 @@
 # Module pag
 
-Render PAG animations with [PagScreen][com.haishinkit.pag.PagScreen] in a MediaMixer
+Render PAG animations with [PagScreenObject][com.haishinkit.pag.PagScreenObject] in a MediaMixer
 SDR OpenGL ES composition. This optional library depends on HaishinKit; the core SDK
-has no PAG dependency. The separate `app/pag` application consumes this module.
+has no PAG dependency. The main `app` publishing screen consumes this module when enabled.
 
 ## Integration
 
 For source builds, sync libpag v4.5.106 and pass `-PpagSourceDir=/absolute/path/to/libpag`.
-This enables `:pag` and its separate example. Add `implementation(project(":pag"))`
+This enables `:pag` and its integration in the main app. Add `implementation(project(":pag"))`
 to your application. The release publication is named `pag`; no published release
 is claimed by this development branch. The current native build targets arm64-v8a,
-Android API 26+, with FFAVC and LIBAVC disabled. See the example README for tool setup.
+Android API 26+, with FFAVC and LIBAVC disabled. See [Building the PAG integration](BUILDING.md) for tool setup.
 
 Restrict the consuming application's native ABIs to `arm64-v8a`, including when other
 dependencies provide additional ABIs. An AAR's native build filter does not filter those
@@ -26,7 +26,7 @@ android {
 ```
 
 ```kotlin
-val overlay = PagScreen(
+val overlay = PagScreenObject(
     openDocument = { applicationContext.assets.open("animation.pag") },
     onReady = { width, height ->
         // Dispatch to your screen owner before setting the frame and adding overlay.

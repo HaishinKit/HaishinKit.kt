@@ -29,6 +29,25 @@ import java.io.ByteArrayOutputStream
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [29])
 class SampleSceneFilesTest {
+    @Test fun pagDocumentsAreNotSilentlySavedAsUnrestorableObjects() {
+        val store = SampleSceneFiles(RuntimeEnvironment.getApplication())
+        val nested =
+            ScreenObjectContainer().apply {
+                addChild(
+                    object : ImageScreenObject() {
+                        override val type = "pag"
+                    },
+                )
+            }
+        val root = ScreenObjectContainer().apply { addChild(nested) }
+        try {
+            val error = assertThrows(IllegalArgumentException::class.java) { store.capture(root) }
+            org.junit.Assert.assertTrue(error.message.orEmpty().contains("PAG"))
+        } finally {
+            store.close()
+        }
+    }
+
     @Test fun portableFileRestoresTextImageAndLayoutAndCanBeSavedAgain() {
         val context = RuntimeEnvironment.getApplication()
         val pixels = ByteArrayOutputStream()

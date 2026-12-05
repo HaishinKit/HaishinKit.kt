@@ -38,7 +38,7 @@ import java.util.concurrent.atomic.AtomicReference
  * callbacks already in flight may complete.
  * @param id Optional screen object identifier.
  */
-class PagScreen(
+class PagScreenObject(
     openDocument: () -> InputStream,
     cancelOpen: () -> Unit = {},
     private val onReady: (Int, Int) -> Unit,

@@ -4,7 +4,7 @@
 [![License](https://img.shields.io/badge/HaishinKit-BSD--3--Clause-blue)](../LICENSE.md)
 
 Render `.pag` animations in HaishinKit's offscreen MediaMixer composition with
-`com.haishinkit.pag.PagScreen`. This optional Android library follows the separate
+`com.haishinkit.pag.PagScreenObject`. This optional Android library follows the separate
 Lottie module structure; the core SDK does not depend on libpag.
 
 ## ✨ Features
@@ -48,6 +48,8 @@ not replace libpag's Apache-2.0 license or the licenses of its dependencies and 
 
 ## 🧪 Examples
 
-The separate [PAG example application](../app/pag/README.md) consumes this module and
-supports selecting, replacing and clearing local `.pag` documents. Its README covers
-native source setup, builds and tests. No PAG animation assets are bundled.
+The [main sample app](../app/README.md) integrates PAG in its publishing screen when
+built with `-PpagSourceDir`. Choose **Add object → PAG**, select a local document, and
+use the existing move/delete controls. See [build and test instructions](BUILDING.md).
+PAG currently requires SDR/OpenGL; scene-file persistence and PAG audio are unsupported.
+No PAG animation assets are bundled.

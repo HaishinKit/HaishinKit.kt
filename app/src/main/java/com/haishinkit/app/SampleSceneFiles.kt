@@ -32,6 +32,10 @@ internal class SampleSceneFiles(private val context: Context) {
 
     /** Store frame origins as margins because the portable format records frame size only. */
     fun capture(root: ScreenObject): ScreenObjectSnapshot {
+        fun hasPag(node: ScreenObject): Boolean =
+            node.type == "pag" ||
+                (node is ScreenObjectContainer && node.getChildren().any(::hasPag))
+        require(!hasPag(root)) { "Remove PAG objects before saving a scene; PAG document persistence is not supported yet." }
         val liveLottie = mutableSetOf<String>()
 
         fun positions(
