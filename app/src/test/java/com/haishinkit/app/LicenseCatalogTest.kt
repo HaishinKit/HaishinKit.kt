@@ -30,7 +30,7 @@ class LicenseCatalogTest {
         val required =
             listOf(
                 "libpag.txt", "libpag-tgfx.txt", "libpag-ReLinker.txt", "libpag-ExifInterface.txt", "libpag-build-scope.txt",
-                "libpag-freetype-BDF.txt", "libpag-freetype-PCF.txt", "libpag-freetype-fthash.txt", "libpag-freetype-FTL.txt", "libpag-libpng.txt", "libpag-zlib.txt",
+                "libpag-freetype-pcfutil.txt", "libpag-freetype-BDF.txt", "libpag-freetype-PCF.txt", "libpag-freetype-fthash.txt", "libpag-freetype-FTL.txt", "libpag-libpng.txt", "libpag-zlib.txt",
                 "libpag-concurrentqueue.txt", "libpag-libyuv-PATENTS.txt",
             )
         required.forEach { name ->
@@ -45,6 +45,10 @@ class LicenseCatalogTest {
         assertTrue(hashNotice.contains("Francesco Zappa Nardelli"))
         assertTrue(hashNotice.contains("Permission is hereby granted"))
         assertFalse(hashNotice.contains("#include"))
+        val pcfNotice = assets.open("licenses/libpag-freetype-pcfutil.txt").bufferedReader().use { it.readText() }
+        assertTrue(pcfNotice.contains("The Open Group"))
+        assertTrue(pcfNotice.contains("Permission to use, copy, modify"))
+        assertFalse(pcfNotice.contains("#include"))
         assertTrue(assets.open("licenses/libpag-build-scope.txt").bufferedReader().use { it.readText() }.contains("This software is based in part on the work of the FreeType Team."))
     }
 
