@@ -59,3 +59,6 @@ built with `-PpagSourceDir`. Choose **Add object → PAG**, select a local docum
 use the existing move/delete controls. See [build and test instructions](BUILDING.md).
 PAG currently requires SDR/OpenGL; scene-file persistence and PAG audio are unsupported.
 No PAG animation assets are bundled.
+
+The module's own BSD-3-Clause terms are included as `haishinkit-pag.txt` in the same
+AAR and source JAR license directories, alongside the dependency notices.

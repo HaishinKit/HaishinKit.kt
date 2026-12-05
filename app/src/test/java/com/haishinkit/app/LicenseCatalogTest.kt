@@ -22,14 +22,14 @@ import org.robolectric.annotation.GraphicsMode
 class LicenseCatalogTest {
     @Test fun pagNoticesFollowTheOptionalModuleAndAreReadableOffline() {
         val assets = RuntimeEnvironment.getApplication().assets
-        val entries = loadLicenseCatalog(assets).filter { it.path.startsWith("licenses/libpag") }
+        val entries = loadLicenseCatalog(assets).filter { it.path.startsWith("licenses/libpag") || it.path == "licenses/haishinkit-pag.txt" }
         if (!BuildConfig.PAG_AVAILABLE) {
             assertTrue(entries.isEmpty())
             return
         }
         val required =
             listOf(
-                "libpag.txt", "libpag-tgfx.txt", "libpag-ReLinker.txt", "libpag-ExifInterface.txt", "libpag-build-scope.txt",
+                "haishinkit-pag.txt", "libpag.txt", "libpag-tgfx.txt", "libpag-ReLinker.txt", "libpag-ExifInterface.txt", "libpag-build-scope.txt",
                 "libpag-freetype-pcfutil.txt", "libpag-freetype-BDF.txt", "libpag-freetype-PCF.txt", "libpag-freetype-fthash.txt", "libpag-freetype-FTL.txt", "libpag-libpng.txt", "libpag-zlib.txt",
                 "libpag-concurrentqueue.txt", "libpag-libyuv-PATENTS.txt",
             )
@@ -40,6 +40,7 @@ class LicenseCatalogTest {
         assertTrue(assets.open("licenses/libpag.txt").bufferedReader().use { it.readText() }.contains("Copyright (C) 2025 Tencent"))
         assertTrue(assets.open("licenses/libpag-ReLinker.txt").bufferedReader().use { it.readText() }.contains("Keepsafe Software Inc."))
         assertTrue(assets.open("licenses/libpag-tgfx.txt").bufferedReader().use { it.readText() }.contains("Copyright 2018 Google Inc."))
+        assertTrue(assets.open("licenses/haishinkit-pag.txt").bufferedReader().use { it.readText() }.contains("shogo4405"))
         val hashNotice = assets.open("licenses/libpag-freetype-fthash.txt").bufferedReader().use { it.readText() }
         assertTrue(hashNotice.contains("Computing Research Labs, New Mexico State University"))
         assertTrue(hashNotice.contains("Francesco Zappa Nardelli"))

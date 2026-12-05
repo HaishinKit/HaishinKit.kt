@@ -63,6 +63,7 @@ class PagScreenObject(
     private val input = PagInput(openDocument, cancelOpen)
     private val loadingTask = AtomicReference<Future<*>?>()
     private val canvas = Canvas()
+    private var displayBitmap: Bitmap? = null
     private val copyPaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC) }
 
     // Accessed and released only on the decode worker.
@@ -97,9 +98,10 @@ class PagScreenObject(
 
     override fun layout(renderer: Renderer) {
         pending.getAndSet(null)?.let { frame ->
-            if (bitmap?.width != frame.width || bitmap?.height != frame.height) {
+            if (bitmap !== displayBitmap || displayBitmap == null || bitmap?.width != frame.width || bitmap?.height != frame.height) {
                 bitmap = Bitmap.createBitmap(frame.width, frame.height, Bitmap.Config.ARGB_8888)
-                canvas.setBitmap(bitmap)
+                displayBitmap = bitmap
+                canvas.setBitmap(displayBitmap)
             }
             canvas.drawBitmap(frame, 0f, 0f, copyPaint)
             spare.compareAndSet(null, frame)

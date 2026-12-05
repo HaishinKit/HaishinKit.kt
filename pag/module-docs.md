@@ -55,3 +55,6 @@ are outside this implementation. Assets needing software video fallbacks may fai
 Native source and Java bindings are built together; upstream prebuilt binaries are not
 included. The AAR includes the upstream catalogs and component notices under `assets/licenses/libpag*.txt`; the sample displays them in Settings → Licenses. Before distributing an AAR, audit its native dependencies and notices as well
 as the rights to your assets. Building this module is not a release or license audit.
+
+The module's own BSD-3-Clause terms are included as `haishinkit-pag.txt` in the same
+AAR and source JAR license directories, alongside the dependency notices.

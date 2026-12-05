@@ -91,6 +91,8 @@ val preparePagNotices =
     tasks.register<PreparePagNotices>("preparePagNotices") {
         notices.set(pagNoticeFiles.mapValues { (_, source) -> pagSource.resolve(source).absolutePath })
         noticeSources.from(pagNoticeFiles.values.map { pagSource.resolve(it) })
+        notices.put("haishinkit-pag.txt", rootProject.file("LICENSE.md").absolutePath)
+        noticeSources.from(rootProject.file("LICENSE.md"))
         outputDirectory.set(layout.buildDirectory.dir("generated/pagNotices"))
     }
 
@@ -151,6 +153,7 @@ dependencies {
     implementation("androidx.exifinterface:exifinterface:1.3.3")
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.test.runner)
 }
