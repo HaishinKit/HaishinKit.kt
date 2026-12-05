@@ -51,6 +51,7 @@ android {
         }
     }
     sourceSets.getByName("main").java.srcDir(if (pagAvailable) "src/pag/java" else "src/noPag/java")
+    if (pagAvailable) sourceSets.getByName("test").java.srcDir("src/pagTest/java")
     sourceSets.getByName("androidTest").assets.srcDir("../haishinkit/src/androidTest/assets")
 
     buildTypes {

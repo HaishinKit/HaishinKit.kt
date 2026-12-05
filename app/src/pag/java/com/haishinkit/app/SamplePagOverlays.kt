@@ -4,6 +4,10 @@ import android.content.Context
 import android.graphics.Rect
 import android.net.Uri
 import android.os.CancellationSignal
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.haishinkit.pag.PagScreenObject
 import com.haishinkit.screen.ScreenObject
 import com.haishinkit.screen.ScreenObjectContainer
@@ -18,8 +22,8 @@ internal class SamplePagOverlays(
     val isLoading: Boolean get() = pending != null
     val hasObjects: Boolean get() = objects.isNotEmpty()
 
-    private val objects = mutableSetOf<PagScreenObject>()
-    private var pending: PagScreenObject? = null
+    private val objects = mutableStateListOf<PagScreenObject>()
+    private var pending by mutableStateOf<PagScreenObject?>(null)
     private var paused = true
 
     fun load(
@@ -62,7 +66,8 @@ internal class SamplePagOverlays(
                                 pending = null
                                 objects.remove(candidate)
                             }
-                            onError(error.message ?: "Cannot decode this PAG on the device.")
+                            android.util.Log.w("SamplePAG", "PAG import or playback failed", error)
+                            onError(context.getString(R.string.pag_load_failed))
                         }
                     }
                 },
@@ -71,6 +76,10 @@ internal class SamplePagOverlays(
         pending = candidate
         candidate.setPaused(paused)
         candidate.playAnimation()
+    }
+
+    fun cancelImport() {
+        pending?.let(::remove)
     }
 
     fun setPaused(value: Boolean) {

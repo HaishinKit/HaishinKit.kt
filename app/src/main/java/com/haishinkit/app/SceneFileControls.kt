@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 
-internal data class SceneFileActions(val pickerOpen: Boolean, val save: () -> Unit, val open: () -> Unit)
+internal data class SceneFileActions(val pickerOpen: Boolean, val save: () -> Unit, val open: () -> Unit, val saveBlockReason: String? = null)
 
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -68,8 +68,10 @@ internal fun rememberSceneFileActions(
                 }
             }
         }
+    val blockedReason = saveBlockReason()
     return SceneFileActions(
         pickerOpen,
+        saveBlockReason = blockedReason,
         save = {
             val reason = saveBlockReason()
             if (reason != null) {
@@ -96,8 +98,9 @@ internal fun SceneFileControls(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.scene_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(if (enabled) R.string.scene_file_help else R.string.scene_stop_first), style = MaterialTheme.typography.bodySmall)
+        actions.saveBlockReason?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(modifier = Modifier.testTag("scene-save"), enabled = enabled && !busy && !actions.pickerOpen, onClick = actions.save) { Text(stringResource(R.string.scene_save)) }
+            OutlinedButton(modifier = Modifier.testTag("scene-save"), enabled = enabled && !busy && !actions.pickerOpen && actions.saveBlockReason == null, onClick = actions.save) { Text(stringResource(R.string.scene_save)) }
             OutlinedButton(modifier = Modifier.testTag("scene-open"), enabled = enabled && !busy && !actions.pickerOpen, onClick = actions.open) { Text(stringResource(R.string.scene_open)) }
         }
         if (busy) Text(stringResource(R.string.scene_file_working), style = MaterialTheme.typography.bodySmall)

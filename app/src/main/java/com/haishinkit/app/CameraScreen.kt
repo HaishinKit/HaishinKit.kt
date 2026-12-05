@@ -417,6 +417,11 @@ fun CameraScreen(
                             label = { Text(stringResource(R.string.signal_stereo_source)) },
                         )
                     }
+                    if (viewModel.pagImportPending) {
+                        androidx.compose.material3.OutlinedButton(onClick = viewModel::cancelPagImport) {
+                            Text(stringResource(R.string.pag_cancel_import))
+                        }
+                    }
                     SceneFileControls(enabled = !viewModel.testSignalEnabled && !sessionActive && !viewModel.isRecording, busy = viewModel.sceneFileBusy, actions = sceneFileActions)
                     selectedIngest?.let { Text(stringResource(R.string.ingest_selected, it)) }
                     PublishEncodingControls(

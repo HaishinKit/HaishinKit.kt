@@ -6,7 +6,10 @@ The core SDK and default app builds have no PAG dependency.
 
 Choose PAG files before publishing or recording: the external document picker can
 stop capture while it covers the app. Already-loaded PAG objects remain usable
-during publishing. Wait for one PAG import to finish before starting another.
+during publishing. Wait for one PAG import to finish before starting another,
+or use **Cancel PAG import** in Camera tools. Scene saving shows its PAG restriction
+next to the Save button; an unfinished import can be canceled there without clearing
+the existing scene.
 
 ## 🛠️ Build and run
 

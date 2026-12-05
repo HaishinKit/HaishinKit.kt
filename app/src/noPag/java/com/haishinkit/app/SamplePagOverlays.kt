@@ -19,6 +19,8 @@ internal class SamplePagOverlays(context: Context, scope: CoroutineScope) {
         onError("PAG is not enabled in this build.")
     }
 
+    fun cancelImport() = Unit
+
     fun setPaused(value: Boolean) = Unit
 
     fun remove(target: ScreenObject) = Unit

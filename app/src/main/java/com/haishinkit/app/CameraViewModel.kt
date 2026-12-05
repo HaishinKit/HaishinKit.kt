@@ -103,6 +103,8 @@ class CameraViewModel(
     internal val ingestDiscovery = BonjourIngestDiscovery(application.applicationContext)
     internal val screenObjectDragController: ScreenObjectDragController
 
+    internal val pagImportPending: Boolean get() = pagOverlays.isLoading
+
     internal var sceneFileBusy by mutableStateOf(false)
         private set
     internal var webEditorRequest by mutableStateOf<WebPageEditRequest?>(null)
@@ -593,7 +595,14 @@ class CameraViewModel(
             else -> null
         }
 
-    internal fun sceneSaveBlockReason(): String? = if (pagOverlays.hasObjects) application.getString(R.string.pag_scene_save_unsupported) else null
+    internal fun cancelPagImport() = pagOverlays.cancelImport()
+
+    internal fun sceneSaveBlockReason(): String? =
+        when {
+            pagOverlays.isLoading -> application.getString(R.string.pag_scene_import_pending)
+            pagOverlays.hasObjects -> application.getString(R.string.pag_scene_save_unsupported)
+            else -> null
+        }
 
     internal fun addPag(
         uri: Uri,
@@ -607,7 +616,7 @@ class CameraViewModel(
         }
         val generation = webSceneGeneration.get()
         pagOverlays.load(uri, { target ->
-            if (sceneFileBusy || testSignalEnabled || generation != webSceneGeneration.get()) {
+            if (testSignalEnabled || generation != webSceneGeneration.get()) {
                 pagOverlays.remove(target)
             } else {
                 screenObjectDragController.register(target, position)
