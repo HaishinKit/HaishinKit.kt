@@ -17,3 +17,6 @@ existing Licenses screen. This collection preserves upstream notices; it does
 not certify that every component listed upstream is used or constitute a full
 binary/dependency license audit. Source overrides and build-option changes need
 corresponding dependency and notice review before distribution.
+
+FreeType acknowledgment
+This software is based in part on the work of the FreeType Team.

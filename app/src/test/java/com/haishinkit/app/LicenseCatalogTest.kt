@@ -30,7 +30,7 @@ class LicenseCatalogTest {
         val required =
             listOf(
                 "libpag.txt", "libpag-tgfx.txt", "libpag-ReLinker.txt", "libpag-ExifInterface.txt", "libpag-build-scope.txt",
-                "libpag-freetype-FTL.txt", "libpag-libpng.txt", "libpag-zlib.txt",
+                "libpag-freetype-BDF.txt", "libpag-freetype-PCF.txt", "libpag-freetype-fthash.txt", "libpag-freetype-FTL.txt", "libpag-libpng.txt", "libpag-zlib.txt",
                 "libpag-concurrentqueue.txt", "libpag-libyuv-PATENTS.txt",
             )
         required.forEach { name ->
@@ -40,6 +40,12 @@ class LicenseCatalogTest {
         assertTrue(assets.open("licenses/libpag.txt").bufferedReader().use { it.readText() }.contains("Copyright (C) 2025 Tencent"))
         assertTrue(assets.open("licenses/libpag-ReLinker.txt").bufferedReader().use { it.readText() }.contains("Keepsafe Software Inc."))
         assertTrue(assets.open("licenses/libpag-tgfx.txt").bufferedReader().use { it.readText() }.contains("Copyright 2018 Google Inc."))
+        val hashNotice = assets.open("licenses/libpag-freetype-fthash.txt").bufferedReader().use { it.readText() }
+        assertTrue(hashNotice.contains("Computing Research Labs, New Mexico State University"))
+        assertTrue(hashNotice.contains("Francesco Zappa Nardelli"))
+        assertTrue(hashNotice.contains("Permission is hereby granted"))
+        assertFalse(hashNotice.contains("#include"))
+        assertTrue(assets.open("licenses/libpag-build-scope.txt").bufferedReader().use { it.readText() }.contains("This software is based in part on the work of the FreeType Team."))
     }
 
     @Test fun catCreditAndFullTermsAreAvailableOffline() {

@@ -34,6 +34,9 @@ val pagNoticeFiles =
         "libpag-rttr.txt" to "third_party/rttr/LICENSE.txt",
         "libpag-freetype.txt" to "third_party/tgfx/third_party/freetype/LICENSE.TXT",
         "libpag-freetype-FTL.txt" to "third_party/tgfx/third_party/freetype/docs/FTL.TXT",
+        "libpag-freetype-BDF.txt" to "third_party/tgfx/third_party/freetype/src/bdf/README",
+        "libpag-freetype-PCF.txt" to "third_party/tgfx/third_party/freetype/src/pcf/README",
+        "libpag-freetype-fthash.txt" to "third_party/tgfx/third_party/freetype/src/base/fthash.c",
         "libpag-libpng.txt" to "third_party/tgfx/third_party/libpng/LICENSE",
         "libpag-zlib.txt" to "third_party/tgfx/third_party/zlib/LICENSE",
         "libpag-pathkit.txt" to "third_party/tgfx/third_party/pathkit/LICENSE",
@@ -68,7 +71,16 @@ abstract class PreparePagNotices : DefaultTask() {
         sources.forEach { (name, source) ->
             val target = output.resolve("licenses/$name")
             target.parentFile.mkdirs()
-            File(source).copyTo(target)
+            if (name == "libpag-freetype-fthash.txt") {
+                // FreeType keeps this implementation's separate permission in its source header.
+                val header = File(source).readText().substringBefore("#include", "")
+                check(header.contains("Copyright") && header.contains("Permission is hereby granted")) {
+                    "Missing FreeType hash notice header: $source"
+                }
+                target.writeText(header)
+            } else {
+                File(source).copyTo(target)
+            }
         }
     }
 }
