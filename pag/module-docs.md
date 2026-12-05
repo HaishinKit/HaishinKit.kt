@@ -41,8 +41,10 @@ overlay.playAnimation()
 Each instance loads one document. Replace it with a new instance after its first frame
 is ready. Loading, callbacks and decoding use a private worker; UI and screen mutations
 must be dispatched by the caller. The module owns the opened stream. Supply `cancelOpen`
-when a document provider may block during open. Close cancels input and schedules native
-release; it does not wait for an uncooperative provider to return.
+when a document provider may block during open. Close schedules native release without
+joining the decode worker, but invokes `cancelOpen` and the active stream's `close()`
+synchronously on the calling thread. Both implementations must return promptly when closing
+from the UI thread; a custom stream that blocks during close can block that caller.
 
 Imports are bounded to 16 MiB and 4096 px source dimensions. Bitmap output is limited to
 320 px and at most 12 updates per second. Pausing skips work but does not freeze the

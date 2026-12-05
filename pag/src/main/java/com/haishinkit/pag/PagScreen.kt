@@ -23,6 +23,8 @@ import java.util.concurrent.atomic.AtomicReference
  *
  * Construct and control this object from one owner thread. The source is opened once on a
  * private worker; the object owns and closes the returned stream. Call [close] when removed.
+ * Cancellation and closing an active stream run synchronously on the thread calling [close].
+ * For UI-thread use, both [cancelOpen] and the returned stream's `close()` must return promptly.
  * Loading is limited to 16 MiB, source dimensions to 4096 px, and output to 320 px / 12 updates
  * per second. Playback loops using elapsed time, including time spent paused. No audio is played.
  * Vulkan and HDR renderers are unsupported.
@@ -116,7 +118,13 @@ class PagScreen(
         }
     }
 
-    /** Cancels loading and schedules native release. Idempotent; the object cannot be reused. */
+    /**
+     * Cancels loading and schedules native release without joining the decode worker.
+     *
+     * The cancellation callback and active input stream's `close()` execute synchronously on
+     * the calling thread and may block if their implementations block. They must return promptly
+     * when this method is called from the UI thread. Idempotent; the object cannot be reused.
+     */
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         loadingTask.getAndSet(null)?.cancel(true)
