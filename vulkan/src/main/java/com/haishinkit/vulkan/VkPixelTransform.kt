@@ -48,7 +48,7 @@ class VkPixelTransform(override val context: Context) : PixelTransform {
         set(value) =
             VkWorker.run {
                 check(!closed)
-                VulkanEffectRegistry.resolve(value)
+                VulkanEffectRegistry.resolveOutput(value)
                 field = value
             }
     override var frameRate = 60
@@ -101,7 +101,7 @@ class VkPixelTransform(override val context: Context) : PixelTransform {
             VideoGravity.RESIZE_ASPECT -> if (sourceAspect > targetAspect) matrix[5] = targetAspect / sourceAspect else matrix[0] = sourceAspect / targetAspect
             VideoGravity.RESIZE_ASPECT_FILL -> if (sourceAspect > targetAspect) matrix[0] = sourceAspect / targetAspect else matrix[5] = targetAspect / sourceAspect
         }
-        val shader = VulkanEffectRegistry.resolve(videoEffect)
+        val shader = VulkanEffectRegistry.resolveOutput(videoEffect)
         screen.compose(renderer)
         try {
             renderer.end(timestamp, matrix, shader.assets(), shader.parameters, backgroundColor)
@@ -113,7 +113,12 @@ class VkPixelTransform(override val context: Context) : PixelTransform {
             } catch (cleanupError: Exception) {
                 error.addSuppressed(cleanupError)
             }
-            throw error
+            val effect = videoEffect
+            if (effect is SgsrVideoEffect && effect.fallBack()) {
+                android.util.Log.w("VkPixelTransform", "GSR failed; using bilinear on the next frame", error)
+            } else {
+                throw error
+            }
         }
     }
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gsr_on">GSR v1: オン</string>
+    <string name="gsr_off">GSR v1: オフ（バイリニア）</string>
+    <string name="gsr_failed">GSR v1 を初期化できないため、バイリニアで表示しています。</string>
+    <string name="gsr_requires_vulkan">GSR v1 は Vulkan レンダラーと SDR 表示で利用できます。</string>
+    <string name="gsr_off_default">GSR v1: オフ（通常表示）</string>
+</resources>

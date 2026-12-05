@@ -53,6 +53,18 @@ class LicenseCatalogTest {
         assertTrue(assets.open("licenses/libpag-build-scope.txt").bufferedReader().use { it.readText() }.contains("This software is based in part on the work of the FreeType Team."))
     }
 
+    @Test
+    fun binaryDistributionIncludesOfflineGsrNoticeInLicenseCatalog() {
+        val assets = RuntimeEnvironment.getApplication().assets
+        val entry = loadLicenseCatalog(assets).single { it.path == "licenses/Snapdragon-GSR-v1.txt" }
+        val notice = assets.open(entry.path).bufferedReader().use { it.readText() }
+        assertTrue(notice.contains("Copyright (c) 2025, Qualcomm Innovation Center"))
+        assertTrue(notice.contains("Copyright (c) 2023, Qualcomm Innovation Center"))
+        assertTrue(notice.contains("Redistributions in binary form must reproduce"))
+        assertTrue(notice.contains("SPDX-License-Identifier: BSD-3-Clause"))
+        assertTrue(notice.contains("POSSIBILITY OF SUCH DAMAGE"))
+    }
+
     @Test fun catCreditAndFullTermsAreAvailableOffline() {
         val assets = RuntimeEnvironment.getApplication().assets
         val entries = loadLicenseCatalog(assets)
