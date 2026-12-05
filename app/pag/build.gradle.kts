@@ -59,6 +59,8 @@ dependencies {
     implementation(project(":haishinkit"))
     implementation("androidx.activity:activity:${libs.versions.activityCompose.get()}")
     implementation(libs.androidx.core.ktx)
+    // Required by libpag's native image codec (upstream android/libpag/build.gradle).
+    implementation("androidx.exifinterface:exifinterface:1.3.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:${libs.versions.kotlinxCoroutinesCore.get()}")
 
     testImplementation(libs.junit)

@@ -26,7 +26,7 @@ The example compiles the native library and Java bindings from source. Android's
 
 ## 🔎 Scope
 
-Default SDR/OpenGL ES composition path only; no camera, microphone, network delivery, or persistent document access. The sample limits imports to 16 MiB and source compositions to 4096 px on each axis. It uses a 320 px / 12 fps bitmap bridge to demonstrate the integration, not a zero-copy or production performance path. Some assets requiring a software decoder may fail on a given device.
+Default SDR/OpenGL ES composition path only; no camera, microphone, network delivery, or persistent document access. The sample limits imports to 16 MiB and source compositions to 4096 px on each axis. It uses a 320 px / 12 fps bitmap bridge to demonstrate the integration, not a zero-copy or production performance path. Some assets requiring a software decoder may fail on a given device. During playback, temporary decode misses retain the last frame; five seconds of sustained failure stops the decoder with an error.
 
 If the pinned upstream vendor tool reports that `vendor_tools/vendor.json`
 is missing, explicitly add `-s "${CMAKE_CURRENT_SOURCE_DIR}"` after
@@ -46,7 +46,7 @@ With the same `PAG_SOURCE` checkout:
 
 Use a dedicated emulator for the device test. It measures half-transparent white
 on black through the SDK's offscreen screen and checks for half intensity.
-Unit tests cover bounded reads and cancellation while reading or opening a stream.
+Unit tests cover bounded reads, cancellation while reading or opening a stream, and playback retry/recovery timeouts.
 Selection, replacement and rotation still need normal UI checks with trusted assets.
 
 The optional `PagDecoderTest` needs a trusted PAG file in the target app's files

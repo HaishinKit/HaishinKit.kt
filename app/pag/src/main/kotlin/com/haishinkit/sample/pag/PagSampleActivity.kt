@@ -13,6 +13,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.haishinkit.graphics.VideoGravity
 import com.haishinkit.media.MediaMixer
 import com.haishinkit.screen.ImageScreenObject
 import com.haishinkit.screen.ScreenObject
@@ -49,6 +50,7 @@ class PagSampleActivity : ComponentActivity() {
         root.addView(status)
         preview = HkSurfaceView(this)
         preview.dataSource = WeakReference(mixer)
+        preview.videoGravity = VideoGravity.RESIZE_ASPECT
         root.addView(preview, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(
             Button(this).apply {

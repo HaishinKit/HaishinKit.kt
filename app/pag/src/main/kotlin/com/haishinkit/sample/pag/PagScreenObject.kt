@@ -36,6 +36,7 @@ internal class PagScreenObject(
     private val started = AtomicBoolean(false)
     private val closed = AtomicBoolean(false)
     private val paused = AtomicBoolean(false)
+    private val resetPlaybackRetry = AtomicBoolean(false)
     private val pending = AtomicReference<Bitmap?>()
     private val spare = AtomicReference<Bitmap?>()
     private val worker = Executors.newSingleThreadScheduledExecutor()
@@ -55,7 +56,7 @@ internal class PagScreenObject(
                     if (closed.get()) return@submit
                     val decoder = createDecoder().also { this.decoder = it }
                     input.checkOpen()
-                    renderFrame(decoder, 0)
+                    check(renderFrame(decoder, 0)) { "Cannot decode the first PAG frame on this device." }
                     if (!closed.get()) onReady(decoder.width(), decoder.height())
                     if (!closed.get()) scheduleFrames(decoder)
                 } catch (error: Exception) {
@@ -69,6 +70,7 @@ internal class PagScreenObject(
 
     fun setPaused(value: Boolean) {
         paused.set(value)
+        if (value) resetPlaybackRetry.set(true)
     }
 
     override fun layout(renderer: Renderer) {
@@ -121,29 +123,40 @@ internal class PagScreenObject(
         val count = decoder.numFrames()
         val fps = decoder.frameRate()
         var last = 0
+        val retry = PagPlaybackRetry()
         worker.scheduleWithFixedDelay({
+            if (resetPlaybackRetry.getAndSet(false)) retry.reset()
             if (!closed.get() && !paused.get()) {
                 try {
                     val index = (((SystemClock.elapsedRealtime() - start).toDouble() * fps / 1000).toLong() % count).toInt()
-                    if (index != last && decoder.checkFrameChanged(index)) renderFrame(decoder, index)
-                    last = index
+                    if (index != last && decoder.checkFrameChanged(index)) {
+                        if (retry.decode(SystemClock.elapsedRealtime()) { renderFrame(decoder, index) }) last = index
+                    } else {
+                        retry.reset()
+                        last = index
+                    }
                 } catch (error: Exception) {
                     if (!closed.get()) onError(error)
                     close()
                 }
             }
+            if (paused.get()) retry.reset()
         }, 84, 84, TimeUnit.MILLISECONDS)
     }
 
     private fun renderFrame(
         decoder: PAGDecoder,
         index: Int,
-    ) {
+    ): Boolean {
         val frame =
             spare.getAndSet(null)
                 ?: Bitmap.createBitmap(decoder.width(), decoder.height(), Bitmap.Config.ARGB_8888)
-        check(decoder.copyFrameTo(frame, index)) { "PAG frame $index could not be decoded on this device." }
+        if (!decoder.copyFrameTo(frame, index)) {
+            spare.compareAndSet(null, frame)
+            return false
+        }
         if (!closed.get()) pending.getAndSet(frame)?.let { spare.compareAndSet(null, it) }
+        return true
     }
 }
 
