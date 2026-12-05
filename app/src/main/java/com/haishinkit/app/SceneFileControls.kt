@@ -33,6 +33,7 @@ internal fun rememberSceneFileActions(
     onOpen: suspend (Uri) -> Result<Unit>,
     onError: (String) -> Unit,
     onBusyChange: (Boolean) -> Unit = {},
+    saveBlockReason: () -> String? = { null },
 ): SceneFileActions {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -45,7 +46,7 @@ internal fun rememberSceneFileActions(
                     onBusyChange(true)
                     try {
                         onSave(uri).onSuccess { Toast.makeText(context, R.string.scene_saved, Toast.LENGTH_SHORT).show() }
-                            .onFailure { onError(context.getString(R.string.scene_file_error)) }
+                            .onFailure { onError(context.getString(if (it is PagScenePersistenceException) R.string.pag_scene_save_unsupported else R.string.scene_file_error)) }
                     } finally {
                         onBusyChange(false)
                     }
@@ -70,8 +71,13 @@ internal fun rememberSceneFileActions(
     return SceneFileActions(
         pickerOpen,
         save = {
-            pickerOpen = true
-            save.launch("HaishinKit.scene")
+            val reason = saveBlockReason()
+            if (reason != null) {
+                onError(reason)
+            } else {
+                pickerOpen = true
+                save.launch("HaishinKit.scene")
+            }
         },
         open = {
             pickerOpen = true

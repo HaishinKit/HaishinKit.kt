@@ -4,6 +4,10 @@ Enable PAG in the main application's publishing screen. Use **Add object → PAG
 
 The core SDK and default app builds have no PAG dependency.
 
+Choose PAG files before publishing or recording: the external document picker can
+stop capture while it covers the app. Already-loaded PAG objects remain usable
+during publishing. Wait for one PAG import to finish before starting another.
+
 ## 🛠️ Build and run
 
 1. Install JDK 17+, Android SDK 37, NDK 28.2.13676358 and CMake 3.22.1. Put CMake/Ninja and Node.js on PATH. Follow libpag's dependency setup for the pinned checkout below. If using a symlinked workspace path, use the real path for dependency synchronization.

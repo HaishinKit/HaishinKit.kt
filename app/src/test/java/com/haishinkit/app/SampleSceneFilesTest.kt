@@ -41,7 +41,7 @@ class SampleSceneFilesTest {
             }
         val root = ScreenObjectContainer().apply { addChild(nested) }
         try {
-            val error = assertThrows(IllegalArgumentException::class.java) { store.capture(root) }
+            val error = assertThrows(PagScenePersistenceException::class.java) { store.capture(root) }
             org.junit.Assert.assertTrue(error.message.orEmpty().contains("PAG"))
         } finally {
             store.close()

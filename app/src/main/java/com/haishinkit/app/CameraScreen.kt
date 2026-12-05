@@ -174,6 +174,7 @@ fun CameraScreen(
     val sceneFileActions =
         rememberSceneFileActions(
             onSave = viewModel::saveSceneFile,
+            saveBlockReason = viewModel::sceneSaveBlockReason,
             onOpen = { uri ->
                 editingText = null
                 viewModel.webEditorRequest = null
@@ -220,8 +221,13 @@ fun CameraScreen(
             ScreenObjectAddDialog(
                 onAdd = { kind ->
                     if (kind == ExampleScreenObjectKind.PAG) {
-                        pagInsertionPosition = floatArrayOf(position.x, position.y)
-                        pagPicker.launch(arrayOf("*/*"))
+                        val reason = viewModel.pagPickerError()
+                        if (reason != null) {
+                            errorMessage = reason
+                        } else {
+                            pagInsertionPosition = floatArrayOf(position.x, position.y)
+                            pagPicker.launch(arrayOf("*/*"))
+                        }
                     } else if (kind == ExampleScreenObjectKind.WEB_VIEW) {
                         viewModel.webEditorError = null
                         viewModel.webEditorRequest = viewModel.newWebPage(position)

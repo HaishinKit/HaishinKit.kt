@@ -1,0 +1,6 @@
+<resources>
+    <string name="pag_stop_first">PAGファイルを選ぶ前に、配信と録画を停止してください。</string>
+    <string name="pag_loading">PAGファイルを読み込み中です。完了してから追加してください。</string>
+    <string name="pag_renderer_required">PAGはSDR・OpenGLに対応しています。先に設定で切り替えてください。</string>
+    <string name="pag_scene_save_unsupported">シーンを保存する前にPAGを削除してください。PAGを含むシーンの保存にはまだ対応していません。</string>
+</resources>

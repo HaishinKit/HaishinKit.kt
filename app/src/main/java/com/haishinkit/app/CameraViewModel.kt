@@ -585,16 +585,24 @@ class CameraViewModel(
         mixer.screen.addChild(target)
     }
 
+    internal fun pagPickerError(): String? =
+        when {
+            recorder.isRecording || session?.readyState?.value?.let { it != StreamSession.ReadyState.CLOSED } == true -> application.getString(R.string.pag_stop_first)
+            pagOverlays.isLoading -> application.getString(R.string.pag_loading)
+            dynamicRangeMode != com.haishinkit.graphics.DynamicRangeMode.SDR || RendererPreference.selected(application) != Renderer.OPENGL -> application.getString(R.string.pag_renderer_required)
+            else -> null
+        }
+
+    internal fun sceneSaveBlockReason(): String? = if (pagOverlays.hasObjects) application.getString(R.string.pag_scene_save_unsupported) else null
+
     internal fun addPag(
         uri: Uri,
         position: Offset,
         onError: (String) -> Unit,
     ) {
         if (sceneFileBusy || testSignalEnabled) return
-        if (dynamicRangeMode != com.haishinkit.graphics.DynamicRangeMode.SDR ||
-            RendererPreference.selected(application) != Renderer.OPENGL
-        ) {
-            onError("PAG requires SDR and OpenGL. Change the renderer in Settings first.")
+        pagPickerError()?.let {
+            onError(it)
             return
         }
         val generation = webSceneGeneration.get()

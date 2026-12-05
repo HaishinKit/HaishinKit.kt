@@ -8,6 +8,9 @@ import kotlinx.coroutines.CoroutineScope
 /** Default builds have no PAG binary or module dependency. */
 @Suppress("UNUSED_PARAMETER")
 internal class SamplePagOverlays(context: Context, scope: CoroutineScope) {
+    val isLoading: Boolean get() = false
+    val hasObjects: Boolean get() = false
+
     fun load(
         uri: Uri,
         onReady: (ScreenObject) -> Unit,

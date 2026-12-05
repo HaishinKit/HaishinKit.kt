@@ -15,6 +15,9 @@ internal class SamplePagOverlays(
     private val context: Context,
     private val scope: CoroutineScope,
 ) {
+    val isLoading: Boolean get() = pending != null
+    val hasObjects: Boolean get() = objects.isNotEmpty()
+
     private val objects = mutableSetOf<PagScreenObject>()
     private var pending: PagScreenObject? = null
     private var paused = true
@@ -24,7 +27,10 @@ internal class SamplePagOverlays(
         onReady: (ScreenObject) -> Unit,
         onError: (String) -> Unit,
     ) {
-        pending?.let { remove(it) }
+        if (pending != null) {
+            onError(context.getString(R.string.pag_loading))
+            return
+        }
         val cancellation = CancellationSignal()
         lateinit var candidate: PagScreenObject
         candidate =
