@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 
-internal data class SceneFileActions(val pickerOpen: Boolean, val save: () -> Unit, val open: () -> Unit)
+internal data class SceneFileActions(val pickerOpen: Boolean, val save: () -> Unit, val open: () -> Unit, val saveBlockReason: String? = null)
 
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -33,6 +33,7 @@ internal fun rememberSceneFileActions(
     onOpen: suspend (Uri) -> Result<Unit>,
     onError: (String) -> Unit,
     onBusyChange: (Boolean) -> Unit = {},
+    saveBlockReason: () -> String? = { null },
 ): SceneFileActions {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -45,7 +46,7 @@ internal fun rememberSceneFileActions(
                     onBusyChange(true)
                     try {
                         onSave(uri).onSuccess { Toast.makeText(context, R.string.scene_saved, Toast.LENGTH_SHORT).show() }
-                            .onFailure { onError(context.getString(R.string.scene_file_error)) }
+                            .onFailure { onError(context.getString(if (it is PagScenePersistenceException) R.string.pag_scene_save_unsupported else R.string.scene_file_error)) }
                     } finally {
                         onBusyChange(false)
                     }
@@ -67,11 +68,18 @@ internal fun rememberSceneFileActions(
                 }
             }
         }
+    val blockedReason = saveBlockReason()
     return SceneFileActions(
         pickerOpen,
+        saveBlockReason = blockedReason,
         save = {
-            pickerOpen = true
-            save.launch("HaishinKit.scene")
+            val reason = saveBlockReason()
+            if (reason != null) {
+                onError(reason)
+            } else {
+                pickerOpen = true
+                save.launch("HaishinKit.scene")
+            }
         },
         open = {
             pickerOpen = true
@@ -90,8 +98,9 @@ internal fun SceneFileControls(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.scene_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(if (enabled) R.string.scene_file_help else R.string.scene_stop_first), style = MaterialTheme.typography.bodySmall)
+        actions.saveBlockReason?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(modifier = Modifier.testTag("scene-save"), enabled = enabled && !busy && !actions.pickerOpen, onClick = actions.save) { Text(stringResource(R.string.scene_save)) }
+            OutlinedButton(modifier = Modifier.testTag("scene-save"), enabled = enabled && !busy && !actions.pickerOpen && actions.saveBlockReason == null, onClick = actions.save) { Text(stringResource(R.string.scene_save)) }
             OutlinedButton(modifier = Modifier.testTag("scene-open"), enabled = enabled && !busy && !actions.pickerOpen, onClick = actions.open) { Text(stringResource(R.string.scene_open)) }
         }
         if (busy) Text(stringResource(R.string.scene_file_working), style = MaterialTheme.typography.bodySmall)

@@ -1,0 +1,9 @@
+<resources>
+    <string name="pag_stop_first">Stop publishing and recording before choosing a PAG file.</string>
+    <string name="pag_loading">A PAG file is still loading. Wait for it to finish before adding another.</string>
+    <string name="pag_renderer_required">PAG requires SDR and OpenGL. Change the renderer in Settings first.</string>
+    <string name="pag_scene_save_unsupported">Remove PAG objects before saving a scene. Saving PAG documents in scenes is not supported yet.</string>
+    <string name="pag_scene_import_pending">Wait for the PAG import to finish or cancel it before saving.</string>
+    <string name="pag_cancel_import">Cancel PAG import</string>
+    <string name="pag_load_failed">Could not load or play this PAG on this device. Check the file and try again.</string>
+</resources>

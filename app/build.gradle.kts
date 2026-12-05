@@ -6,6 +6,8 @@ plugins {
 
 // Resource-backed license tests need the app manifest (API 29); existing JVM tests
 // deliberately cover API 28 without it. Run separately with -PlicenseUiTests=true.
+val pagAvailable = rootProject.findProject(":pag") != null
+
 val licenseUiTests = providers.gradleProperty("licenseUiTests").orElse("false").map(String::toBoolean).get()
 
 android {
@@ -13,6 +15,8 @@ android {
     compileSdk = 37
 
     defaultConfig {
+        buildConfigField("boolean", "PAG_AVAILABLE", pagAvailable.toString())
+        if (pagAvailable) ndk { abiFilters.add("arm64-v8a") }
         applicationId = "com.haishinkit.app"
         minSdk = 29
         targetSdk = 37
@@ -46,6 +50,8 @@ android {
             }
         }
     }
+    sourceSets.getByName("main").java.srcDir(if (pagAvailable) "src/pag/java" else "src/noPag/java")
+    if (pagAvailable) sourceSets.getByName("test").java.srcDir("src/pagTest/java")
     sourceSets.getByName("androidTest").assets.srcDir("../haishinkit/src/androidTest/assets")
 
     buildTypes {
@@ -120,6 +126,7 @@ dependencies {
     implementation(project(":rtmp"))
     implementation(project(":srt"))
     implementation(project(":rtc"))
+    if (pagAvailable) implementation(project(":pag"))
     implementation(project(":lottie"))
     implementation(libs.lottie)
     implementation(project(":compose"))

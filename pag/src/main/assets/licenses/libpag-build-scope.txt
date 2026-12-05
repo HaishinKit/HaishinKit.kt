@@ -1,0 +1,22 @@
+HaishinKit PAG: third-party notice collection
+
+libpag and tgfx notice catalogs and individual dependency notices are copied
+unchanged from the libpag checkout supplied with -PpagSourceDir. The supported
+source baseline is libpag v4.5.106. ReLinker's attribution and license accompany
+the Java implementation bundled under org.extra.relinker. ExifInterface 1.3.3
+attribution and Apache-2.0 terms accompany the additional AndroidX dependency.
+
+This build disables PAG_USE_FFAVC and PAG_USE_LIBAVC and does not package upstream
+prebuilt libpag JNI binaries. The complete upstream catalogs also describe other
+platforms and optional components, including disabled GPL/LGPL codec paths.
+Presence of a license text in this collection does not mean that component is
+linked into this binary.
+
+These notices accompany the library AAR and are exposed by the sample app's
+existing Licenses screen. This collection preserves upstream notices; it does
+not certify that every component listed upstream is used or constitute a full
+binary/dependency license audit. Source overrides and build-option changes need
+corresponding dependency and notice review before distribution.
+
+FreeType acknowledgment
+This software is based in part on the work of the FreeType Team.

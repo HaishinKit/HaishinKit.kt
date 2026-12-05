@@ -2,6 +2,8 @@ package com.haishinkit.app
 
 import android.os.Environment
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -28,6 +30,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,6 +96,13 @@ fun CameraScreen(
     val scope = rememberCoroutineScope()
     var editingText by remember { mutableStateOf<TextScreenObject?>(null) }
     val editingWeb = viewModel.webEditorRequest
+    var pagInsertionPosition by rememberSaveable { mutableStateOf<FloatArray?>(null) }
+    val pagPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            val position = pagInsertionPosition
+            pagInsertionPosition = null
+            if (uri != null && position != null) viewModel.addPag(uri, Offset(position[0], position[1])) { errorMessage = it }
+        }
     var insertionPosition by remember { mutableStateOf<Offset?>(null) }
     LaunchedEffect(viewModel.testSignalEnabled) {
         if (viewModel.testSignalEnabled) {
@@ -164,6 +174,7 @@ fun CameraScreen(
     val sceneFileActions =
         rememberSceneFileActions(
             onSave = viewModel::saveSceneFile,
+            saveBlockReason = viewModel::sceneSaveBlockReason,
             onOpen = { uri ->
                 editingText = null
                 viewModel.webEditorRequest = null
@@ -209,7 +220,15 @@ fun CameraScreen(
         insertionPosition?.let { position ->
             ScreenObjectAddDialog(
                 onAdd = { kind ->
-                    if (kind == ExampleScreenObjectKind.WEB_VIEW) {
+                    if (kind == ExampleScreenObjectKind.PAG) {
+                        val reason = viewModel.pagPickerError()
+                        if (reason != null) {
+                            errorMessage = reason
+                        } else {
+                            pagInsertionPosition = floatArrayOf(position.x, position.y)
+                            pagPicker.launch(arrayOf("*/*"))
+                        }
+                    } else if (kind == ExampleScreenObjectKind.WEB_VIEW) {
                         viewModel.webEditorError = null
                         viewModel.webEditorRequest = viewModel.newWebPage(position)
                     } else {
@@ -397,6 +416,11 @@ fun CameraScreen(
                             onClick = { scope.launch { viewModel.setTestSignalEnabled(true).onFailure { errorMessage = it.message } } },
                             label = { Text(stringResource(R.string.signal_stereo_source)) },
                         )
+                    }
+                    if (viewModel.pagImportPending) {
+                        androidx.compose.material3.OutlinedButton(onClick = viewModel::cancelPagImport) {
+                            Text(stringResource(R.string.pag_cancel_import))
+                        }
                     }
                     SceneFileControls(enabled = !viewModel.testSignalEnabled && !sessionActive && !viewModel.isRecording, busy = viewModel.sceneFileBusy, actions = sceneFileActions)
                     selectedIngest?.let { Text(stringResource(R.string.ingest_selected, it)) }

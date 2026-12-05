@@ -103,6 +103,8 @@ class CameraViewModel(
     internal val ingestDiscovery = BonjourIngestDiscovery(application.applicationContext)
     internal val screenObjectDragController: ScreenObjectDragController
 
+    internal val pagImportPending: Boolean get() = pagOverlays.isLoading
+
     internal var sceneFileBusy by mutableStateOf(false)
         private set
     internal var webEditorRequest by mutableStateOf<WebPageEditRequest?>(null)
@@ -187,6 +189,7 @@ class CameraViewModel(
     private var assetPlaybackEnabled = false
     private val pausedAssets = mutableSetOf<AssetScreenObject>()
     private val webOverlays = SampleWebOverlays()
+    private val pagOverlays = SamplePagOverlays(application.applicationContext, viewModelScope)
     private val webSceneGeneration = AtomicInteger()
     private var currentVideoEffect: VideoEffect? = null
     private val sceneFiles = SampleSceneFiles(application.applicationContext)
@@ -270,6 +273,7 @@ class CameraViewModel(
                         mainCameraSource = source
                     }
                     mixer.screen.findByClass(LottieScreen::class.java).forEach { it.cancelAnimation() }
+                    pagOverlays.clear()
                     webOverlays.install(container)
                     AssetScreenObject.findAssets(mixer.screen).forEach { it.close() }
                     pausedAssets.clear()
@@ -394,6 +398,8 @@ class CameraViewModel(
                         testSignal.frame = Rect(0, 0, 1280, 720)
                         mixer.screen.addChild(testSignal)
                         testSignalEnabled = true
+                        pagOverlays.cancelImport()
+                        pagOverlays.setPaused(true)
                     } else {
                         // Keep the selected signal intact until both camera and microphone reopen.
                         try {
@@ -414,6 +420,7 @@ class CameraViewModel(
                         }
                         mixer.screen.removeChild(testSignal)
                         testSignalEnabled = false
+                        pagOverlays.setPaused(!assetPlaybackEnabled)
                         signalVideoSettings?.let { (stream, size) ->
                             if (stream === session?.stream) {
                                 stream.videoSetting.width = size.first
@@ -499,6 +506,7 @@ class CameraViewModel(
         val generation = webSceneGeneration.get()
         val target =
             when (kind) {
+                ExampleScreenObjectKind.PAG -> return // Opens the document picker first.
                 ExampleScreenObjectKind.WEB_VIEW -> return // Opens the page editor before creating a source.
                 ExampleScreenObjectKind.TEST_SIGNAL ->
                     TestSignalScreenObject().apply { frame = Rect(0, 0, 640, 360) }
@@ -578,6 +586,43 @@ class CameraViewModel(
             }
         screenObjectDragController.register(target, position)
         mixer.screen.addChild(target)
+    }
+
+    internal fun pagPickerError(): String? =
+        when {
+            recorder.isRecording || session?.readyState?.value?.let { it != StreamSession.ReadyState.CLOSED } == true -> application.getString(R.string.pag_stop_first)
+            pagOverlays.isLoading -> application.getString(R.string.pag_loading)
+            dynamicRangeMode != com.haishinkit.graphics.DynamicRangeMode.SDR || RendererPreference.selected(application) != Renderer.OPENGL -> application.getString(R.string.pag_renderer_required)
+            else -> null
+        }
+
+    internal fun cancelPagImport() = pagOverlays.cancelImport()
+
+    internal fun sceneSaveBlockReason(): String? =
+        when {
+            pagOverlays.isLoading -> application.getString(R.string.pag_scene_import_pending)
+            pagOverlays.hasObjects -> application.getString(R.string.pag_scene_save_unsupported)
+            else -> null
+        }
+
+    internal fun addPag(
+        uri: Uri,
+        position: Offset,
+        onError: (String) -> Unit,
+    ) {
+        if (sceneFileBusy || testSignalEnabled) return
+        pagPickerError()?.let {
+            onError(it)
+            return
+        }
+        pagOverlays.load(uri, { target ->
+            if (testSignalEnabled) {
+                pagOverlays.remove(target)
+            } else {
+                screenObjectDragController.register(target, position)
+                mixer.screen.addChild(target)
+            }
+        }, { message -> _assetErrors.tryEmit(message) })
     }
 
     internal fun newWebPage(position: Offset): WebPageEditRequest =
@@ -804,6 +849,7 @@ class CameraViewModel(
 
     fun startRunning() {
         webOverlays.start()
+        pagOverlays.setPaused(testSignalEnabled)
         assetPlaybackEnabled = true
         val current = AssetScreenObject.findAssets(mixer.screen).toSet()
         pausedAssets.filter { it in current }.forEach { asset -> asset.sourceUri?.let { asset.startReading(it) } }
@@ -824,6 +870,7 @@ class CameraViewModel(
 
     fun stopRunning() {
         webOverlays.stop()
+        pagOverlays.setPaused(true)
         onCompositionStopping?.invoke()
         assetPlaybackEnabled = false
         AssetScreenObject.findAssets(mixer.screen).forEach { asset ->
@@ -845,10 +892,12 @@ class CameraViewModel(
     }
 
     override suspend fun stopForRendererChange() {
+        pagOverlays.clear()
         webSceneGeneration.incrementAndGet()
         webEditorRequest = null
         onCompositionStopping?.invoke()
         webOverlays.stop()
+        pagOverlays.setPaused(true)
         AssetScreenObject.findAssets(mixer.screen).forEach { it.close() }
         pausedAssets.clear()
 
@@ -877,8 +926,10 @@ class CameraViewModel(
         super.onCleared()
         cameraDeviceManager.release()
         webOverlays.stop()
+        pagOverlays.setPaused(true)
         AssetScreenObject.findAssets(mixer.screen).forEach { it.close() }
         pausedAssets.clear()
+        pagOverlays.clear()
         mixer.dispose()
         sceneFiles.close()
     }
@@ -1019,6 +1070,7 @@ class CameraViewModel(
     }
 
     private fun cancelAnimations(target: ScreenObject) {
+        pagOverlays.remove(target)
         webOverlays.remove(target.id)
         (target as? AssetScreenObject)?.let {
             pausedAssets.remove(it)

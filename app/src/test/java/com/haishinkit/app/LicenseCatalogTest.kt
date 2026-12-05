@@ -20,6 +20,39 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [29], application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class LicenseCatalogTest {
+    @Test fun pagNoticesFollowTheOptionalModuleAndAreReadableOffline() {
+        val assets = RuntimeEnvironment.getApplication().assets
+        val entries = loadLicenseCatalog(assets).filter { it.path.startsWith("licenses/libpag") || it.path == "licenses/haishinkit-pag.txt" }
+        if (!BuildConfig.PAG_AVAILABLE) {
+            assertTrue(entries.isEmpty())
+            return
+        }
+        val required =
+            listOf(
+                "haishinkit-pag.txt", "libpag.txt", "libpag-tgfx.txt", "libpag-ReLinker.txt", "libpag-ExifInterface.txt", "libpag-build-scope.txt",
+                "libpag-freetype-pcfutil.txt", "libpag-freetype-BDF.txt", "libpag-freetype-PCF.txt", "libpag-freetype-fthash.txt", "libpag-freetype-FTL.txt", "libpag-libpng.txt", "libpag-zlib.txt",
+                "libpag-concurrentqueue.txt", "libpag-libyuv-PATENTS.txt",
+            )
+        required.forEach { name ->
+            val entry = entries.single { it.path == "licenses/$name" }
+            assertTrue(assets.open(entry.path).bufferedReader().use { it.readText() }.isNotBlank())
+        }
+        assertTrue(assets.open("licenses/libpag.txt").bufferedReader().use { it.readText() }.contains("Copyright (C) 2025 Tencent"))
+        assertTrue(assets.open("licenses/libpag-ReLinker.txt").bufferedReader().use { it.readText() }.contains("Keepsafe Software Inc."))
+        assertTrue(assets.open("licenses/libpag-tgfx.txt").bufferedReader().use { it.readText() }.contains("Copyright 2018 Google Inc."))
+        assertTrue(assets.open("licenses/haishinkit-pag.txt").bufferedReader().use { it.readText() }.contains("shogo4405"))
+        val hashNotice = assets.open("licenses/libpag-freetype-fthash.txt").bufferedReader().use { it.readText() }
+        assertTrue(hashNotice.contains("Computing Research Labs, New Mexico State University"))
+        assertTrue(hashNotice.contains("Francesco Zappa Nardelli"))
+        assertTrue(hashNotice.contains("Permission is hereby granted"))
+        assertFalse(hashNotice.contains("#include"))
+        val pcfNotice = assets.open("licenses/libpag-freetype-pcfutil.txt").bufferedReader().use { it.readText() }
+        assertTrue(pcfNotice.contains("The Open Group"))
+        assertTrue(pcfNotice.contains("Permission to use, copy, modify"))
+        assertFalse(pcfNotice.contains("#include"))
+        assertTrue(assets.open("licenses/libpag-build-scope.txt").bufferedReader().use { it.readText() }.contains("This software is based in part on the work of the FreeType Team."))
+    }
+
     @Test
     fun binaryDistributionIncludesOfflineGsrNoticeInLicenseCatalog() {
         val assets = RuntimeEnvironment.getApplication().assets
@@ -53,6 +86,7 @@ class LicenseCatalogTest {
         val drawable = LottieDrawable()
         drawable.composition = result.value
         drawable.setBounds(0, 0, 200, 200)
+
         fun render(progress: Float): IntArray {
             drawable.progress = progress
             val bitmap = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888)

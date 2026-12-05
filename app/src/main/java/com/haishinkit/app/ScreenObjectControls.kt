@@ -46,6 +46,7 @@ internal enum class ExampleScreenObjectKind(val label: String) {
     IMAGE("Sample image"),
     VIDEO("Sample video"),
     ANIMATION("Animation"),
+    PAG("PAG"),
     FRONT_CAMERA("Front camera"),
 }
 
@@ -60,7 +61,7 @@ internal fun ScreenObjectAddDialog(
         title = { Text("Add object") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                ExampleScreenObjectKind.entries.forEach { kind ->
+                ExampleScreenObjectKind.entries.filter { it != ExampleScreenObjectKind.PAG || BuildConfig.PAG_AVAILABLE }.forEach { kind ->
                     TextButton(onClick = { onAdd(kind) }) {
                         Text(
                             when (kind) {

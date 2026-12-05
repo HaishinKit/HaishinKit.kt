@@ -41,3 +41,7 @@ dependencies {
     dokka(project(":rtc:"))
     dokka(project(":vulkan:"))
 }
+
+if (findProject(":pag") != null) {
+    dependencies { dokka(project(":pag")) }
+}

@@ -32,6 +32,10 @@ internal class SampleSceneFiles(private val context: Context) {
 
     /** Store frame origins as margins because the portable format records frame size only. */
     fun capture(root: ScreenObject): ScreenObjectSnapshot {
+        fun hasPag(node: ScreenObject): Boolean =
+            node.type == "pag" ||
+                (node is ScreenObjectContainer && node.getChildren().any(::hasPag))
+        if (hasPag(root)) throw PagScenePersistenceException()
         val liveLottie = mutableSetOf<String>()
 
         fun positions(
@@ -319,3 +323,5 @@ internal class SampleSceneFiles(private val context: Context) {
         const val MAXIMUM_FILE_BYTES = 32 * 1024 * 1024
     }
 }
+
+internal class PagScenePersistenceException : IllegalArgumentException("Remove PAG objects before saving a scene; PAG document persistence is not supported yet.")

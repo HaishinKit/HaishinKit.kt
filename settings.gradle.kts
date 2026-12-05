@@ -46,3 +46,8 @@ providers.gradleProperty("vqmetrixTransferDir").orNull?.let { directory ->
     include(":vqmetrix-transfer")
     project(":vqmetrix-transfer").projectDir = file(directory)
 }
+
+// Optional PAG integration builds a local libpag checkout.
+if (providers.gradleProperty("pagSourceDir").isPresent) {
+    include(":pag")
+}
