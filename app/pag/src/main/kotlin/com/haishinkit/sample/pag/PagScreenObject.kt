@@ -113,25 +113,18 @@ internal class PagScreenObject(
                 "This file is not a supported PAG animation."
             }
         input.checkOpen()
-        val largestDimension = maxOf(file.width(), file.height())
-        require(file.width() > 0 && file.height() > 0 && largestDimension <= 4096) {
-            "PAG composition size is outside the sample limit."
-        }
-        val scale = (320f / largestDimension).coerceAtMost(1f)
-        return checkNotNull(PAGDecoder.Make(file, 12f, scale)) { "Cannot create a PAG decoder." }.also {
-            check(it.width() > 0 && it.height() > 0 && it.numFrames() > 0) { "The PAG has no drawable frames." }
-        }
+        return createPagDecoder(file)
     }
 
     private fun scheduleFrames(decoder: PAGDecoder) {
         val start = SystemClock.elapsedRealtime()
         val count = decoder.numFrames()
-        val fps = decoder.frameRate().coerceIn(1f, 12f)
+        val fps = decoder.frameRate()
         var last = 0
         worker.scheduleWithFixedDelay({
             if (!closed.get() && !paused.get()) {
                 try {
-                    val index = (((SystemClock.elapsedRealtime() - start) * fps / 1000).toLong() % count).toInt()
+                    val index = (((SystemClock.elapsedRealtime() - start).toDouble() * fps / 1000).toLong() % count).toInt()
                     if (index != last && decoder.checkFrameChanged(index)) renderFrame(decoder, index)
                     last = index
                 } catch (error: Exception) {
@@ -139,7 +132,7 @@ internal class PagScreenObject(
                     close()
                 }
             }
-        }, 83, 83, TimeUnit.MILLISECONDS)
+        }, 84, 84, TimeUnit.MILLISECONDS)
     }
 
     private fun renderFrame(
@@ -152,4 +145,23 @@ internal class PagScreenObject(
         check(decoder.copyFrameTo(frame, index)) { "PAG frame $index could not be decoded on this device." }
         if (!closed.get()) pending.getAndSet(frame)?.let { spare.compareAndSet(null, it) }
     }
+}
+
+/** Keeps one-frame documents drawable even when rounding at 12 fps would produce zero frames. */
+internal fun createPagDecoder(file: PAGFile): PAGDecoder {
+    val largestDimension = maxOf(file.width(), file.height())
+    require(file.width() > 0 && file.height() > 0 && largestDimension <= 4096) { "PAG composition size is outside the sample limit." }
+    require(file.frameRate().isFinite() && file.frameRate() > 0) { "The PAG has no valid frame rate." }
+    val scale = (320f / largestDimension).coerceAtMost(1f)
+    var decoder = checkNotNull(PAGDecoder.Make(file, 12f, scale)) { "Cannot create a PAG decoder." }
+    if (decoder.numFrames() == 0) {
+        decoder.release()
+        decoder = checkNotNull(PAGDecoder.Make(file, file.frameRate(), scale)) { "Cannot create a PAG decoder." }
+    }
+    if (decoder.width() <= 0 || decoder.height() <= 0 || decoder.numFrames() <= 0 || !decoder.frameRate().isFinite() || decoder.frameRate() <= 0) {
+        decoder.release()
+        error("The PAG has no drawable frames.")
+    }
+    // Decoding is still scheduled at most once per 84 ms; frame selection uses the decoder clock.
+    return decoder
 }

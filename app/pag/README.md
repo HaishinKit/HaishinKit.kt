@@ -48,3 +48,8 @@ Use a dedicated emulator for the device test. It measures half-transparent white
 on black through the SDK's offscreen screen and checks for half intensity.
 Unit tests cover bounded reads and cancellation while reading or opening a stream.
 Selection, replacement and rotation still need normal UI checks with trusted assets.
+
+The optional `PagDecoderTest` needs a trusted PAG file in the target app's files
+directory. Pass its file name as `-Pandroid.testInstrumentationRunnerArguments.pagFixture=fixture.pag`.
+It reduces the composition to one source frame and verifies decoding. Without that
+argument this fixture-dependent test is skipped; the pixel blending test still runs.

@@ -139,6 +139,8 @@ class PagSampleActivity : ComponentActivity() {
                         if (!isDestroyed && (loading === candidate || current === candidate)) {
                             if (loading === candidate) loading = null
                             status.text = error.message ?: "Cannot load the selected PAG animation."
+                            val accepted = selectedUri
+                            if (current == null && accepted != null && accepted != uri) openPag(accepted)
                         }
                     }
                 },
