@@ -37,6 +37,14 @@ object VulkanEffectRegistry {
         factories.remove(type)
     }
 
+    // GSR gathers from a composed 2D target and must never sample decoder YCbCr images.
+    internal fun resolveOutput(effect: VideoEffect): VulkanShader =
+        if (effect is SgsrVideoEffect) {
+            VulkanShader(if (effect.failed.get()) "shaders/scene-default.frag.spv" else "shaders/scene-sgsr.frag.spv")
+        } else {
+            resolve(effect)
+        }
+
     internal fun resolve(effect: VideoEffect): VulkanShader =
         factories[effect.javaClass]?.invoke(effect) ?: when (effect) {
             is DefaultVideoEffect -> VulkanShader("shaders/scene-default.frag.spv")

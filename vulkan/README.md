@@ -19,6 +19,13 @@ The example application's renderer preference configures both factories. Existin
 outputs retain their backend; stop them before switching. Passing an OpenGL Screen to
 VkPixelTransform fails explicitly. There is no hidden OpenGL bridge or automatic shader fallback.
 
+## Playback GSR v1
+
+The sample Playback screen can switch its existing Vulkan SDR output between
+bilinear and Snapdragon GSR v1 without reconnecting (default off). GSR pipeline
+failures explicitly fall back to bilinear. See [integration, upstream notice and
+device verification](sgsr-v1.md).
+
 ## Device information
 
 `VkPixelTransform.inspectDevices()` returns a JSON string without creating a renderer or surface:

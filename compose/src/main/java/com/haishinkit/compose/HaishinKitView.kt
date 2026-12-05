@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.haishinkit.graphics.VideoGravity
+import com.haishinkit.graphics.effect.VideoEffect
 import com.haishinkit.stream.Stream
 import com.haishinkit.view.HkSurfaceView
 import com.haishinkit.view.HkTextureView
@@ -38,6 +39,26 @@ fun HaishinKitView(
     isOpaque: Boolean = true,
     videoGravity: VideoGravity = VideoGravity.RESIZE_ASPECT,
     viewType: HaishinKitViewType = HaishinKitViewType.SurfaceView,
+) {
+    HaishinKitView(stream, modifier, backgroundColor, isOpaque, videoGravity, viewType, videoEffect = null)
+}
+
+/**
+ * Displays a stream with an explicitly supplied display resampling effect.
+ * [videoEffect] updates without replacing the stream output; null retains the current effect.
+ * The effect must support the selected renderer. The overload without an effect preserves
+ * the original public JVM signature for already-compiled consumers.
+ */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+fun HaishinKitView(
+    stream: Stream,
+    modifier: Modifier = Modifier,
+    backgroundColor: Int = Color.BLACK,
+    isOpaque: Boolean = true,
+    videoGravity: VideoGravity = VideoGravity.RESIZE_ASPECT,
+    viewType: HaishinKitViewType = HaishinKitViewType.SurfaceView,
+    videoEffect: VideoEffect?,
 ) {
     val context = LocalContext.current
 
@@ -67,6 +88,7 @@ fun HaishinKitView(
             }
         },
         update = {
+            videoEffect?.let { videoView.videoEffect = it }
             (videoView as? TextureView)?.let {
                 it.isOpaque = isOpaque
             }
