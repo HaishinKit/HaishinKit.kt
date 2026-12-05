@@ -28,6 +28,8 @@ dependencies {
 The Maven publication is named `pag`. Current native builds target arm64-v8a and
 Android API 26+. See the [API and integration guide](module-docs.md) for ownership,
 callbacks and limits. Vulkan, HDR and audio are outside the current implementation.
+Consuming applications must also restrict their native ABI filter to `arm64-v8a`;
+see the guide's Gradle configuration, particularly when combining other JNI libraries.
 
 ## ⚖️ GPL/LGPL avoidance
 

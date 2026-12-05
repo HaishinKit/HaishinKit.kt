@@ -12,6 +12,19 @@ to your application. The release publication is named `pag`; no published releas
 is claimed by this development branch. The current native build targets arm64-v8a,
 Android API 26+, with FFAVC and LIBAVC disabled. See the example README for tool setup.
 
+Restrict the consuming application's native ABIs to `arm64-v8a`, including when other
+dependencies provide additional ABIs. An AAR's native build filter does not filter those
+other libraries: an APK containing another ABI without `libpag.so` can install on an
+unsupported device and then fail to load PAG.
+
+```kotlin
+android {
+    defaultConfig {
+        ndk { abiFilters.add("arm64-v8a") }
+    }
+}
+```
+
 ```kotlin
 val overlay = PagScreen(
     openDocument = { applicationContext.assets.open("animation.pag") },
