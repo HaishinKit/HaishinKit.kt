@@ -1,3 +1,14 @@
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.MapProperty
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import org.gradle.jvm.tasks.Jar
+
 plugins {
     id("maven-publish")
     alias(libs.plugins.jetbrainsDokka)
@@ -10,6 +21,64 @@ require(
     pagSource.resolve("CMakeLists.txt").isFile &&
         pagSource.resolve("third_party/tgfx/CMakeLists.txt").isFile,
 ) { "Set -PpagSourceDir to a libpag checkout with its pinned source dependencies synced." }
+
+// Preserve upstream catalogs and component notices from the same checkout as the binary.
+val pagNoticeFiles =
+    mapOf(
+        "libpag.txt" to "LICENSE.txt",
+        "libpag-tgfx.txt" to "third_party/tgfx/LICENSE.txt",
+        "libpag-lz4.txt" to "third_party/lz4/lib/LICENSE",
+        "libpag-libyuv.txt" to "third_party/libyuv/LICENSE",
+        "libpag-libyuv-PATENTS.txt" to "third_party/libyuv/PATENTS",
+        "libpag-harfbuzz.txt" to "third_party/harfbuzz/COPYING",
+        "libpag-rttr.txt" to "third_party/rttr/LICENSE.txt",
+        "libpag-freetype.txt" to "third_party/tgfx/third_party/freetype/LICENSE.TXT",
+        "libpag-freetype-FTL.txt" to "third_party/tgfx/third_party/freetype/docs/FTL.TXT",
+        "libpag-libpng.txt" to "third_party/tgfx/third_party/libpng/LICENSE",
+        "libpag-zlib.txt" to "third_party/tgfx/third_party/zlib/LICENSE",
+        "libpag-pathkit.txt" to "third_party/tgfx/third_party/pathkit/LICENSE",
+        "libpag-highway.txt" to "third_party/tgfx/third_party/highway/LICENSE",
+        "libpag-highway-BSD3.txt" to "third_party/tgfx/third_party/highway/LICENSE-BSD3",
+        "libpag-concurrentqueue.txt" to "third_party/tgfx/third_party/concurrentqueue/LICENSE.md",
+        "libpag-expat.txt" to "third_party/tgfx/third_party/expat/expat/COPYING",
+        "libpag-libjpeg-turbo.txt" to "third_party/tgfx/third_party/libjpeg-turbo/LICENSE.md",
+        "libpag-libwebp.txt" to "third_party/tgfx/third_party/libwebp/COPYING",
+        "libpag-libwebp-PATENTS.txt" to "third_party/tgfx/third_party/libwebp/PATENTS",
+    )
+
+abstract class PreparePagNotices : DefaultTask() {
+    @get:Input
+    abstract val notices: MapProperty<String, String>
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val noticeSources: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun prepare() {
+        val sources = notices.get()
+        sources.values.forEach { source ->
+            check(File(source).isFile) { "Missing PAG notice: $source. Sync the documented libpag source dependencies." }
+        }
+        val output = outputDirectory.get().asFile
+        check(!output.exists() || output.deleteRecursively()) { "Cannot clear generated PAG notices." }
+        sources.forEach { (name, source) ->
+            val target = output.resolve("licenses/$name")
+            target.parentFile.mkdirs()
+            File(source).copyTo(target)
+        }
+    }
+}
+
+val preparePagNotices =
+    tasks.register<PreparePagNotices>("preparePagNotices") {
+        notices.set(pagNoticeFiles.mapValues { (_, source) -> pagSource.resolve(source).absolutePath })
+        noticeSources.from(pagNoticeFiles.values.map { pagSource.resolve(it) })
+        outputDirectory.set(layout.buildDirectory.dir("generated/pagNotices"))
+    }
 
 android {
     namespace = "com.haishinkit.pag"
@@ -91,6 +160,23 @@ dokka {
             includes.from(project.layout.projectDirectory.file("module-docs.md"))
         } else {
             suppress.set(true)
+        }
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(preparePagNotices, PreparePagNotices::outputDirectory)
+    }
+}
+
+// Source distributions carry the same notices as the binary AAR.
+tasks.withType<Jar>().configureEach {
+    if (name == "releaseSourcesJar") {
+        from(preparePagNotices.flatMap { it.outputDirectory }) { into("META-INF/haishinkit-pag") }
+        from(layout.projectDirectory.dir("src/main/assets")) {
+            include("licenses/libpag*.txt")
+            into("META-INF/haishinkit-pag")
         }
     }
 }

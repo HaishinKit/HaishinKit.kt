@@ -53,5 +53,5 @@ of continuous failures terminates playback. Vulkan, HDR, audio and production pe
 are outside this implementation. Assets needing software video fallbacks may fail.
 
 Native source and Java bindings are built together; upstream prebuilt binaries are not
-included. Before distributing an AAR, audit its native dependencies and notices as well
+included. The AAR includes the upstream catalogs and component notices under `assets/licenses/libpag*.txt`; the sample displays them in Settings → Licenses. Before distributing an AAR, audit its native dependencies and notices as well
 as the rights to your assets. Building this module is not a release or license audit.

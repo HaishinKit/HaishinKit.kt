@@ -41,6 +41,12 @@ This build is configured to avoid GPL/LGPL dependencies in the libpag integratio
 - Do not package upstream prebuilt libpag JNI binaries or depend on the official
   prebuilt libpag Maven artifact.
 
+The AAR bundles upstream libpag/tgfx notice catalogs and individual component notices,
+plus ReLinker and ExifInterface attribution, under `assets/licenses/libpag*.txt`. The sample app exposes
+them in Settings → Licenses when PAG is enabled. The source JAR carries the same
+collection under `META-INF/haishinkit-pag/licenses`. The upstream catalogs include optional
+and other-platform components; listing a license does not mean that component is linked.
+
 These are build settings, not a completed license audit of every transitive dependency
 or a guarantee for modified builds. Before distributing a binary, check the actual
 native dependencies and their license notices. HaishinKit's BSD-3-Clause license does
