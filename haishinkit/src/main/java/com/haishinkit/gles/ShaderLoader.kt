@@ -4,6 +4,7 @@ import android.content.Context
 import android.opengl.GLES11Ext
 import android.opengl.GLES20
 import android.util.Log
+import com.haishinkit.graphics.effect.ChromaKeyVideoEffect
 import com.haishinkit.graphics.effect.VideoEffect
 import com.haishinkit.graphics.glsl.RequirementsDirective
 import com.haishinkit.graphics.glsl.Uniform
@@ -14,29 +15,20 @@ import java.util.Locale
 internal class ShaderLoader(
     private val applicationContext: Context,
 ) {
-    private var texture2dPrograms = mutableMapOf<Pair<VideoEffect, Int>, Program>()
-    private var textureOesPrograms = mutableMapOf<Pair<VideoEffect, Int>, Program>()
+    private var texture2dPrograms = mutableMapOf<Pair<Any, Int>, Program>()
+    private var textureOesPrograms = mutableMapOf<Pair<Any, Int>, Program>()
 
     fun getProgram(
         target: Int,
         videoEffect: VideoEffect,
         conversion: Int = 0,
-    ): Program? =
-        if (target == GLES11Ext.GL_TEXTURE_EXTERNAL_OES) {
-            if (!textureOesPrograms.containsKey(videoEffect to conversion)) {
-                createProgram(target, videoEffect, conversion)?.let {
-                    textureOesPrograms[videoEffect to conversion] = it
-                }
-            }
-            textureOesPrograms[videoEffect to conversion]
-        } else {
-            if (!texture2dPrograms.containsKey(videoEffect to conversion)) {
-                createProgram(target, videoEffect, conversion)?.let {
-                    texture2dPrograms[videoEffect to conversion] = it
-                }
-            }
-            texture2dPrograms[videoEffect to conversion]
-        }
+    ): Program? {
+        val programs = if (target == GLES11Ext.GL_TEXTURE_EXTERNAL_OES) textureOesPrograms else texture2dPrograms
+        // The built-in chroma key uses the same shader for every key color and binds each layer's uniforms at draw time.
+        val shader = if (videoEffect is ChromaKeyVideoEffect) ChromaKeyVideoEffect::class.java else videoEffect
+        val key = shader to conversion
+        return programs[key] ?: createProgram(target, videoEffect, conversion)?.also { programs[key] = it }
+    }
 
     fun release() {
         texture2dPrograms.forEach {

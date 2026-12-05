@@ -6,6 +6,7 @@ import android.opengl.GLUtils
 import com.haishinkit.gles.ShaderLoader
 import com.haishinkit.gles.Utils
 import com.haishinkit.graphics.DynamicRangeMode
+import com.haishinkit.graphics.effect.ChromaKeyVideoEffect
 import com.haishinkit.screen.AssetScreenObject
 import com.haishinkit.screen.ImageScreenObject
 import com.haishinkit.screen.Renderer
@@ -127,11 +128,19 @@ internal class Renderer(
                 null
             }
         val webAlpha = dynamicRangeMode == DynamicRangeMode.SDR && screenObject is WebViewScreenObject
-        if (webAlpha) GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        val keyedAlpha = effect is ChromaKeyVideoEffect
+        if (webAlpha) {
+            GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        } else if (keyedAlpha) {
+            GLES20.glBlendFuncSeparate(
+                GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA,
+                GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA,
+            )
+        }
         try {
             program.draw(screenObject, screenObject.getCornerClip(), transform)
         } finally {
-            if (webAlpha) GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+            if (webAlpha || keyedAlpha) GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
         }
     }
 

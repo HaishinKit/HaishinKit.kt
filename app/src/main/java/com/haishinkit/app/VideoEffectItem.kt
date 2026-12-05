@@ -1,8 +1,9 @@
 package com.haishinkit.app
 
+import androidx.annotation.StringRes
 import com.haishinkit.graphics.effect.VideoEffect
 
 data class VideoEffectItem(
-    val name: String,
+    @StringRes val nameRes: Int,
     val videoEffect: VideoEffect?,
 )

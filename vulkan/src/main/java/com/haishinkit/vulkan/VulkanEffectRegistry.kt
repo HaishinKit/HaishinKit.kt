@@ -2,6 +2,7 @@ package com.haishinkit.vulkan
 
 import com.haishinkit.graphics.effect.BicubicVideoEffect
 import com.haishinkit.graphics.effect.BilinearVideoEffect
+import com.haishinkit.graphics.effect.ChromaKeyVideoEffect
 import com.haishinkit.graphics.effect.DefaultVideoEffect
 import com.haishinkit.graphics.effect.LanczosVideoEffect
 import com.haishinkit.graphics.effect.MonochromeVideoEffect
@@ -39,6 +40,11 @@ object VulkanEffectRegistry {
 
     internal fun resolve(effect: VideoEffect): VulkanShader =
         factories[effect.javaClass]?.invoke(effect) ?: when (effect) {
+            is ChromaKeyVideoEffect ->
+                VulkanShader(
+                    "shaders/scene-chroma-key.frag.spv",
+                    parameters = floatArrayOf(effect.keyRed, effect.keyGreen, effect.keyBlue, effect.threshold, effect.softness),
+                )
             is DefaultVideoEffect -> VulkanShader("shaders/scene-default.frag.spv")
             is BicubicVideoEffect -> VulkanShader("shaders/scene-bicubic.frag.spv")
             is BilinearVideoEffect -> VulkanShader("shaders/scene-default.frag.spv")

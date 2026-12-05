@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_effect_normal">標準</string>
+    <string name="video_effect_monochrome">モノクロ</string>
+    <string name="video_effect_mosaic">モザイク</string>
+    <string name="video_effect_sepia">セピア</string>
+    <string name="video_effect_chroma_key">クロマキー</string>
+</resources>

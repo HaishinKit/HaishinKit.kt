@@ -58,7 +58,7 @@ resources. VkScreen.onError reports asynchronous frame failures (default: Androi
 
 OpenGL GLSL and reflected OpenGL uniforms are not automatically converted. Register a Vulkan
 implementation for the effect class. The factory is evaluated each frame, so it can read changing
-parameters. Built-in default, bilinear, bicubic, monochrome, sepia, mosaic and Lanczos effects already
+parameters. Built-in default, bilinear, bicubic, monochrome, sepia, mosaic, chroma key and Lanczos effects already
 have Vulkan implementations. Registrations override the built-in implementation for that class.
 
 ```kotlin

@@ -13,6 +13,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.haishinkit.graphics.ImageOrientation
 import com.haishinkit.graphics.PixelTransform
 import com.haishinkit.graphics.effect.BicubicVideoEffect
+import com.haishinkit.graphics.effect.ChromaKeyVideoEffect
 import com.haishinkit.graphics.effect.DefaultVideoEffect
 import com.haishinkit.graphics.effect.LanczosVideoEffect
 import com.haishinkit.graphics.effect.VideoEffect
@@ -169,10 +170,13 @@ class VkSceneTest {
     }
 
     @Test
-    fun videoInputHardwareBufferReachesCompositionAndDetaches() {
+    fun sharedVideoInputKeysOnlyOneLayerAndDetaches() {
         assumeTrue(VkPixelTransform.isSupported())
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val screen = VkScreen.create(context).apply { frame = Rect(0, 0, 64, 64) }
+        val screen = VkScreen.create(context).apply {
+            frame = Rect(0, 0, 128, 64)
+            backgroundColor = Color.RED
+        }
         val source =
             object : VideoSource {
                 override var surface: Surface? = null
@@ -184,7 +188,13 @@ class VkSceneTest {
                 override suspend fun close() = Result.success(Unit)
             }
         try {
-            screen.addChild(VideoScreenObject())
+            val keyedLayer = VideoScreenObject().apply {
+                frame = Rect(0, 0, 64, 64)
+                videoEffect = ChromaKeyVideoEffect()
+            }
+            val unkeyedLayer = VideoScreenObject().apply { frame = Rect(64, 0, 128, 64) }
+            screen.addChild(keyedLayer)
+            screen.addChild(unkeyedLayer)
             screen.attachVideo(0, source)
             val surface = checkNotNull(source.surface)
             val canvas = surface.lockHardwareCanvas()
@@ -195,11 +205,21 @@ class VkSceneTest {
             var matched = false
             while (!matched && System.nanoTime() < deadline) {
                 snapshot(screen).also {
-                    matched = Color.green(it.getPixel(8, 8)) > 200 && Color.blue(it.getPixel(48, 48)) > 200
+                    matched = Color.red(it.getPixel(8, 8)) > 200 &&
+                        Color.green(it.getPixel(72, 8)) > 200 &&
+                        Color.blue(it.getPixel(48, 48)) > 200
                     it.recycle()
                 }
             }
-            assertTrue("Video input did not reach Vulkan composition", matched)
+            assertTrue("Vulkan did not key only the selected layer", matched)
+            keyedLayer.videoEffect = DefaultVideoEffect.shared
+            val unkeyed = snapshot(screen)
+            try {
+                assertTrue(Color.green(unkeyed.getPixel(8, 8)) > 200)
+                assertTrue(Color.green(unkeyed.getPixel(72, 8)) > 200)
+            } finally {
+                unkeyed.recycle()
+            }
             screen.attachVideo(0, null)
             assertEquals(null, source.surface)
         } finally {

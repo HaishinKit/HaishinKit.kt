@@ -27,6 +27,8 @@ import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
 import com.haishinkit.device.CameraDevice
 import com.haishinkit.device.CameraDeviceManager
+import com.haishinkit.graphics.effect.ChromaKeyVideoEffect
+import com.haishinkit.graphics.effect.DefaultVideoEffect
 import com.haishinkit.graphics.effect.MonochromeVideoEffect
 import com.haishinkit.graphics.effect.MosaicVideoEffect
 import com.haishinkit.graphics.effect.SepiaVideoEffect
@@ -193,11 +195,12 @@ class CameraViewModel(
 
     init {
         val _videoEffectItems = mutableListOf<VideoEffectItem>()
-        _videoEffectItems.add(VideoEffectItem("Normal", null))
+        _videoEffectItems.add(VideoEffectItem(R.string.video_effect_normal, null))
         if (dynamicRangeMode == com.haishinkit.graphics.DynamicRangeMode.SDR) {
-            _videoEffectItems.add(VideoEffectItem("Monochrome", MonochromeVideoEffect()))
-            _videoEffectItems.add(VideoEffectItem("Mosaic", MosaicVideoEffect()))
-            _videoEffectItems.add(VideoEffectItem("Sepia", SepiaVideoEffect()))
+            _videoEffectItems.add(VideoEffectItem(R.string.video_effect_monochrome, MonochromeVideoEffect()))
+            _videoEffectItems.add(VideoEffectItem(R.string.video_effect_mosaic, MosaicVideoEffect()))
+            _videoEffectItems.add(VideoEffectItem(R.string.video_effect_sepia, SepiaVideoEffect()))
+            _videoEffectItems.add(VideoEffectItem(R.string.video_effect_chroma_key, ChromaKeyVideoEffect()))
         }
         this.videoEffectItems = _videoEffectItems
         val cameras = cameraDeviceManager.getDeviceList()
@@ -284,8 +287,8 @@ class CameraViewModel(
                         val previous = liveVideos[video.track]
                         video.isRotatesWithContent = video.track == 0 || previous?.isRotatesWithContent == true
                         video.deviceOrientation = previous?.deviceOrientation ?: application.getSystemService(android.view.WindowManager::class.java).defaultDisplay.rotation
-                        if (video.track == 0) currentVideoEffect?.let { video.videoEffect = it }
                     }
+                    currentVideoEffect?.let { applyCameraVideoEffect(container, it) }
                     val size = Size(loaded.snapshot.size.width, loaded.snapshot.size.height)
                     mixer.screen.frame = Rect(0, 0, size.width, size.height)
                     mixer.screen.transition(container)
@@ -668,6 +671,7 @@ class CameraViewModel(
                         cancelAnimations(target)
                         mixer.screen.removeChild(target)
                         screenObjectDragController.unregister(target)
+                        (currentVideoEffect as? ChromaKeyVideoEffect)?.let { applyCameraVideoEffect(mixer.screen, it) }
                     }
                 }
             }
@@ -676,6 +680,7 @@ class CameraViewModel(
         cancelAnimations(target)
         mixer.screen.removeChild(target)
         screenObjectDragController.unregister(target)
+        (currentVideoEffect as? ChromaKeyVideoEffect)?.let { applyCameraVideoEffect(mixer.screen, it) }
     }
 
     fun selectAudioDevice() {
@@ -746,7 +751,7 @@ class CameraViewModel(
 
     fun setVideoEffect(videoEffect: VideoEffect) {
         currentVideoEffect = videoEffect
-        mixer.setVideoEffect(0, videoEffect)
+        applyCameraVideoEffect(mixer.screen, videoEffect)
     }
 
     fun selectCameraDevice(
@@ -921,6 +926,28 @@ class CameraViewModel(
             attachMicrophone().getOrThrow()
         } else {
             mixer.attachAudio(0, null).getOrThrow()
+        }
+    }
+
+    private fun applyCameraVideoEffect(
+        container: ScreenObjectContainer,
+        effect: VideoEffect,
+    ) {
+        val layers = container.findByClass(VideoScreenObject::class.java).filter { it !is AssetScreenObject && it.track == 0 }
+        val foreground = if (effect is ChromaKeyVideoEffect) frontCameraLayer(container) else null
+        layers.forEach { layer ->
+            layer.videoEffect = if (effect is ChromaKeyVideoEffect && layer !== foreground) DefaultVideoEffect.shared else effect
+        }
+    }
+
+    private fun frontCameraLayer(container: ScreenObjectContainer): VideoScreenObject? {
+        return container.getChildren().asReversed().firstNotNullOfOrNull { child ->
+            when {
+                !child.isVisible -> null
+                child is ScreenObjectContainer -> frontCameraLayer(child)
+                child is VideoScreenObject && child !is AssetScreenObject && child.track == 0 -> child
+                else -> null
+            }
         }
     }
 

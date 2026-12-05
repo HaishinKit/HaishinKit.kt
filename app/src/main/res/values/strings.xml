@@ -3,4 +3,9 @@
     <string name="studio_mcp_title">MCP · Local sample control</string>
     <string name="studio_mcp_help">Debug and Release. Connect over USB forwarding with bearer authentication. The token is not logged.</string>
     <string name="studio_mcp_copy_token">Copy MCP token</string>
+    <string name="video_effect_normal">Normal</string>
+    <string name="video_effect_monochrome">Monochrome</string>
+    <string name="video_effect_mosaic">Mosaic</string>
+    <string name="video_effect_sepia">Sepia</string>
+    <string name="video_effect_chroma_key">Chroma Key</string>
 </resources>

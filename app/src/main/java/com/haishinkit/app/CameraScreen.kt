@@ -355,7 +355,7 @@ fun CameraScreen(
                     if (filterFeedbackVisible && viewModel.videoEffectItems.size > 1) {
                         Surface(modifier = Modifier.align(Alignment.Center), color = PreviewColors.container) {
                             Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("‹ ${viewModel.videoEffectItems[selectedEffect].name} ›", color = PreviewColors.content)
+                                Text("‹ ${stringResource(viewModel.videoEffectItems[selectedEffect].nameRes)} ›", color = PreviewColors.content)
                                 if (showFilterHint) Text(stringResource(R.string.studio_filter_swipe), color = PreviewColors.content)
                             }
                         }
@@ -464,7 +464,7 @@ fun CameraScreen(
                     Text(stringResource(R.string.studio_effects))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         viewModel.videoEffectItems.forEachIndexed { index, item ->
-                            FilterChip(selected = selectedEffect == index, onClick = { selectedEffect = index }, label = { Text(item.name) })
+                            FilterChip(selected = selectedEffect == index, onClick = { selectedEffect = index }, label = { Text(stringResource(item.nameRes)) })
                         }
                     }
                     if (BuildConfig.VQMETRIX_AVAILABLE) {

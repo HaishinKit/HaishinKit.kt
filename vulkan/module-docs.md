@@ -79,7 +79,7 @@ or encoder input surface, so test both preview and the intended encoding output.
 
 ## Effects and custom shaders
 
-Default, bilinear, bicubic, monochrome, sepia, mosaic, and Lanczos effects have Vulkan
+Default, bilinear, bicubic, monochrome, sepia, mosaic, chroma key, and Lanczos effects have Vulkan
 implementations. An OpenGL GLSL shader is not converted automatically. Register a
 SPIR-V implementation of a custom `VideoEffect` with `VulkanEffectRegistry`:
 
