@@ -4,6 +4,8 @@ Open a local `.pag` file and preview it over a checkerboard in HaishinKit's `Med
 
 Clear also cancels an active import. Configuration changes restore the last accepted document without requesting persistent document access across fresh launches.
 
+The example consumes the optional [`:pag` library](../../pag/module-docs.md), which exposes `com.haishinkit.pag.PagScreen` and a `pag` Maven publication, matching the separate Lottie module structure.
+
 This is an opt-in example. The normal sample, CI and published SDK do not acquire a PAG dependency.
 
 ## 🛠️ Build and run
@@ -40,8 +42,8 @@ workaround; it does not change the runtime code.
 With the same `PAG_SOURCE` checkout:
 
 ```sh
-./gradlew -PpagSourceDir="$PAG_SOURCE" :pag-example:testDebugUnitTest :pag-example:lintDebug :pag-example:assembleDebug
-./gradlew -PpagSourceDir="$PAG_SOURCE" :pag-example:connectedDebugAndroidTest
+./gradlew -PpagSourceDir="$PAG_SOURCE" :pag:testDebugUnitTest :pag:lintDebug :pag-example:assembleDebug
+./gradlew -PpagSourceDir="$PAG_SOURCE" :pag:connectedDebugAndroidTest
 ```
 
 Use a dedicated emulator for the device test. It measures half-transparent white

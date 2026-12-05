@@ -1,4 +1,4 @@
-package com.haishinkit.sample.pag
+package com.haishinkit.pag
 
 /** Worker-only failure window; native PAG decoding already supplies its own retry backoff. */
 internal class PagPlaybackRetry {

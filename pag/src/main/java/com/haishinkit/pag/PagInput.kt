@@ -1,4 +1,4 @@
-package com.haishinkit.sample.pag
+package com.haishinkit.pag
 
 import java.io.ByteArrayOutputStream
 import java.io.InputStream

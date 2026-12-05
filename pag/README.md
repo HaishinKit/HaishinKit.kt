@@ -1,0 +1,51 @@
+# 🎞️ HaishinKit PAG
+
+[![Platform](https://img.shields.io/badge/platform-Android%2026%2B-green)](module-docs.md)
+[![License](https://img.shields.io/badge/HaishinKit-BSD--3--Clause-blue)](../LICENSE.md)
+
+Render `.pag` animations in HaishinKit's offscreen MediaMixer composition with
+`com.haishinkit.pag.PagScreen`. This optional Android library follows the separate
+Lottie module structure; the core SDK does not depend on libpag.
+
+## ✨ Features
+
+- Looping PAG animation with transparent SDR/OpenGL ES composition.
+- Asynchronous decoding, cancellable input and explicit playback/resource control.
+- Source-built libpag with bounded input and bitmap decoding.
+
+## 📦 Installation
+
+This is a development module, not a published release. Sync a libpag v4.5.106 source
+checkout, then enable the module with `-PpagSourceDir=/absolute/path/to/libpag`.
+In an application within this build:
+
+```kotlin
+dependencies {
+    implementation(project(":pag"))
+}
+```
+
+The Maven publication is named `pag`. Current native builds target arm64-v8a and
+Android API 26+. See the [API and integration guide](module-docs.md) for ownership,
+callbacks and limits. Vulkan, HDR and audio are outside the current implementation.
+
+## ⚖️ GPL/LGPL avoidance
+
+This build is configured to avoid GPL/LGPL dependencies in the libpag integration:
+
+- Build libpag and its Java bindings from a local source checkout.
+- Set `PAG_USE_FFAVC=OFF` and `PAG_USE_LIBAVC=OFF`, excluding those software video
+  decoder paths. Assets requiring these fallbacks may fail on a device.
+- Do not package upstream prebuilt libpag JNI binaries or depend on the official
+  prebuilt libpag Maven artifact.
+
+These are build settings, not a completed license audit of every transitive dependency
+or a guarantee for modified builds. Before distributing a binary, check the actual
+native dependencies and their license notices. HaishinKit's BSD-3-Clause license does
+not replace libpag's Apache-2.0 license or the licenses of its dependencies and assets.
+
+## 🧪 Examples
+
+The separate [PAG example application](../app/pag/README.md) consumes this module and
+supports selecting, replacing and clearing local `.pag` documents. Its README covers
+native source setup, builds and tests. No PAG animation assets are bundled.

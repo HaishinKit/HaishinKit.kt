@@ -1,4 +1,4 @@
-package com.haishinkit.sample.pag
+package com.haishinkit.pag
 
 import android.graphics.Bitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4

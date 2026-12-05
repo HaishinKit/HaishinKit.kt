@@ -15,6 +15,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.haishinkit.graphics.VideoGravity
 import com.haishinkit.media.MediaMixer
+import com.haishinkit.pag.PagScreen
 import com.haishinkit.screen.ImageScreenObject
 import com.haishinkit.screen.ScreenObject
 import com.haishinkit.view.HkSurfaceView
@@ -25,8 +26,8 @@ class PagSampleActivity : ComponentActivity() {
     private lateinit var mixer: MediaMixer
     private lateinit var preview: HkSurfaceView
     private lateinit var status: TextView
-    private var current: PagScreenObject? = null
-    private var loading: PagScreenObject? = null
+    private var current: PagScreen? = null
+    private var loading: PagScreen? = null
     private var selectedUri: Uri? = null
     private var isStarted = false
     private val picker =
@@ -104,9 +105,9 @@ class PagSampleActivity : ComponentActivity() {
         status.text = "Loading PAG…"
         val resolver = applicationContext.contentResolver
         val cancellation = CancellationSignal()
-        lateinit var candidate: PagScreenObject
+        lateinit var candidate: PagScreen
         candidate =
-            PagScreenObject(
+            PagScreen(
                 openDocument = {
                     val descriptor = checkNotNull(resolver.openAssetFileDescriptor(uri, "r", cancellation)) { "Cannot open the selected file." }
                     try {

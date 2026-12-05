@@ -1,4 +1,4 @@
-package com.haishinkit.sample.pag
+package com.haishinkit.pag
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

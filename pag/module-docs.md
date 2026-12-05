@@ -1,0 +1,42 @@
+# Module pag
+
+Render PAG animations with [PagScreen][com.haishinkit.pag.PagScreen] in a MediaMixer
+SDR OpenGL ES composition. This optional library depends on HaishinKit; the core SDK
+has no PAG dependency. The separate `app/pag` application consumes this module.
+
+## Integration
+
+For source builds, sync libpag v4.5.106 and pass `-PpagSourceDir=/absolute/path/to/libpag`.
+This enables `:pag` and its separate example. Add `implementation(project(":pag"))`
+to your application. The release publication is named `pag`; no published release
+is claimed by this development branch. The current native build targets arm64-v8a,
+Android API 26+, with FFAVC and LIBAVC disabled. See the example README for tool setup.
+
+```kotlin
+val overlay = PagScreen(
+    openDocument = { applicationContext.assets.open("animation.pag") },
+    onReady = { width, height ->
+        // Dispatch to your screen owner before setting the frame and adding overlay.
+    },
+    onError = { error -> /* Dispatch error reporting to your owner thread. */ },
+)
+overlay.playAnimation()
+// Call overlay.setPaused(true) when inactive.
+// Remove overlay from the screen and call overlay.close() when finished.
+```
+
+Each instance loads one document. Replace it with a new instance after its first frame
+is ready. Loading, callbacks and decoding use a private worker; UI and screen mutations
+must be dispatched by the caller. The module owns the opened stream. Supply `cancelOpen`
+when a document provider may block during open. Close cancels input and schedules native
+release; it does not wait for an uncooperative provider to return.
+
+Imports are bounded to 16 MiB and 4096 px source dimensions. Bitmap output is limited to
+320 px and at most 12 updates per second. Pausing skips work but does not freeze the
+elapsed playback clock. Transient frame failures retain the last image; five seconds
+of continuous failures terminates playback. Vulkan, HDR, audio and production performance
+are outside this implementation. Assets needing software video fallbacks may fail.
+
+Native source and Java bindings are built together; upstream prebuilt binaries are not
+included. Before distributing an AAR, audit its native dependencies and notices as well
+as the rights to your assets. Building this module is not a release or license audit.

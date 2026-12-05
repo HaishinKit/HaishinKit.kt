@@ -1,4 +1,4 @@
-package com.haishinkit.sample.pag
+package com.haishinkit.pag
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -18,13 +18,31 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
-/** Sample bridge: decode on a worker, then upload only the latest available frame on the mixer thread. */
-internal class PagScreenObject(
+/**
+ * Renders a PAG document in an SDR OpenGL ES offscreen composition.
+ *
+ * Construct and control this object from one owner thread. The source is opened once on a
+ * private worker; the object owns and closes the returned stream. Call [close] when removed.
+ * Loading is limited to 16 MiB, source dimensions to 4096 px, and output to 320 px / 12 updates
+ * per second. Playback loops using elapsed time, including time spent paused. No audio is played.
+ * Vulkan and HDR renderers are unsupported.
+ *
+ * @param openDocument Opens a fresh source stream on the decode worker.
+ * @param cancelOpen Cancels a pending source open; called by [close] on the calling thread.
+ * @param onReady Called on the decode worker after the first frame, with decoded width and height
+ * in pixels. Dispatch screen insertion and UI updates to their owning threads.
+ * @param onError Called on the decode worker when loading or playback fails, before closure.
+ * Callbacks must not throw. Cancellation suppresses subsequent callbacks where possible;
+ * callbacks already in flight may complete.
+ * @param id Optional screen object identifier.
+ */
+class PagScreen(
     openDocument: () -> InputStream,
     cancelOpen: () -> Unit = {},
     private val onReady: (Int, Int) -> Unit,
     private val onError: (Exception) -> Unit,
-) : ImageScreenObject(), AutoCloseable {
+    id: String? = null,
+) : ImageScreenObject(id), AutoCloseable {
     override val type = "pag"
 
     override var shouldInvalidateLayout: Boolean
@@ -48,6 +66,7 @@ internal class PagScreenObject(
     // Accessed and released only on the decode worker.
     private var decoder: PAGDecoder? = null
 
+    /** Starts one-time asynchronous loading and looping playback. Repeated calls do nothing. */
     fun playAnimation() {
         if (closed.get() || !started.compareAndSet(false, true)) return
         val task =
@@ -68,6 +87,7 @@ internal class PagScreenObject(
         if (closed.get()) task.cancel(true)
     }
 
+    /** Suspends frame decoding while true; resuming follows the elapsed playback clock. */
     fun setPaused(value: Boolean) {
         paused.set(value)
         if (value) resetPlaybackRetry.set(true)
@@ -96,6 +116,7 @@ internal class PagScreenObject(
         }
     }
 
+    /** Cancels loading and schedules native release. Idempotent; the object cannot be reused. */
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         loadingTask.getAndSet(null)?.cancel(true)

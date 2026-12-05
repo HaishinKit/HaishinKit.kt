@@ -1,4 +1,4 @@
-package com.haishinkit.sample.pag
+package com.haishinkit.pag
 
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -20,7 +20,7 @@ class PagBlendingTest {
     @Test
     fun halfTransparentWhiteOverBlackIsHalfIntensity() {
         val screen = Screen.createOpenGL(InstrumentationRegistry.getInstrumentation().targetContext)
-        val overlay = PagScreenObject(openDocument = { error("No decoder needed") }, onReady = { _, _ -> }, onError = { throw it })
+        val overlay = PagScreen(openDocument = { error("No decoder needed") }, onReady = { _, _ -> }, onError = { throw it })
         try {
             screen.frame = Rect(0, 0, 32, 32)
             screen.addChild(
