@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- v4.5.106 guards wrapHardwareBuffer with SDK >= R || (!native && SDK >= Q).
+         Lint cannot infer the compound guard. Keep NewApi checking enabled elsewhere. -->
+    <issue id="NewApi">
+        <ignore path="**/org/libpag/BitmapHelper.java" />
+    </issue>
+</lint>

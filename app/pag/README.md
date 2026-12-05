@@ -1,10 +1,12 @@
-# PAG overlay sample (Android)
+# 🎞️ PAG overlay sample (Android)
 
 Open a local `.pag` file and preview it over a checkerboard in HaishinKit's `MediaMixer`. The preview reads the mixer output, not a separate PAG view. Choose **Open .pag** to replace the layer or **Clear** to remove it. An invalid replacement leaves the last working layer in place.
 
+Clear also cancels an active import. Configuration changes restore the last accepted document without requesting persistent document access across fresh launches.
+
 This is an opt-in example. The normal sample, CI and published SDK do not acquire a PAG dependency.
 
-## Build and run
+## 🛠️ Build and run
 
 1. Install JDK 17+, Android SDK 37, NDK 28.2.13676358 and CMake 3.22.1. Put CMake/Ninja and Node.js on PATH. Follow libpag's dependency setup for the pinned checkout below. If using a symlinked workspace path, use the real path for dependency synchronization.
 2. Build and install:
@@ -22,9 +24,9 @@ This is an opt-in example. The normal sample, CI and published SDK do not acquir
 
 The example compiles the native library and Java bindings from source. Android's `ffavc` and `libavc` software fallbacks are disabled, and upstream prebuilt JNI libraries are not packaged. For a distribution build, audit the actual binary, dependency notices and asset rights separately.
 
-## Scope
+## 🔎 Scope
 
-SDR only; no camera, microphone, network delivery, or persistent document access. The sample limits imports to 16 MiB and source compositions to 4096 px on each axis. It uses a 320 px / 12 fps bitmap bridge to demonstrate the integration, not a zero-copy or production performance path. Some assets requiring a software decoder may fail on a given device.
+Default SDR/OpenGL ES composition path only; no camera, microphone, network delivery, or persistent document access. The sample limits imports to 16 MiB and source compositions to 4096 px on each axis. It uses a 320 px / 12 fps bitmap bridge to demonstrate the integration, not a zero-copy or production performance path. Some assets requiring a software decoder may fail on a given device.
 
 If the pinned upstream vendor tool reports that `vendor_tools/vendor.json`
 is missing, explicitly add `-s "${CMAKE_CURRENT_SOURCE_DIR}"` after
@@ -32,3 +34,17 @@ is missing, explicitly add `-s "${CMAKE_CURRENT_SOURCE_DIR}"` after
 checkout's `third_party/vendor_tools/vendor.cmake` and
 `third_party/tgfx/third_party/vendor_tools/vendor.cmake`. This is a path
 workaround; it does not change the runtime code.
+
+## ✅ Verification
+
+With the same `PAG_SOURCE` checkout:
+
+```sh
+./gradlew -PpagSourceDir="$PAG_SOURCE" :pag-example:testDebugUnitTest :pag-example:lintDebug :pag-example:assembleDebug
+./gradlew -PpagSourceDir="$PAG_SOURCE" :pag-example:connectedDebugAndroidTest
+```
+
+Use a dedicated emulator for the device test. It measures half-transparent white
+on black through the SDK's offscreen screen and checks for half intensity.
+Unit tests cover bounded reads and cancellation while reading or opening a stream.
+Selection, replacement and rotation still need normal UI checks with trusted assets.

@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
+import android.opengl.GLES20
 import android.os.SystemClock
 import com.haishinkit.screen.ImageScreenObject
 import com.haishinkit.screen.Renderer
@@ -12,13 +13,15 @@ import org.libpag.PAGDecoder
 import org.libpag.PAGFile
 import java.io.InputStream
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 /** Sample bridge: decode on a worker, then upload only the latest available frame on the mixer thread. */
 internal class PagScreenObject(
-    private val openDocument: () -> InputStream,
+    openDocument: () -> InputStream,
+    cancelOpen: () -> Unit = {},
     private val onReady: (Int, Int) -> Unit,
     private val onError: (Exception) -> Unit,
 ) : ImageScreenObject(), AutoCloseable {
@@ -36,6 +39,8 @@ internal class PagScreenObject(
     private val pending = AtomicReference<Bitmap?>()
     private val spare = AtomicReference<Bitmap?>()
     private val worker = Executors.newSingleThreadScheduledExecutor()
+    private val input = PagInput(openDocument, cancelOpen)
+    private val loadingTask = AtomicReference<Future<*>?>()
     private val canvas = Canvas()
     private val copyPaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC) }
 
@@ -44,18 +49,22 @@ internal class PagScreenObject(
 
     fun playAnimation() {
         if (closed.get() || !started.compareAndSet(false, true)) return
-        worker.execute {
-            try {
-                if (closed.get()) return@execute
-                val decoder = createDecoder().also { this.decoder = it }
-                renderFrame(decoder, 0)
-                onReady(decoder.width(), decoder.height())
-                if (!closed.get()) scheduleFrames(decoder)
-            } catch (error: Exception) {
-                if (!closed.get()) onError(error)
-                close()
+        val task =
+            worker.submit {
+                try {
+                    if (closed.get()) return@submit
+                    val decoder = createDecoder().also { this.decoder = it }
+                    input.checkOpen()
+                    renderFrame(decoder, 0)
+                    if (!closed.get()) onReady(decoder.width(), decoder.height())
+                    if (!closed.get()) scheduleFrames(decoder)
+                } catch (error: Exception) {
+                    if (!closed.get()) onError(error)
+                    close()
+                }
             }
-        }
+        loadingTask.set(task)
+        if (closed.get()) task.cancel(true)
     }
 
     fun setPaused(value: Boolean) {
@@ -75,11 +84,20 @@ internal class PagScreenObject(
     }
 
     override fun draw(renderer: Renderer) {
-        if (bitmap != null) super.draw(renderer)
+        if (bitmap == null) return
+        // This SDR example uses the default GLES backend. Canvas pixels are premultiplied.
+        GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        try {
+            super.draw(renderer)
+        } finally {
+            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        }
     }
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
+        loadingTask.getAndSet(null)?.cancel(true)
+        runCatching { input.close() }
         worker.execute {
             decoder?.release()
             decoder = null
@@ -90,9 +108,11 @@ internal class PagScreenObject(
     }
 
     private fun createDecoder(): PAGDecoder {
-        val file = checkNotNull(PAGFile.Load(openDocument().use { readPagBytes(it) })) {
-            "This file is not a supported PAG animation."
-        }
+        val file =
+            checkNotNull(PAGFile.Load(input.readBytes())) {
+                "This file is not a supported PAG animation."
+            }
+        input.checkOpen()
         val largestDimension = maxOf(file.width(), file.height())
         require(file.width() > 0 && file.height() > 0 && largestDimension <= 4096) {
             "PAG composition size is outside the sample limit."
@@ -122,9 +142,13 @@ internal class PagScreenObject(
         }, 83, 83, TimeUnit.MILLISECONDS)
     }
 
-    private fun renderFrame(decoder: PAGDecoder, index: Int) {
-        val frame = spare.getAndSet(null)
-            ?: Bitmap.createBitmap(decoder.width(), decoder.height(), Bitmap.Config.ARGB_8888)
+    private fun renderFrame(
+        decoder: PAGDecoder,
+        index: Int,
+    ) {
+        val frame =
+            spare.getAndSet(null)
+                ?: Bitmap.createBitmap(decoder.width(), decoder.height(), Bitmap.Config.ARGB_8888)
         check(decoder.copyFrameTo(frame, index)) { "PAG frame $index could not be decoded on this device." }
         if (!closed.get()) pending.getAndSet(frame)?.let { spare.compareAndSet(null, it) }
     }

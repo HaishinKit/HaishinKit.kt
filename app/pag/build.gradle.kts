@@ -4,8 +4,9 @@ plugins {
 }
 
 val pagSource = file(providers.gradleProperty("pagSourceDir").get()).canonicalFile
-require(pagSource.resolve("CMakeLists.txt").isFile &&
-    pagSource.resolve("third_party/tgfx/CMakeLists.txt").isFile
+require(
+    pagSource.resolve("CMakeLists.txt").isFile &&
+        pagSource.resolve("third_party/tgfx/CMakeLists.txt").isFile,
 ) { "Set -PpagSourceDir to a libpag checkout with its pinned source dependencies synced." }
 
 android {
@@ -15,6 +16,7 @@ android {
 
     defaultConfig {
         minSdk = 26
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
@@ -33,6 +35,9 @@ android {
                 targets.add("pag")
             }
         }
+    }
+    lint {
+        lintConfig = file("lint.xml")
     }
     externalNativeBuild {
         cmake {
@@ -57,4 +62,6 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:${libs.versions.kotlinxCoroutinesCore.get()}")
 
     testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }
