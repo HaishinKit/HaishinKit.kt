@@ -398,6 +398,7 @@ class CameraViewModel(
                         testSignal.frame = Rect(0, 0, 1280, 720)
                         mixer.screen.addChild(testSignal)
                         testSignalEnabled = true
+                        pagOverlays.cancelImport()
                         pagOverlays.setPaused(true)
                     } else {
                         // Keep the selected signal intact until both camera and microphone reopen.
@@ -614,9 +615,8 @@ class CameraViewModel(
             onError(it)
             return
         }
-        val generation = webSceneGeneration.get()
         pagOverlays.load(uri, { target ->
-            if (testSignalEnabled || generation != webSceneGeneration.get()) {
+            if (testSignalEnabled) {
                 pagOverlays.remove(target)
             } else {
                 screenObjectDragController.register(target, position)

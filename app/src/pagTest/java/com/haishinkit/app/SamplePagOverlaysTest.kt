@@ -6,6 +6,8 @@ import android.content.pm.ProviderInfo
 import android.content.res.AssetFileDescriptor
 import android.database.Cursor
 import android.net.Uri
+import android.os.Bundle
+import android.os.CancellationSignal
 import com.haishinkit.screen.ScreenObject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +45,7 @@ class SamplePagOverlaysTest {
             overlays.cancelImport()
             assertFalse(overlays.isLoading)
             assertFalse(overlays.hasObjects)
+            assertTrue(provider.cancelled.await(3, TimeUnit.SECONDS))
             assertTrue(provider.finished.await(3, TimeUnit.SECONDS))
             assertFalse(callback.get())
             overlays.cancelImport() // Repeated cancellation is harmless.
@@ -55,18 +58,39 @@ class SamplePagOverlaysTest {
 
     private class WaitingProvider : ContentProvider() {
         val opened = CountDownLatch(1)
+        val cancelled = CountDownLatch(1)
         val release = CountDownLatch(1)
         val finished = CountDownLatch(1)
 
         override fun onCreate() = true
 
+        // Read-mode ContentResolver requests use this entry point, including cancellation.
+        override fun openTypedAssetFile(
+            uri: Uri,
+            mimeTypeFilter: String,
+            opts: Bundle?,
+            signal: CancellationSignal?,
+        ): AssetFileDescriptor? = openAssetFile(uri, "r", signal)
+
         override fun openAssetFile(
             uri: Uri,
             mode: String,
+            signal: CancellationSignal?,
         ): AssetFileDescriptor? {
+            checkNotNull(signal).setOnCancelListener {
+                cancelled.countDown()
+                release.countDown()
+            }
             opened.countDown()
             try {
-                release.await(3, TimeUnit.SECONDS)
+                while (true) {
+                    try {
+                        release.await()
+                        break
+                    } catch (_: InterruptedException) {
+                        // A remote provider does not share the caller worker's interrupt.
+                    }
+                }
                 throw FileNotFoundException("Canceled test document")
             } finally {
                 finished.countDown()
