@@ -58,15 +58,15 @@ and may include changes absent from that release or the published API reference.
 
 | Module | Minimum Android | Purpose |
 |---|---|---|
-| `haishinkit` | 6.0 / API 23 | Required core: capture, composition, codecs, and recording |
-| `rtmp` | 6.0 / API 23 | RTMP/RTMPS transport |
-| `srt` | 6.0 / API 23 | Experimental SRT transport |
-| `rtc` | 6.0 / API 23 | Experimental WHIP/WHEP transport |
-| `mcp` | 8.0 / API 26 | Optional authenticated MCP server and application-owned tools (new; not in older releases) |
-| `compose` | 6.0 / API 23 | Jetpack Compose views |
-| `lottie` | 6.0 / API 23 | Lottie animations in compositions |
-| `pag` | 8.0 / API 26 | PAG animation overlays ([development source build](pag/BUILDING.md), `arm64-v8a` only) |
-| `vulkan` | 9.0 / API 28 | Experimental Vulkan output |
+| [`haishinkit`](haishinkit/) | 6.0 / API 23 | Required core: capture, composition, codecs, and recording |
+| [`rtmp`](rtmp/) | 6.0 / API 23 | RTMP/RTMPS transport |
+| [`srt`](srt/) | 6.0 / API 23 | Experimental SRT transport |
+| [`rtc`](rtc/) | 6.0 / API 23 | Experimental WHIP/WHEP transport |
+| [`mcp`](mcp/) | 8.0 / API 26 | Optional authenticated MCP server and application-owned tools (new; not in older releases) |
+| [`compose`](compose/) | 6.0 / API 23 | Jetpack Compose views |
+| [`lottie`](lottie/) | 6.0 / API 23 | Lottie animations in compositions |
+| [`pag`](pag/) | 8.0 / API 26 | PAG animation overlays ([development source build](pag/BUILDING.md), `arm64-v8a` only) |
+| [`vulkan`](vulkan/) | 9.0 / API 28 | Experimental Vulkan output |
 
 For optional modules published on JitPack, replace `rtmp` with the module name.
 The `pag` source build requires a local libpag checkout. RTC audio publishing
