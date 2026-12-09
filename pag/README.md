@@ -15,9 +15,17 @@ Lottie module structure; the core SDK does not depend on libpag.
 
 ## 📦 Installation
 
-This development module builds from source. Sync libpag v4.5.106 and apply the
-[build patch](BUILDING.md), then enable `:pag` with
-`-PpagSourceDir=/absolute/path/to/libpag`. In an application within this build:
+Add `pag` alongside the core HaishinKit module, using the same JitPack version
+for both. Choose a tag or commit that includes PAG publishing.
+
+```kotlin
+dependencies {
+    implementation("com.github.HaishinKit.HaishinKit~kt:pag:$haishinkitVersion")
+}
+```
+
+For a source build, follow the [build guide](BUILDING.md) to sync and patch libpag.
+Enable `:pag` with `-PpagSourceDir=/absolute/path/to/libpag` and add it to your app:
 
 ```kotlin
 dependencies {
