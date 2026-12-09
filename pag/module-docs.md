@@ -6,24 +6,12 @@ has no PAG dependency. The main `app` publishing screen consumes this module whe
 
 ## Integration
 
-For source builds, sync libpag v4.5.106 and pass `-PpagSourceDir=/absolute/path/to/libpag`.
-This enables `:pag` and its integration in the main app. Add `implementation(project(":pag"))`
-to your application. The release publication is named `pag`; no published release
-is claimed by this development branch. The current native build targets arm64-v8a,
-Android API 26+, with FFAVC and LIBAVC disabled. See [Building the PAG integration](https://github.com/HaishinKit/HaishinKit.kt/blob/main/pag/BUILDING.md) for tool setup.
-
-Restrict the consuming application's native ABIs to `arm64-v8a`, including when other
-dependencies provide additional ABIs. An AAR's native build filter does not filter those
-other libraries: an APK containing another ABI without `libpag.so` can install on an
-unsupported device and then fail to load PAG.
-
-```kotlin
-android {
-    defaultConfig {
-        ndk { abiFilters.add("arm64-v8a") }
-    }
-}
-```
+Sync libpag v4.5.106, apply the HaishinKit build patch, and pass
+`-PpagSourceDir=/absolute/path/to/libpag`. This enables `:pag` and its
+integration in the main app. Add `implementation(project(":pag"))` to your
+application. The development AAR targets Android API 26+ and includes
+`arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`, with FFAVC and LIBAVC
+disabled. See [Building the PAG integration](https://github.com/HaishinKit/HaishinKit.kt/blob/main/pag/BUILDING.md) for setup.
 
 ```kotlin
 val overlay = PagScreenObject(
