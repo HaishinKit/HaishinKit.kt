@@ -7,50 +7,63 @@ import java.io.File
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
-import java.util.zip.ZipInputStream
 
 class SceneRightsTest {
-    private fun sample(permission: String = "allowed"): SceneFile {
+    private fun sample(permission: String? = null): SceneFile {
         val png = javaClass.getResourceAsStream("/scene-rights.png")!!.readBytes()
         val unknownPNG = javaClass.getResourceAsStream("/scene-rights-private.png")!!.readBytes()
         val known = ScreenObjectSnapshot("image", "background", ScreenObjectSnapshot.Size(640, 360), true,
             EdgeInsets(4, 8, 0, 0), 0, 0, mapOf("source" to "media/background.png"), emptyList())
-        val unknown = known.copy(id = "unknown", size = ScreenObjectSnapshot.Size(80, 80), layoutMargin = EdgeInsets(0, 0, 0, 0),
-            elements = mapOf("source" to "media/unknown.png"))
-        return SceneFile(known.copy(type = "container", id = "scene", layoutMargin = EdgeInsets(0, 0, 0, 0), elements = emptyMap(), children = listOf(known, unknown)),
-            mapOf("background.png" to png, "unknown.png" to unknownPNG), SceneRights(listOf(SceneAssetRights("background", "media/background.png",
-                "背景 🎥", listOf("HaishinKit"), sourceUrl = "https://example.org/background",
-                license = SceneAssetLicense(url = "https://example.org/terms", terms = "Original test image"), modifications = "1×1 test pattern",
-                permissions = mapOf("templateRedistribution" to permission)))))
+        val unknown = known.copy(id = "unknown", size = ScreenObjectSnapshot.Size(80, 80), layoutMargin = EdgeInsets(0, 0, 0, 0), elements = mapOf("source" to "media/unknown.png"))
+        val pag = known.copy(type = "pag", id = "pag-node", size = ScreenObjectSnapshot.Size(100, 100), layoutMargin = EdgeInsets(0, 0, 0, 0), elements = mapOf("source" to "media/overlay.pag"))
+        val lottie = pag.copy(type = "asset", id = "lottie-node", elements = mapOf("source" to "media/animation.json", "format" to "lottie"))
+        // Opaque PAG transport bytes, not a claim of PAG decoding support.
+        val pagBytes = byteArrayOf(80, 65, 71, 0, 1, 2, 255.toByte())
+        val lottieBytes = """{"v":"5.7.4","fr":30,"ip":0,"op":1,"w":1,"h":1,"layers":[]}""".toByteArray()
+        val rights = SceneRights(listOf(
+            SceneAssetRights("background-license", "media/background.png", "背景 🎥", listOf("HaishinKit"), sourceUrl = "https://example.org/background",
+                license = SceneAssetLicense(url = "https://example.org/terms", terms = "Original test image"), modifications = "1×1 test pattern", permissions = permission?.let { mapOf("templateRedistribution" to it) }),
+            SceneAssetRights("pag-license", "media/overlay.pag", "PAG", permissions = mapOf("templateRedistribution" to "denied")),
+            SceneAssetRights("lottie-license", "media/animation.json", "Lottie", license = SceneAssetLicense(terms = "Unresolved condition"), permissions = mapOf("templateRedistribution" to "conditional")),
+            SceneAssetRights("unused-license", "media/unused.bin", permissions = mapOf("templateRedistribution" to "unknown"))
+        ), scene = SceneAttribution("Portable scene / 配置", listOf("Scene Author"), listOf("Scene Owner"),
+            "https://example.org/scene", SceneAssetLicense("CC-BY-4.0", "https://creativecommons.org/licenses/by/4.0/", "Composition only"),
+            "Scene by Scene Author", "Rearranged layers"))
+        return SceneFile(known.copy(type = "container", id = "scene", layoutMargin = EdgeInsets(0, 0, 0, 0), elements = emptyMap(), children = listOf(known, unknown, pag, lottie)),
+            mapOf("background.png" to png, "unknown.png" to unknownPNG, "overlay.pag" to pagBytes, "animation.json" to lottieBytes, "unused.bin" to byteArrayOf(0, 7, 255.toByte())), rights)
     }
 
-    @Test fun workingAndSharedRoundTrips() {
+    private fun assertPreserved(original: SceneFile, restored: SceneFile) {
+        assertEquals(original.snapshot, restored.snapshot)
+        assertEquals(original.rights, restored.rights)
+        assertEquals(original.resources.keys, restored.resources.keys)
+        original.resources.forEach { (name, bytes) -> assertArrayEquals(bytes, restored.resources[name]) }
+    }
+
+    @Test fun preservesAllMediaNodesAndRights() {
         val original = sample()
-        val working = SceneFile.read(original.write())
-        assertEquals(2, working.resources.size)
-        assertEquals("背景 🎥", working.rights.assets[0].title)
-        val shared = SceneFile.read(original.writeShared())
-        assertEquals(setOf("background.png"), shared.resources.keys)
-        assertTrue(shared.resources.values.none { it.contentEquals(original.resources.getValue("unknown.png")) })
-        assertEquals("haishinkit.asset-placeholder", shared.snapshot.children[1].type)
-        assertEquals(mapOf("assetId" to "unknown"), shared.snapshot.children[1].elements)
-        assertEquals(null, shared.rights.assets.first { it.id == "unknown" }.mediaPath)
-        assertTrue(shared.rights.credits.contains("https://example.org/terms"))
-        assertTrue(shared.rights.credits.contains("1×1 test pattern"))
-        assertEquals(1, SceneFile.read(shared.writeShared()).resources.size)
+        val restored = SceneFile.read(original.write(includeCredits = true))
+        assertPreserved(original, restored)
+        assertEquals(listOf("Scene Author"), restored.rights.scene?.creators)
+        assertTrue(restored.rights.credits.contains("Scene by Scene Author"))
+        assertTrue(restored.rights.credits.contains("Composition only"))
+        assertEquals(5, restored.resources.size)
+        assertEquals(4, restored.rights.assets.size)
+        assertEquals("pag", restored.snapshot.children[2].type)
+        assertEquals("lottie", restored.snapshot.children[3].elements["format"])
+        assertTrue(restored.rights.credits.contains("https://example.org/terms"))
+        assertTrue(restored.rights.credits.contains("1×1 test pattern"))
     }
 
-    @Test fun unconfirmedDeclarationsNeverIncludeBytes() {
-        listOf("unknown", "denied", "conditional").forEach {
-            val shared = SceneFile.read(sample(it).writeShared())
-            assertTrue(shared.resources.isEmpty())
-            assertTrue(shared.snapshot.children.all { it.type == "haishinkit.asset-placeholder" })
-            assertTrue(shared.rights.assets.all { it.mediaPath == null })
+    @Test fun permissionsNeverFilterSavedMedia() {
+        listOf(null, "allowed", "unknown", "denied", "conditional").forEach {
+            val original = sample(it)
+            assertPreserved(original, SceneFile.read(original.write()))
         }
     }
 
     @Test fun strictRights() {
-        listOf("{}", """{"assets":[],"future":true}""", """{"assets":[{"id":"a","privateEvidence":"secret"}]}""",
+        listOf("""{"assets":[],"scene":{"future":true}}""", """{"assets":[],"scene":{"license":{"future":true}}}""", "{}", """{"assets":[],"future":true}""", """{"assets":[{"id":"a","privateEvidence":"secret"}]}""",
             """{"assets":[{"id":"a","permissions":{"templateRedistribution":"future"}}]}""",
             """{"assets":[{"id":"a","license":{"future":true}}]}""").forEach {
             assertThrows(Exception::class.java) { SceneRights.read(it.toByteArray()) }
@@ -59,12 +72,18 @@ class SceneRightsTest {
         assertThrows(Exception::class.java) { SceneFile(sample().snapshot, rights = SceneRights(listOf(SceneAssetRights("a"), SceneAssetRights("a")))) }
     }
 
-    @Test fun inlineAndUnknownNodesFailSafely() {
-        val inline = sample().snapshot.children[0].copy(id = "private", elements = mapOf("source" to "data:image/png;base64,c2VjcmV0", "private" to "file:///Users/private"))
-        assertEquals(mapOf("assetId" to "private"), SceneFile.read(SceneFile(inline).writeShared()).snapshot.elements)
-        val opaque = inline.copy(type = "future", elements = mapOf("payload" to "secret"))
-        assertEquals(opaque, SceneFile.read(SceneFile(opaque).write()).snapshot)
-        assertThrows(Exception::class.java) { SceneFile(opaque).writeShared() }
+    @Test fun preservesInlineAndUnknownNodes() {
+        val inline = sample().snapshot.children[0].copy(id = "inline", elements = mapOf("source" to "data:image/png;base64,c2VjcmV0"))
+        val opaque = inline.copy(type = "future", id = "opaque", elements = mapOf("custom" to "retained"), children = listOf(inline))
+        val file = SceneFile(opaque)
+        assertPreserved(file, SceneFile.read(file.write()))
+    }
+
+    @Test fun metadataIsPreservedWithoutFiltering() {
+        val original = sample()
+        val rights = SceneRights(listOf(SceneAssetRights("metadata", sourceUrl = "https://example.org/source?edition=1", credit = "User-supplied attribution", permissions = mapOf("archive" to "denied"))))
+        val file = SceneFile(original.snapshot, original.resources, rights)
+        assertPreserved(file, SceneFile.read(file.write()))
     }
 
     @Test fun archiveVersionAndRequiredRights() {
@@ -83,45 +102,28 @@ class SceneRightsTest {
         assertThrows(Exception::class.java) { SceneFile.read(archive("""{"format":"haishinkit.scene","version":"0.3.0"}""", """{"assets":[]}""")) }
     }
 
-    @Test fun readsSwiftAndReturnsArchives() {
-        val dir = File("build/scene-interop").apply { mkdirs() }
-        listOf("working", "shared").forEach { kind ->
-            val restored = SceneFile.read(javaClass.getResourceAsStream("/swift-rights-$kind.scene")!!.readBytes())
-            assertEquals("背景 🎥", restored.rights.assets.first().title)
-            assertEquals(if (kind == "working") 2 else 1, restored.resources.size)
-            assertEquals(8, restored.snapshot.children[0].layoutMargin.left)
-            val returned = restored.write(includeCredits = true)
-            File(dir, "swift-via-kotlin-$kind.scene").writeBytes(returned)
-            assertEquals(restored.snapshot, SceneFile.read(returned).snapshot)
-        }
+    @Test fun readsSwiftAndReturnsArchive() {
+        val restored = SceneFile.read(javaClass.getResourceAsStream("/swift-rights.scene")!!.readBytes())
+        assertPreserved(sample(), restored)
+        val returned = restored.write(includeCredits = true)
+        File("build/scene-interop").apply { mkdirs() }.resolve("swift-via-kotlin.scene").writeBytes(returned)
+        assertPreserved(restored, SceneFile.read(returned))
     }
 
     @Test fun readsKotlinSwiftKotlinRoundTrip() {
-        listOf("working", "shared").forEach { kind ->
-            val returned = SceneFile.read(javaClass.getResourceAsStream("/kotlin-via-swift-$kind.scene")!!.readBytes())
-            val original = if (kind == "working") sample() else SceneFile.read(sample().writeShared())
-            assertEquals(original.snapshot, returned.snapshot)
-            assertEquals(original.rights, returned.rights)
-            assertEquals(original.resources.keys, returned.resources.keys)
-            original.resources.forEach { (name, bytes) -> assertArrayEquals(bytes, returned.resources[name]) }
-        }
+        val restored = SceneFile.read(javaClass.getResourceAsStream("/kotlin-via-swift.scene")!!.readBytes())
+        assertPreserved(sample(), restored)
     }
 
-    @Test fun rejectsPrivatePublicDeclarations() {
-        val original = sample()
-        listOf("file:///private/evidence", "https://example.org/image?token=secret", "https://user:secret@example.org/image").forEach { url ->
-            val file = SceneFile(original.snapshot, original.resources, SceneRights(listOf(SceneAssetRights("background", sourceUrl = url))))
-            assertThrows(Exception::class.java) { file.writeShared() }
-        }
-        listOf("/private/evidence", "C:\\private\\evidence", "https://example.org/?token=secret").forEach { text ->
-            val file = SceneFile(original.snapshot, original.resources, SceneRights(listOf(SceneAssetRights("background", credit = text))))
-            assertThrows(Exception::class.java) { file.writeShared() }
-        }
+    @Test fun sceneOnlyAttributionRoundTrips() {
+        val node = sample().snapshot.copy(children = emptyList())
+        val file = SceneFile(node, rights = SceneRights(scene = SceneAttribution(creators = listOf("Author"), license = SceneAssetLicense(spdxId = "CC0-1.0"))))
+        assertPreserved(file, SceneFile.read(file.write(includeCredits = true)))
+        assertTrue(file.rights.credits.contains("Author"))
+        assertTrue(file.rights.credits.contains("CC0-1.0"))
     }
 
     @Test fun writesInteropFixture() {
-        val dir = File("build/scene-interop").apply { mkdirs() }
-        File(dir, "kotlin-rights-working.scene").writeBytes(sample().write(includeCredits = true))
-        File(dir, "kotlin-rights-shared.scene").writeBytes(sample().writeShared())
+        File("build/scene-interop").apply { mkdirs() }.resolve("kotlin-rights.scene").writeBytes(sample().write(includeCredits = true))
     }
 }

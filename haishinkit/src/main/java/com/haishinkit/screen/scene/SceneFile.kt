@@ -201,8 +201,9 @@ class SceneFile(
         validate(this.snapshot)
     }
 
-    /** Saves a working scene as 0.2.0, retaining all resources regardless of permissions.
-     * Use writeShared for distribution. includeCredits generates UTF-8 public credits from the ledger. */
+    /** Saves a portable 0.2.0 scene, preserving all supplied media, nodes and rights.
+     * Permissions never filter media or replace nodes, including PAG, Lottie and unsupported media.
+     * Playback support is separate. includeCredits generates UTF-8 attribution from the same ledger. */
     fun write(includeCredits: Boolean = false): ByteArray {
         val validated = SceneFile(snapshot, resources.toMap(), rights)
         val snapshotJSON = Json.encodeToString(validated.snapshot).toByteArray(Charsets.UTF_8)
