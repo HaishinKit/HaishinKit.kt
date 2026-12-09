@@ -2,6 +2,8 @@ package com.haishinkit.screen.scene
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
@@ -22,11 +24,13 @@ import java.util.zip.ZipOutputStream
 class SceneFile(
     snapshot: ScreenObjectSnapshot,
     val resources: Map<String, ByteArray> = emptyMap(),
+    val rights: SceneRights = SceneRights(),
 ) {
     val snapshot: ScreenObjectSnapshot = portable(snapshot, resources)
 
     companion object {
         const val MAXIMUM_RESOURCE_BYTES: Int = 128 * 1024 * 1024
+        private val rightsJSON = Json { encodeDefaults = true; explicitNulls = false }
         private const val MAXIMUM_JSON_BYTES: Int = 4 * 1024 * 1024
         private const val MAXIMUM_ARCHIVE_BYTES: Int = MAXIMUM_RESOURCE_BYTES + 8 * 1024 * 1024
 
@@ -35,7 +39,7 @@ class SceneFile(
             require(bytes.size <= MAXIMUM_ARCHIVE_BYTES) { "Scene file exceeds its size limit." }
             if (bytes.size < 2 || bytes[0] != 0x50.toByte() || bytes[1] != 0x4b.toByte()) {
                 require(bytes.size <= MAXIMUM_JSON_BYTES)
-                return SceneFile(Json.decodeFromString<ScreenObjectSnapshot>(bytes.toString(Charsets.UTF_8)))
+                return SceneFile(Json.decodeFromString<ScreenObjectSnapshot>(bytes.decodeToString(throwOnInvalidSequence = true)))
             }
             val directory = directory(bytes)
             val files = mutableMapOf<String, ByteArray>()
@@ -55,12 +59,12 @@ class SceneFile(
                         continue
                     }
                     require(
-                        entry.name == "scene.json" || entry.name == "manifest.json" ||
+                        entry.name == "scene.json" || entry.name == "manifest.json" || entry.name == "rights.json" || entry.name == "CREDITS.txt" ||
                             (entry.name.startsWith("media/") && validName(entry.name.removePrefix("media/"))),
                     ) { "Invalid scene entry." }
                     val limit =
                         when (entry.name) {
-                            "scene.json" -> MAXIMUM_JSON_BYTES
+                            "scene.json", "rights.json", "CREDITS.txt" -> MAXIMUM_JSON_BYTES
                             "manifest.json" -> 65536
                             else -> MAXIMUM_RESOURCE_BYTES - resourceBytes
                         }
@@ -83,14 +87,22 @@ class SceneFile(
             require(names == directory.keys) { "Missing ZIP entries." }
             val json = requireNotNull(files.remove("scene.json")) { "Missing scene.json." }
             require(json.size <= MAXIMUM_JSON_BYTES)
+            var modern = false
             files.remove("manifest.json")?.let {
                 require(it.size <= 65536)
-                val manifest = Json.decodeFromString<Manifest>(it.toString(Charsets.UTF_8))
-                require(manifest.format == "haishinkit.scene" && manifest.version == 1) { "Unsupported scene version." }
+                val manifest = Json.parseToJsonElement(it.decodeToString(throwOnInvalidSequence = true)).jsonObject
+                require(manifest["format"]?.jsonPrimitive?.content == "haishinkit.scene")
+                val version = manifest["version"]?.jsonPrimitive
+                modern = version?.isString == true && version.content == "0.2.0"
+                require(modern || (version?.isString == false && version.content == "1")) { "Unsupported scene version." }
             }
+            require(!modern || files.containsKey("rights.json")) { "Missing rights.json." }
+            val rights = files.remove("rights.json")?.let { SceneRights.read(it) } ?: SceneRights()
+            files.remove("CREDITS.txt")
             return SceneFile(
-                Json.decodeFromString<ScreenObjectSnapshot>(json.toString(Charsets.UTF_8)),
+                Json.decodeFromString<ScreenObjectSnapshot>(json.decodeToString(throwOnInvalidSequence = true)),
                 files.mapKeys { it.key.removePrefix("media/") },
+                rights,
             )
         }
 
@@ -172,6 +184,7 @@ class SceneFile(
     }
 
     init {
+        rights.validate(resources)
         require(resources.keys.map { caseKey(it) }.toSet().size == resources.size) { "Colliding resource names." }
         require(resources.size <= 256 && resources.keys.all { validName(it) }) { "Invalid scene resource names." }
         require(resources.values.sumOf { it.size.toLong() } <= MAXIMUM_RESOURCE_BYTES) { "Scene resources exceed 128 MB." }
@@ -188,17 +201,27 @@ class SceneFile(
         validate(this.snapshot)
     }
 
-    /** Writes a portable scene file with ZIP DEFLATE entries. */
-    fun write(): ByteArray {
-        val validated = SceneFile(snapshot, resources.toMap())
+    /** Saves a working scene as 0.2.0, retaining all resources regardless of permissions.
+     * Use writeShared for distribution. includeCredits generates UTF-8 public credits from the ledger. */
+    fun write(includeCredits: Boolean = false): ByteArray {
+        val validated = SceneFile(snapshot, resources.toMap(), rights)
         val snapshotJSON = Json.encodeToString(validated.snapshot).toByteArray(Charsets.UTF_8)
         require(snapshotJSON.size <= MAXIMUM_JSON_BYTES)
         val files =
             mutableMapOf(
                 "scene.json" to snapshotJSON,
-                "manifest.json" to Json.encodeToString(Manifest("haishinkit.scene", 1)).toByteArray(Charsets.UTF_8),
+                "manifest.json" to Json.encodeToString(Manifest("haishinkit.scene", "0.2.0")).toByteArray(Charsets.UTF_8),
             )
+        val rightsBytes = rightsJSON.encodeToString(rights).toByteArray(Charsets.UTF_8)
+        require(rightsBytes.size <= MAXIMUM_JSON_BYTES)
+        files["rights.json"] = rightsBytes
+        if (includeCredits) {
+            val credits = rights.credits.toByteArray(Charsets.UTF_8)
+            require(credits.size <= MAXIMUM_JSON_BYTES)
+            files["CREDITS.txt"] = credits
+        }
         for ((name, data) in validated.resources) files["media/$name"] = data
+        require(files.values.sumOf { it.size.toLong() } <= MAXIMUM_ARCHIVE_BYTES)
         val output = ByteArrayOutputStream()
         ZipOutputStream(output).use { zip ->
             for ((name, data) in files.toSortedMap()) {
@@ -212,4 +235,4 @@ class SceneFile(
 }
 
 @Serializable
-private data class Manifest(val format: String, val version: Int)
+private data class Manifest(val format: String, val version: String)

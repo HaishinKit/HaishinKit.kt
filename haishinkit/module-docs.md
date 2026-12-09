@@ -1059,3 +1059,39 @@ mixer.attachAudio(0, signal.audioSource).getOrThrow()
 
 The sample selects this source through the same visible UI and debug MCP controls,
 and can record it to MP4 for reuse by independent FFmpeg/OBS peers.
+
+
+### Scene rights and PNG sharing (development)
+
+`SceneFile.write(includeCredits = false)` saves working scenes as 0.2.0 with a required
+`rights.json` public `SceneRights` ledger. Legacy integer version 1 (0.1.0), manifestless
+legacy ZIPs and resource-free standalone snapshot JSON remain readable. Unknown format
+versions or rights fields/permission values fail rather than being discarded.
+
+`SceneFile.writeShared()` is the initial PNG template export. Bind each image node to
+an asset with the same stable ID and matching `elements.source`/`mediaPath`. Only
+packaged PNGs with user-confirmed `templateRedistribution = "allowed"` are included.
+All other image/asset sources become `haishinkit.asset-placeholder` nodes with only
+`elements.assetId`, preserving geometry/order/ID; their ledger `mediaPath` is removed.
+No permission is inferred from missing rights, an SPDX ID or a license declaration.
+`appBundling` is a separate use. Conditions belong in `license.terms`.
+
+The initial shared profile accepts screen/container nodes with empty elements and
+leaf image/placeholder nodes. Other payloads fail closed, since opaque fields could
+hide excluded bytes or credentials. Working saves preserve unknown objects. Public
+URLs must be HTTPS without credentials/query/fragment; private proof and credentials
+belong outside the public ledger. Callers must supply only public attribution.
+`rights.credits` and optional `CREDITS.txt` derive from the same ledger, including
+license links and modifications. Export declarations do not guarantee legal compliance.
+
+The root `assets` array and each unique nonempty `id` are required. Other fields are
+optional. Use `allowed`, `denied`, `unknown` or `conditional` for liveStreaming,
+monetizedStreaming, archive, templateRedistribution and appBundling; absent means
+unknown. Unresolved conditional assets are not bundled for sharing. Custom license
+URLs/terms survive without an SPDX ID. Limits: 256 assets/media files, 128 MiB total
+media, 4 MiB each snapshot/rights/credits, 64 KiB manifest, 260 ZIP entries, 136 MiB ZIP.
+Compare expanded JSON/entry names/media bytes for interop, not ZIP compression output.
+
+The existing sample editors do not yet retain rights ledgers and explicitly reject
+imports with nonempty ledgers to prevent loss. Use the library APIs for 0.2.0 rights
+workflows; this change does not integrate a rights editor or shared-export UI.

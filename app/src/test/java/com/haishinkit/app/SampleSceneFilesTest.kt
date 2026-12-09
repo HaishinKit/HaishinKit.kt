@@ -48,6 +48,14 @@ class SampleSceneFilesTest {
         }
     }
 
+    @Test fun rejectsRightsInsteadOfSilentlyDiscardingThem() {
+        val store = SampleSceneFiles(androidx.test.core.app.ApplicationProvider.getApplicationContext())
+        val file = SceneFile(root(emptyList()), rights = com.haishinkit.screen.scene.SceneRights(
+            listOf(com.haishinkit.screen.scene.SceneAssetRights("background"))))
+        assertThrows(IllegalArgumentException::class.java) { store.prepare(file) }
+        store.close()
+    }
+
     @Test fun portableFileRestoresTextImageAndLayoutAndCanBeSavedAgain() {
         val context = RuntimeEnvironment.getApplication()
         val pixels = ByteArrayOutputStream()
