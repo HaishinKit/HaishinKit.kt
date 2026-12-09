@@ -31,7 +31,10 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       - name: Install Android SDK components
-        run: sdkmanager "platforms;android-37" "ndk;28.2.13676358" "cmake;3.22.1"
+        run: |
+          sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f -print -quit)
+          "${sdkmanager:?Android SDK command-line tools not found}" --sdk_root="$ANDROID_HOME" \
+            "platforms;android-37" "ndk;28.2.13676358" "cmake;3.22.1"
       - name: Prepare libpag
         env:
           GIT_LFS_SKIP_SMUDGE: '1'
