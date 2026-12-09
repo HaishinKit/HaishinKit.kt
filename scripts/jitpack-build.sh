@@ -76,7 +76,7 @@ ninja --version
 
 # Publishing builds the release variants of every library without compiling
 # the sample applications or the unused debug native variants.
-./gradlew publishToMavenLocal "${gradle_properties[@]}"
+./gradlew publishToMavenLocal --parallel --max-workers=2 "${gradle_properties[@]}"
 
 entries="$(jar tf pag/build/outputs/aar/pag-release.aar)"
 for abi in arm64-v8a armeabi-v7a x86 x86_64; do

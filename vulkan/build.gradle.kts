@@ -19,6 +19,11 @@ android {
         externalNativeBuild {
             cmake {
                 cppFlags("")
+                // JitPack publishes stripped AARs, so omit debug info at compile time.
+                if (providers.environmentVariable("JITPACK").orNull == "true") {
+                    arguments.add("-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG")
+                    arguments.add("-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG")
+                }
             }
         }
     }
