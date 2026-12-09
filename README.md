@@ -25,6 +25,7 @@ camera and microphone streams on Android using RTMP/RTMPS, SRT, and WHIP/WHEP.
 - A common `StreamSession` interface for protocol-specific publishing and playback.
 - Camera and microphone capture, multiple cameras, and streaming to multiple destinations.
 - Video compositions with text, images, and optional Lottie animations; preview and recording outputs.
+- Optional PAG animation overlays in SDR OpenGL ES compositions.
 - Jetpack Compose integration and an optional experimental Vulkan output backend.
 
 ## 📦 Installation
@@ -69,6 +70,10 @@ and may include changes absent from that release or the published API reference.
 Add optional modules using the same coordinates, replacing `rtmp` with the module
 name. RTC audio publishing requires an Opus encoder, provided by Android 10+.
 
+The optional `pag` module is currently available as a development source build.
+It requires Android 8.0 (API 26) or later, `arm64-v8a`, and a local libpag checkout.
+See [Building the PAG integration](pag/BUILDING.md).
+
 ## 📚 Documentation
 
 Use the [Dokka API reference](https://docs.haishinkit.com/kt/latest/) for media
@@ -81,6 +86,7 @@ The module guides are included in generated documentation:
 - [SRT](srt/module-docs.md)
 - [WHIP/WHEP](rtc/module-docs.md)
 - [MCP server and application-owned tools](mcp/module-docs.md)
+- [PAG animation overlays](pag/module-docs.md)
 - [Vulkan output](vulkan/module-docs.md)
 
 Source guides track `main`; consult the matching release tag when integrating a
