@@ -42,26 +42,7 @@ build. Apply it to a fresh dependency checkout after `depsync`.
 
 ```sh
 ./gradlew -PpagSourceDir="$PAG_SOURCE" :pag:assembleRelease
-unzip -Z1 pag/build/outputs/aar/pag-release.aar | grep '^jni/[^/]*/libpag\.so
-
-With the same `PAG_SOURCE` checkout:
-
-```sh
-./gradlew -PpagSourceDir="$PAG_SOURCE" :pag:testDebugUnitTest :pag:lintDebug :app:assembleDebug
-./gradlew -PpagSourceDir="$PAG_SOURCE" :pag:connectedDebugAndroidTest
-```
-
-Use a dedicated, awake and unlocked emulator for the device test; screen rendering
-depends on display frame callbacks. It measures half-transparent white
-on black through the SDK's offscreen screen and checks for half intensity.
-Unit tests cover bounded reads, cancellation while reading or opening a stream, and playback retry/recovery timeouts.
-Selection, replacement and rotation still need normal UI checks with trusted assets.
-
-The optional `PagDecoderTest` needs a trusted PAG file in the target app's files
-directory. Pass its file name as `-Pandroid.testInstrumentationRunnerArguments.pagFixture=fixture.pag`.
-It reduces the composition to one source frame and verifies decoding. Without that
-argument this fixture-dependent test is skipped; the pixel blending test still runs.
-
+unzip -Z1 pag/build/outputs/aar/pag-release.aar | grep '^jni/[^/]*/libpag\.so$'
 ```
 
 PAG CI checks the AAR for `libpag.so` under `arm64-v8a`, `armeabi-v7a`, `x86`,
