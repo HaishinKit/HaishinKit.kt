@@ -32,6 +32,12 @@ node --version
 npm install --global --prefix "$work_directory/pag-tools" depsync@1.3.12
 export PATH="$work_directory/pag-tools/bin:$PATH"
 
+# Older Git cannot fetch an out-of-tip submodule commit after a shallow clone.
+# Keep depsync's pinned revisions and fetch full history only for submodules.
+subrepo_task="$work_directory/pag-tools/lib/node_modules/depsync/src/tasks/SubRepoTask.js"
+grep -Fq 'git submodule update --init --recursive --depth=1' "$subrepo_task"
+sed -i 's/git submodule update --init --recursive --depth=1/git submodule update --init --recursive/' "$subrepo_task"
+
 pag_source="$work_directory/libpag"
 GIT_LFS_SKIP_SMUDGE=1 git clone --branch v4.5.106 --depth 1 \
   https://github.com/Tencent/libpag.git "$pag_source"
@@ -42,27 +48,27 @@ fi
 (cd "$pag_source" && GIT_LFS_SKIP_SMUDGE=1 depsync)
 patch -d "$pag_source" -p1 --batch < pag/patches/libpag-v4.5.106-android.patch
 
-# The AGP build and libpag's vendor builds both need the SDK's CMake and Ninja.
+gradle_properties=(
+  -Pgroup="${GROUP:?JitPack GROUP is required}"
+  -Pversion="${VERSION:?JitPack VERSION is required}"
+  -PpagSourceDir="$pag_source"
+  --console=plain
+)
+
+# Let AGP provision CMake when the image has none. The vendor builds need Ninja on PATH.
 sdk_root="${ANDROID_HOME:?JitPack ANDROID_HOME is required}"
 cmake_bin="$sdk_root/cmake/3.22.1/bin"
 if [[ ! -x "$cmake_bin/ninja" ]]; then
-  sdk_ninja=""
   if [[ -d "$sdk_root/cmake" ]]; then
     sdk_ninja="$(find "$sdk_root/cmake" -path '*/bin/ninja' -print -quit)"
-  fi
-  if [[ -n "$sdk_ninja" && -x "$sdk_ninja" ]]; then
-    cmake_bin="$(dirname "$sdk_ninja")"
   else
-    sdkmanager="$(command -v sdkmanager || true)"
-    if [[ -z "$sdkmanager" && -d "$sdk_root/cmdline-tools" ]]; then
-      sdkmanager="$(find "$sdk_root/cmdline-tools" -path '*/bin/sdkmanager' -print -quit)"
-    fi
-    if [[ -z "$sdkmanager" && -x "$sdk_root/tools/bin/sdkmanager" ]]; then
-      sdkmanager="$sdk_root/tools/bin/sdkmanager"
-    fi
-    "${sdkmanager:?Android SDK command-line tools are required}" \
-      --sdk_root="$sdk_root" 'cmake;3.22.1'
+    sdk_ninja=""
   fi
+  if [[ -z "$sdk_ninja" ]]; then
+    ./gradlew ':pag:configureCMakeRelWithDebInfo[arm64-v8a]' "${gradle_properties[@]}"
+    sdk_ninja="$(find "$sdk_root/cmake" -path '*/bin/ninja' -print -quit)"
+  fi
+  cmake_bin="$(dirname "${sdk_ninja:?Android SDK Ninja is required}")"
 fi
 export PATH="$cmake_bin:$PATH"
 cmake --version
@@ -70,11 +76,7 @@ ninja --version
 
 # Publishing builds the release variants of every library without compiling
 # the sample applications or the unused debug native variants.
-./gradlew publishToMavenLocal \
-  -Pgroup="${GROUP:?JitPack GROUP is required}" \
-  -Pversion="${VERSION:?JitPack VERSION is required}" \
-  -PpagSourceDir="$pag_source" \
-  --console=plain
+./gradlew publishToMavenLocal "${gradle_properties[@]}"
 
 entries="$(jar tf pag/build/outputs/aar/pag-release.aar)"
 for abi in arm64-v8a armeabi-v7a x86 x86_64; do
