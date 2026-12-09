@@ -38,8 +38,35 @@ The patch enables 32-bit x86 in both vendored build tools, passes the source
 directory explicitly, and disables Highway's standalone tests during the library
 build. Apply it to a fresh dependency checkout after `depsync`.
 
-Build the library AAR with `./gradlew -PpagSourceDir="$PAG_SOURCE" :pag:assembleRelease`.
-It contains `libpag.so` for `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`.
+## 📦 Build the release AAR
+
+```sh
+./gradlew -PpagSourceDir="$PAG_SOURCE" :pag:assembleRelease
+unzip -Z1 pag/build/outputs/aar/pag-release.aar | grep '^jni/[^/]*/libpag\.so
+
+With the same `PAG_SOURCE` checkout:
+
+```sh
+./gradlew -PpagSourceDir="$PAG_SOURCE" :pag:testDebugUnitTest :pag:lintDebug :app:assembleDebug
+./gradlew -PpagSourceDir="$PAG_SOURCE" :pag:connectedDebugAndroidTest
+```
+
+Use a dedicated, awake and unlocked emulator for the device test; screen rendering
+depends on display frame callbacks. It measures half-transparent white
+on black through the SDK's offscreen screen and checks for half intensity.
+Unit tests cover bounded reads, cancellation while reading or opening a stream, and playback retry/recovery timeouts.
+Selection, replacement and rotation still need normal UI checks with trusted assets.
+
+The optional `PagDecoderTest` needs a trusted PAG file in the target app's files
+directory. Pass its file name as `-Pandroid.testInstrumentationRunnerArguments.pagFixture=fixture.pag`.
+It reduces the composition to one source frame and verifies decoding. Without that
+argument this fixture-dependent test is skipped; the pixel blending test still runs.
+
+```
+
+PAG CI checks the AAR for `libpag.so` under `arm64-v8a`, `armeabi-v7a`, `x86`,
+and `x86_64`. Run the device tests below to check decoding and rendering on a
+particular device or emulator.
 
 ## ✅ Verification
 

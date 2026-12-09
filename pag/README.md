@@ -15,9 +15,9 @@ Lottie module structure; the core SDK does not depend on libpag.
 
 ## 📦 Installation
 
-This is a development module, not a published release. Sync a libpag v4.5.106 source
-checkout, then enable the module with `-PpagSourceDir=/absolute/path/to/libpag`.
-In an application within this build:
+This development module builds from source. Sync libpag v4.5.106 and apply the
+[build patch](BUILDING.md), then enable `:pag` with
+`-PpagSourceDir=/absolute/path/to/libpag`. In an application within this build:
 
 ```kotlin
 dependencies {
@@ -26,8 +26,7 @@ dependencies {
 ```
 
 The Maven publication is named `pag`. The Android API 26+ AAR targets
-`arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`. Apply the
-[libpag build patch](BUILDING.md) after syncing its source dependencies.
+`arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`.
 See the [API and integration guide](module-docs.md) for ownership,
 callbacks and limits. Vulkan, HDR and audio are outside the current implementation.
 
