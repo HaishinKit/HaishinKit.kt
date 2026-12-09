@@ -1,5 +1,6 @@
 package com.haishinkit.screen.scene
 
+import com.haishinkit.screen.NullScreenObject
 import com.haishinkit.screen.ScreenObject
 import com.haishinkit.screen.ScreenObjectContainer
 import kotlinx.serialization.Serializable
@@ -43,6 +44,7 @@ class SceneFile(
 
         /** Captures a live hierarchy and collects each SceneResourceProvider contribution.
          * Equal filenames/bytes and asset IDs/declarations are deduplicated; conflicts fail.
+         * Live child frame origins are folded into portable margins without changing parent-fill sizes.
          * @param screenObject Root to capture on its owning thread, serialized with state edits.
          * @param resources Loaded/additional bytes to retain, including unsupported resources.
          * @param rights Composition authorship and loaded/additional declarations to retain.
@@ -103,7 +105,24 @@ class SceneFile(
             }
             visit(screenObject)
             val scene = rights.scene?.let { it.copy(creators = it.creators?.toList(), rightsHolders = it.rightsHolders?.toList()) }
-            return SceneFile(ScreenObjectSnapshotFactory().create(screenObject), media.toMap(), SceneRights(assets.toList(), scene))
+            fun positions(value: ScreenObject, node: ScreenObjectSnapshot, isRoot: Boolean): ScreenObjectSnapshot {
+                if (value is NullScreenObject) return node
+                val margin = node.layoutMargin.copy()
+                if (!isRoot && value.horizontalAlignment == ScreenObject.HORIZONTAL_ALIGNMENT_LEFT) {
+                    margin.left += value.frame.left
+                    if (value.frame.width() <= 0) margin.right -= value.frame.left
+                }
+                if (!isRoot && value.verticalAlignment == ScreenObject.VERTICAL_ALIGNMENT_TOP) {
+                    margin.top += value.frame.top
+                    if (value.frame.height() <= 0) margin.bottom -= value.frame.top
+                }
+                val children = if (value is ScreenObjectContainer) {
+                    value.getChildren().zip(node.children) { child, snapshot -> positions(child, snapshot, false) }
+                } else node.children
+                return node.copy(layoutMargin = margin, children = children)
+            }
+            val snapshot = positions(screenObject, ScreenObjectSnapshotFactory().create(screenObject), true)
+            return SceneFile(snapshot, media.toMap(), SceneRights(assets.toList(), scene))
         }
 
         /** Reads the shared ZIP, or a standalone snapshot JSON without external resources. */

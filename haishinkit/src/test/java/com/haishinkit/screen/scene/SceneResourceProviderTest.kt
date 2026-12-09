@@ -3,6 +3,7 @@ package com.haishinkit.screen.scene
 import android.graphics.Rect
 import java.io.File
 import com.haishinkit.screen.ScreenObject
+import com.haishinkit.screen.MockRenderer
 import com.haishinkit.screen.ScreenObjectContainer
 import com.haishinkit.screen.ScreenObjectFactory
 import org.junit.Assert.*
@@ -31,7 +32,33 @@ class SceneResourceProviderTest {
         mapOf("clock.png" to bytes), listOf(SceneAssetRights("clock-face", "media/clock.png", title,
             permissions = mapOf("templateRedistribution" to "unknown"))),
     )
+    @Test fun portableCaptureRetainsNestedFramePositionsAndParentFill() {
+        val child = ScreenObjectContainer("child").apply {
+            frame = Rect(40, 30, 140, 110)
+            layoutMargin.left = 7; layoutMargin.top = 9
+        }
+        val fill = ScreenObjectContainer("fill").apply {
+            frame = Rect(11, 13, 11, 13)
+            layoutMargin.left = 2; layoutMargin.top = 3; layoutMargin.right = 5; layoutMargin.bottom = 7
+        }
+        child.addChild(fill)
+        val root = ScreenObjectContainer("root").apply { frame = Rect(0, 0, 640, 360); addChild(child) }
+        fun layout(value: ScreenObject) {
+            value.layout(MockRenderer())
+            if (value is ScreenObjectContainer) value.getChildren().forEach { layout(it) }
+        }
+        layout(root)
+        val expectedChild = Rect(child.bounds)
+        val expectedFill = Rect(fill.bounds)
+        val restored = ScreenObjectFactory().create(SceneFile.read(SceneFile.capture(root).write()).snapshot) as ScreenObjectContainer
+        layout(restored)
+        val restoredChild = restored.getChildren()[0] as ScreenObjectContainer
+        assertEquals(expectedChild, restoredChild.bounds)
+        assertEquals(expectedFill, restoredChild.getChildren()[0].bounds)
+    }
+
     @Test fun collectsNestedProvidersAndPreservesBaseContent() {
+
         val packet = contribution(clock())
         val first = Timer("first", packet)
         val second = Timer("second", packet)
