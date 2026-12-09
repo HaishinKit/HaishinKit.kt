@@ -27,8 +27,12 @@ import java.util.zip.ZipOutputStream
 class SceneFile(
     snapshot: ScreenObjectSnapshot,
     val resources: Map<String, ByteArray> = emptyMap(),
-    val rights: SceneRights = SceneRights(),
+    val rights: SceneRights,
 ) {
+    /** Creates a scene with an empty ledger, retaining the original JVM constructor signatures. */
+    constructor(snapshot: ScreenObjectSnapshot, resources: Map<String, ByteArray> = emptyMap()) :
+        this(snapshot, resources, SceneRights())
+
     val snapshot: ScreenObjectSnapshot = portable(snapshot, resources)
 
     companion object {
@@ -272,7 +276,10 @@ class SceneFile(
     /** Saves a portable 0.2.0 scene, preserving all supplied media, nodes and rights.
      * Permissions never filter media or replace nodes, including PAG, Lottie and unsupported media.
      * Playback support is separate. includeCredits generates UTF-8 attribution from the same ledger. */
-    fun write(includeCredits: Boolean = false): ByteArray {
+    fun write(): ByteArray = write(false)
+
+    /** Saves the scene with optional generated credits from the public ledger. */
+    fun write(includeCredits: Boolean): ByteArray {
         val validated = SceneFile(snapshot, resources.toMap(), rights)
         val snapshotJSON = Json.encodeToString(validated.snapshot).toByteArray(Charsets.UTF_8)
         require(snapshotJSON.size <= MAXIMUM_JSON_BYTES)

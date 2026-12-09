@@ -180,9 +180,9 @@ original snapshots, including visibility intent and subtrees, when captured agai
 
 [SceneFile][com.haishinkit.screen.scene.SceneFile] reads and writes `.scene` ZIP
 files shared with Apple platforms. The ZIP contains camelCase `scene.json` (a snapshot without
-an envelope), `manifest.json` (`{"format":"haishinkit.scene","version":1}`), and flat
+an envelope), `manifest.json` (`{"format":"haishinkit.scene","version":"0.2.0"}`), required `rights.json` (at least `{"assets":[]}`), and flat
 `media/<filename>` entries. STORE and DEFLATE archives, including Java data descriptors, are
-supported; standalone snapshot JSON is accepted without external media.
+supported. Integer version 1 is a legacy read path; standalone snapshot JSON is accepted without external media.
 
 ```kotlin
 val archive = SceneFile(snapshot, mapOf("overlay.png" to imageBytes))

@@ -9,7 +9,21 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 class SceneRightsTest {
+    @Test fun retainsOriginalJvmEntryPointsAndExactIDs() {
+        val snapshot = sample().snapshot.copy(children = emptyList())
+        val constructor = SceneFile::class.java.getConstructor(ScreenObjectSnapshot::class.java, Map::class.java)
+        val file = constructor.newInstance(snapshot, emptyMap<String, ByteArray>())
+        val bytes = SceneFile::class.java.getMethod("write").invoke(file) as ByteArray
+        assertEquals(snapshot, SceneFile.read(bytes).snapshot)
+        SceneFile::class.java.getConstructor(ScreenObjectSnapshot::class.java, Map::class.java,
+            Int::class.javaPrimitiveType, Class.forName("kotlin.jvm.internal.DefaultConstructorMarker"))
+        val rights = SceneRights(listOf(SceneAssetRights("é"), SceneAssetRights("e\u0301")))
+        val restored = SceneFile.read(SceneFile(snapshot, rights = rights).write())
+        assertEquals(rights, restored.rights)
+    }
+
     private fun sample(permission: String? = null): SceneFile {
+
         val png = javaClass.getResourceAsStream("/scene-rights.png")!!.readBytes()
         val unknownPNG = javaClass.getResourceAsStream("/scene-rights-private.png")!!.readBytes()
         val known = ScreenObjectSnapshot("image", "background", ScreenObjectSnapshot.Size(640, 360), true,
