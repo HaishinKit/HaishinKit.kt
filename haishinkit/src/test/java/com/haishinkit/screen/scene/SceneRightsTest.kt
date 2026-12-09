@@ -123,6 +123,20 @@ class SceneRightsTest {
         assertTrue(file.rights.credits.contains("CC0-1.0"))
     }
 
+    @Test fun customTimersRetainImageAndSettings() {
+        val original = SceneFile.read(javaClass.getResourceAsStream("/custom-timers.scene")!!.readBytes())
+        assertEquals(listOf("example.timer", "example.timer"), original.snapshot.children.map { it.type })
+        assertEquals(listOf("countdown", "countup"), original.snapshot.children.map { it.elements["mode"] })
+        assertTrue(original.snapshot.children.all { it.elements["clockImage"] == "media/clock.png" })
+        assertEquals("media/clock.png", original.rights.assets[0].mediaPath)
+        val png = javaClass.getResourceAsStream("/clock.png")!!.readBytes()
+        assertEquals(setOf("clock.png"), original.resources.keys)
+        assertArrayEquals(png, original.resources["clock.png"])
+        val returned = original.write(includeCredits = true)
+        assertPreserved(original, SceneFile.read(returned))
+        File("build/scene-interop").apply { mkdirs() }.resolve("custom-timers-via-kotlin.scene").writeBytes(returned)
+    }
+
     @Test fun writesInteropFixture() {
         File("build/scene-interop").apply { mkdirs() }.resolve("kotlin-rights.scene").writeBytes(sample().write(includeCredits = true))
     }

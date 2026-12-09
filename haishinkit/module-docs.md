@@ -1102,3 +1102,15 @@ media bytes for interoperability, not compression output.
 The existing sample editors explicitly reject imports with nonempty ledgers because
 they do not yet retain them. Use the library APIs for 0.2.0 rights workflows; no rights
 editor is introduced here.
+
+
+A scene can contain application-defined ScreenObjects, not just built-in types.
+For a hypothetical TimerScreenObject, serialize `type = "example.timer"` with
+application-defined elements such as `mode = "countdown"` / `"countup"` and
+`clockImage = "media/clock.png"`, then supply `mapOf("clock.png" to clockPNG)` in
+SceneFile resources. These are illustrative custom fields, not a built-in renderer.
+The library preserves the node and all supplied bytes even without understanding
+the custom type. Unsupported runtime objects retain their original snapshot.
+On resave, pass the loaded resources and rights through. The API does not scan live
+custom object fields or fetch dependencies from ledger entries. The format draft
+includes a downloadable custom-timers.scene with its original clock illustration.
