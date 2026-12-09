@@ -34,7 +34,7 @@ jobs:
         run: |
           sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f -print -quit)
           "${sdkmanager:?Android SDK command-line tools not found}" --sdk_root="$ANDROID_HOME" \
-            "platforms;android-37" "ndk;28.2.13676358" "cmake;3.22.1"
+            "platforms;android-37.0" "ndk;28.2.13676358" "cmake;3.22.1"
       - name: Prepare libpag
         env:
           GIT_LFS_SKIP_SMUDGE: '1'
