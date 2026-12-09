@@ -42,8 +42,31 @@ fi
 (cd "$pag_source" && GIT_LFS_SKIP_SMUDGE=1 depsync)
 patch -d "$pag_source" -p1 --batch < pag/patches/libpag-v4.5.106-android.patch
 
-# Gradle provisions this CMake version. libpag's vendor builds also invoke CMake and Ninja.
-export PATH="${ANDROID_HOME:?JitPack ANDROID_HOME is required}/cmake/3.22.1/bin:$PATH"
+# The AGP build and libpag's vendor builds both need the SDK's CMake and Ninja.
+sdk_root="${ANDROID_HOME:?JitPack ANDROID_HOME is required}"
+cmake_bin="$sdk_root/cmake/3.22.1/bin"
+if [[ ! -x "$cmake_bin/ninja" ]]; then
+  sdk_ninja=""
+  if [[ -d "$sdk_root/cmake" ]]; then
+    sdk_ninja="$(find "$sdk_root/cmake" -path '*/bin/ninja' -print -quit)"
+  fi
+  if [[ -n "$sdk_ninja" && -x "$sdk_ninja" ]]; then
+    cmake_bin="$(dirname "$sdk_ninja")"
+  else
+    sdkmanager="$(command -v sdkmanager || true)"
+    if [[ -z "$sdkmanager" && -d "$sdk_root/cmdline-tools" ]]; then
+      sdkmanager="$(find "$sdk_root/cmdline-tools" -path '*/bin/sdkmanager' -print -quit)"
+    fi
+    if [[ -z "$sdkmanager" && -x "$sdk_root/tools/bin/sdkmanager" ]]; then
+      sdkmanager="$sdk_root/tools/bin/sdkmanager"
+    fi
+    "${sdkmanager:?Android SDK command-line tools are required}" \
+      --sdk_root="$sdk_root" 'cmake;3.22.1'
+  fi
+fi
+export PATH="$cmake_bin:$PATH"
+cmake --version
+ninja --version
 
 # Publishing builds the release variants of every library without compiling
 # the sample applications or the unused debug native variants.
