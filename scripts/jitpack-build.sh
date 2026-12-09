@@ -55,20 +55,15 @@ gradle_properties=(
   --console=plain
 )
 
-# Let AGP provision CMake when the image has none. The vendor builds need Ninja on PATH.
+# Use the same CMake and Ninja for libpag's vendor builds as for the Gradle build.
 sdk_root="${ANDROID_HOME:?JitPack ANDROID_HOME is required}"
 cmake_bin="$sdk_root/cmake/3.22.1/bin"
-if [[ ! -x "$cmake_bin/ninja" ]]; then
-  if [[ -d "$sdk_root/cmake" ]]; then
-    sdk_ninja="$(find "$sdk_root/cmake" -path '*/bin/ninja' -print -quit)"
-  else
-    sdk_ninja=""
-  fi
-  if [[ -z "$sdk_ninja" ]]; then
-    ./gradlew ':pag:configureCMakeRelWithDebInfo[arm64-v8a]' "${gradle_properties[@]}"
-    sdk_ninja="$(find "$sdk_root/cmake" -path '*/bin/ninja' -print -quit)"
-  fi
-  cmake_bin="$(dirname "${sdk_ninja:?Android SDK Ninja is required}")"
+if [[ ! -x "$cmake_bin/cmake" || ! -x "$cmake_bin/ninja" ]]; then
+  ./gradlew ':pag:configureCMakeRelWithDebInfo[arm64-v8a]' "${gradle_properties[@]}"
+fi
+if [[ ! -x "$cmake_bin/cmake" || ! -x "$cmake_bin/ninja" ]]; then
+  printf 'Android SDK CMake 3.22.1 and Ninja are required in %s\n' "$cmake_bin" >&2
+  exit 1
 fi
 export PATH="$cmake_bin:$PATH"
 cmake --version
