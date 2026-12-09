@@ -6,12 +6,19 @@ has no PAG dependency. The main `app` publishing screen consumes this module whe
 
 ## Integration
 
-Sync libpag v4.5.106, apply the HaishinKit build patch, and pass
-`-PpagSourceDir=/absolute/path/to/libpag`. This enables `:pag` and its
+For a JitPack tag or commit that includes PAG publishing, add
+`com.github.HaishinKit.HaishinKit~kt:pag` with the same version as the core module.
+See the [PAG installation guide](https://github.com/HaishinKit/HaishinKit.kt/blob/main/pag/README.md)
+for the Gradle dependency.
+
+To build from source, sync libpag v4.5.106, apply the HaishinKit build patch, and
+pass `-PpagSourceDir=/absolute/path/to/libpag`. This enables `:pag` and its
 integration in the main app. Add `implementation(project(":pag"))` to your
-application. The development AAR targets Android API 26+ and includes
+application. See [Building the PAG integration](https://github.com/HaishinKit/HaishinKit.kt/blob/main/pag/BUILDING.md) for setup.
+
+The AAR targets Android API 26+ and includes
 `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`, with FFAVC and LIBAVC
-disabled. See [Building the PAG integration](https://github.com/HaishinKit/HaishinKit.kt/blob/main/pag/BUILDING.md) for setup.
+disabled.
 
 ```kotlin
 val overlay = PagScreenObject(
