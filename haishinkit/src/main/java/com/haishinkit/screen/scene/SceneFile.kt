@@ -30,15 +30,15 @@ class SceneFile(
     val resources: Map<String, ByteArray> = emptyMap(),
     val rights: SceneRights,
 ) {
-    /** Creates a scene with an empty ledger, retaining the original JVM constructor signatures. */
-    constructor(snapshot: ScreenObjectSnapshot, resources: Map<String, ByteArray> = emptyMap()) :
-        this(snapshot, resources, SceneRights())
-
     val snapshot: ScreenObjectSnapshot = portable(snapshot, resources)
 
     companion object {
         const val MAXIMUM_RESOURCE_BYTES: Int = 128 * 1024 * 1024
-        private val rightsJSON = Json { encodeDefaults = true; explicitNulls = false }
+        private val rightsJSON =
+            Json {
+                encodeDefaults = true
+                explicitNulls = false
+            }
         private const val MAXIMUM_JSON_BYTES: Int = 4 * 1024 * 1024
         private const val MAXIMUM_ARCHIVE_BYTES: Int = MAXIMUM_RESOURCE_BYTES + 8 * 1024 * 1024
 
@@ -63,6 +63,7 @@ class SceneFile(
             val byID = mutableMapOf<String, SceneAssetRights>()
             val visited = IdentityHashMap<ScreenObject, Boolean>()
             var total = 0
+
             fun mergeMedia(contribution: Map<String, ByteArray>) {
                 contribution.forEach { (name, bytes) ->
                     val existing = media[name]
@@ -75,9 +76,13 @@ class SceneFile(
                     }
                 }
             }
-            fun detached(asset: SceneAssetRights): SceneAssetRights = asset.copy(
-                creators = asset.creators?.toList(), rightsHolders = asset.rightsHolders?.toList(), permissions = asset.permissions?.toMap(),
-            )
+
+            fun detached(asset: SceneAssetRights): SceneAssetRights =
+                asset.copy(
+                    creators = asset.creators?.toList(),
+                    rightsHolders = asset.rightsHolders?.toList(),
+                    permissions = asset.permissions?.toMap(),
+                )
             rights.assets.forEach { original ->
                 val asset = detached(original)
                 require(!byID.containsKey(asset.id)) { "Duplicate base asset ID." }
@@ -85,6 +90,7 @@ class SceneFile(
                 assets.add(asset)
             }
             mergeMedia(resources)
+
             fun visit(objectValue: ScreenObject) {
                 require(visited.put(objectValue, true) == null) { "Cyclic or repeated scene object." }
                 if (objectValue is SceneResourceProvider) {
@@ -105,7 +111,12 @@ class SceneFile(
             }
             visit(screenObject)
             val scene = rights.scene?.let { it.copy(creators = it.creators?.toList(), rightsHolders = it.rightsHolders?.toList()) }
-            fun positions(value: ScreenObject, node: ScreenObjectSnapshot, isRoot: Boolean): ScreenObjectSnapshot {
+
+            fun positions(
+                value: ScreenObject,
+                node: ScreenObjectSnapshot,
+                isRoot: Boolean,
+            ): ScreenObjectSnapshot {
                 if (value is NullScreenObject) return node
                 val margin = node.layoutMargin.copy()
                 if (!isRoot && value.horizontalAlignment == ScreenObject.HORIZONTAL_ALIGNMENT_LEFT) {
@@ -116,9 +127,12 @@ class SceneFile(
                     margin.top += value.frame.top
                     if (value.frame.height() <= 0) margin.bottom -= value.frame.top
                 }
-                val children = if (value is ScreenObjectContainer) {
-                    value.getChildren().zip(node.children) { child, snapshot -> positions(child, snapshot, false) }
-                } else node.children
+                val children =
+                    if (value is ScreenObjectContainer) {
+                        value.getChildren().zip(node.children) { child, snapshot -> positions(child, snapshot, false) }
+                    } else {
+                        node.children
+                    }
                 return node.copy(layoutMargin = margin, children = children)
             }
             val snapshot = positions(screenObject, ScreenObjectSnapshotFactory().create(screenObject), true)
@@ -291,6 +305,10 @@ class SceneFile(
         }
         validate(this.snapshot)
     }
+
+    /** Creates a scene with an empty ledger, retaining the original JVM constructor signatures. */
+    constructor(snapshot: ScreenObjectSnapshot, resources: Map<String, ByteArray> = emptyMap()) :
+        this(snapshot, resources, SceneRights())
 
     /** Saves a portable 0.2.0 scene, preserving all supplied media, nodes and rights.
      * Permissions never filter media or replace nodes, including PAG, Lottie and unsupported media.

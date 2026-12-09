@@ -1,10 +1,13 @@
 package com.haishinkit.screen.scene
 
 import com.haishinkit.screen.EdgeInsets
-import org.junit.Assert.*
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -15,16 +18,22 @@ class SceneRightsTest {
         val file = constructor.newInstance(snapshot, emptyMap<String, ByteArray>())
         val bytes = SceneFile::class.java.getMethod("write").invoke(file) as ByteArray
         assertEquals(snapshot, SceneFile.read(bytes).snapshot)
-        SceneFile::class.java.getConstructor(ScreenObjectSnapshot::class.java, Map::class.java,
-            Int::class.javaPrimitiveType, Class.forName("kotlin.jvm.internal.DefaultConstructorMarker"))
+        SceneFile::class.java.getConstructor(
+            ScreenObjectSnapshot::class.java,
+            Map::class.java,
+            Int::class.javaPrimitiveType,
+            Class.forName("kotlin.jvm.internal.DefaultConstructorMarker"),
+        )
         val rights = SceneRights(listOf(SceneAssetRights("é"), SceneAssetRights("e\u0301")))
         val restored = SceneFile.read(SceneFile(snapshot, rights = rights).write())
         assertEquals(rights, restored.rights)
     }
 
     @Test fun rejectsUnpairedSurrogatesAndPreservesLargeSlashTerms() {
-        for (json in listOf("""{"assets":[{"id":"\uD800"},{"id":"?"}]}""",
-            """{"assets":[],"scene":{"credit":"\uDFFF"}}""")) {
+        for (json in listOf(
+            """{"assets":[{"id":"\uD800"},{"id":"?"}]}""",
+            """{"assets":[],"scene":{"credit":"\uDFFF"}}""",
+        )) {
             assertThrows(Exception::class.java) { SceneRights.read(json.toByteArray()) }
         }
         assertThrows(Exception::class.java) {
@@ -39,32 +48,58 @@ class SceneRightsTest {
     }
 
     private fun sample(permission: String? = null): SceneFile {
-
-
         val png = javaClass.getResourceAsStream("/scene-rights.png")!!.readBytes()
         val unknownPNG = javaClass.getResourceAsStream("/scene-rights-private.png")!!.readBytes()
-        val known = ScreenObjectSnapshot("image", "background", ScreenObjectSnapshot.Size(640, 360), true,
-            EdgeInsets(4, 8, 0, 0), 0, 0, mapOf("source" to "media/background.png"), emptyList())
+        val known =
+            ScreenObjectSnapshot(
+                "image", "background", ScreenObjectSnapshot.Size(640, 360), true,
+                EdgeInsets(4, 8, 0, 0), 0, 0, mapOf("source" to "media/background.png"), emptyList(),
+            )
         val unknown = known.copy(id = "unknown", size = ScreenObjectSnapshot.Size(80, 80), layoutMargin = EdgeInsets(0, 0, 0, 0), elements = mapOf("source" to "media/unknown.png"))
         val pag = known.copy(type = "pag", id = "pag-node", size = ScreenObjectSnapshot.Size(100, 100), layoutMargin = EdgeInsets(0, 0, 0, 0), elements = mapOf("source" to "media/overlay.pag"))
         val lottie = pag.copy(type = "asset", id = "lottie-node", elements = mapOf("source" to "media/animation.json", "format" to "lottie"))
         // Opaque PAG transport bytes, not a claim of PAG decoding support.
         val pagBytes = byteArrayOf(80, 65, 71, 0, 1, 2, 255.toByte())
         val lottieBytes = """{"v":"5.7.4","fr":30,"ip":0,"op":1,"w":1,"h":1,"layers":[]}""".toByteArray()
-        val rights = SceneRights(listOf(
-            SceneAssetRights("background-license", "media/background.png", "背景 🎥", listOf("HaishinKit"), sourceUrl = "https://example.org/background",
-                license = SceneAssetLicense(url = "https://example.org/terms", terms = "Original test image"), modifications = "1×1 test pattern", permissions = permission?.let { mapOf("templateRedistribution" to it) }),
-            SceneAssetRights("pag-license", "media/overlay.pag", "PAG", permissions = mapOf("templateRedistribution" to "denied")),
-            SceneAssetRights("lottie-license", "media/animation.json", "Lottie", license = SceneAssetLicense(terms = "Unresolved condition"), permissions = mapOf("templateRedistribution" to "conditional")),
-            SceneAssetRights("unused-license", "media/unused.bin", permissions = mapOf("templateRedistribution" to "unknown"))
-        ), scene = SceneAttribution("Portable scene / 配置", listOf("Scene Author"), listOf("Scene Owner"),
-            "https://example.org/scene", SceneAssetLicense("CC-BY-4.0", "https://creativecommons.org/licenses/by/4.0/", "Composition only"),
-            "Scene by Scene Author", "Rearranged layers"))
-        return SceneFile(known.copy(type = "container", id = "scene", layoutMargin = EdgeInsets(0, 0, 0, 0), elements = emptyMap(), children = listOf(known, unknown, pag, lottie)),
-            mapOf("background.png" to png, "unknown.png" to unknownPNG, "overlay.pag" to pagBytes, "animation.json" to lottieBytes, "unused.bin" to byteArrayOf(0, 7, 255.toByte())), rights)
+        val rights =
+            SceneRights(
+                listOf(
+                    SceneAssetRights(
+                        "background-license",
+                        "media/background.png",
+                        "背景 🎥",
+                        listOf("HaishinKit"),
+                        sourceUrl = "https://example.org/background",
+                        license = SceneAssetLicense(url = "https://example.org/terms", terms = "Original test image"),
+                        modifications = "1×1 test pattern",
+                        permissions = permission?.let { mapOf("templateRedistribution" to it) },
+                    ),
+                    SceneAssetRights("pag-license", "media/overlay.pag", "PAG", permissions = mapOf("templateRedistribution" to "denied")),
+                    SceneAssetRights("lottie-license", "media/animation.json", "Lottie", license = SceneAssetLicense(terms = "Unresolved condition"), permissions = mapOf("templateRedistribution" to "conditional")),
+                    SceneAssetRights("unused-license", "media/unused.bin", permissions = mapOf("templateRedistribution" to "unknown")),
+                ),
+                scene =
+                    SceneAttribution(
+                        "Portable scene / 配置",
+                        listOf("Scene Author"),
+                        listOf("Scene Owner"),
+                        "https://example.org/scene",
+                        SceneAssetLicense("CC-BY-4.0", "https://creativecommons.org/licenses/by/4.0/", "Composition only"),
+                        "Scene by Scene Author",
+                        "Rearranged layers",
+                    ),
+            )
+        return SceneFile(
+            known.copy(type = "container", id = "scene", layoutMargin = EdgeInsets(0, 0, 0, 0), elements = emptyMap(), children = listOf(known, unknown, pag, lottie)),
+            mapOf("background.png" to png, "unknown.png" to unknownPNG, "overlay.pag" to pagBytes, "animation.json" to lottieBytes, "unused.bin" to byteArrayOf(0, 7, 255.toByte())),
+            rights,
+        )
     }
 
-    private fun assertPreserved(original: SceneFile, restored: SceneFile) {
+    private fun assertPreserved(
+        original: SceneFile,
+        restored: SceneFile,
+    ) {
         assertEquals(original.snapshot, restored.snapshot)
         assertEquals(original.rights, restored.rights)
         assertEquals(original.resources.keys, restored.resources.keys)
@@ -94,9 +129,15 @@ class SceneRightsTest {
     }
 
     @Test fun strictRights() {
-        listOf("""{"assets":[],"scene":{"future":true}}""", """{"assets":[],"scene":{"license":{"future":true}}}""", "{}", """{"assets":[],"future":true}""", """{"assets":[{"id":"a","privateEvidence":"secret"}]}""",
+        listOf(
+            """{"assets":[],"scene":{"future":true}}""",
+            """{"assets":[],"scene":{"license":{"future":true}}}""",
+            "{}",
+            """{"assets":[],"future":true}""",
+            """{"assets":[{"id":"a","privateEvidence":"secret"}]}""",
             """{"assets":[{"id":"a","permissions":{"templateRedistribution":"future"}}]}""",
-            """{"assets":[{"id":"a","license":{"future":true}}]}""").forEach {
+            """{"assets":[{"id":"a","license":{"future":true}}]}""",
+        ).forEach {
             assertThrows(Exception::class.java) { SceneRights.read(it.toByteArray()) }
         }
         assertThrows(Exception::class.java) { SceneRights.read(byteArrayOf(0xff.toByte())) }
@@ -118,13 +159,20 @@ class SceneRightsTest {
     }
 
     @Test fun archiveVersionAndRequiredRights() {
-        fun archive(manifest: String, rights: String?): ByteArray {
+        fun archive(
+            manifest: String,
+            rights: String?,
+        ): ByteArray {
             val bytes = ByteArrayOutputStream()
             ZipOutputStream(bytes).use { zip ->
                 val scene = kotlinx.serialization.json.Json.encodeToString(sample().snapshot.copy(children = emptyList()))
                 val files = mutableMapOf("scene.json" to scene, "manifest.json" to manifest)
                 rights?.let { files["rights.json"] = it }
-                files.forEach { (name, contents) -> zip.putNextEntry(ZipEntry(name)); zip.write(contents.toByteArray()); zip.closeEntry() }
+                files.forEach { (name, contents) ->
+                    zip.putNextEntry(ZipEntry(name))
+                    zip.write(contents.toByteArray())
+                    zip.closeEntry()
+                }
             }
             return bytes.toByteArray()
         }

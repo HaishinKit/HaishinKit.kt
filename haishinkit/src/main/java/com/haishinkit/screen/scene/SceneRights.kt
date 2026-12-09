@@ -10,14 +10,20 @@ data class SceneRights(val assets: List<SceneAssetRights> = emptyList(), val sce
     /** Copyable public attribution including license links and modifications. */
     val credits: String
         get() {
-            val sceneCredit = scene?.let { value ->
-                listOfNotNull(value.title ?: "Scene", value.creators?.joinToString(", "), value.rightsHolders?.joinToString(", "),
-                    value.credit, value.sourceUrl, value.license?.spdxId, value.license?.url, value.license?.terms, value.modifications).joinToString("\n")
-            }
-            val assetCredits = assets.map { asset ->
-                listOfNotNull(asset.title ?: asset.id, asset.creators?.joinToString(", "), asset.rightsHolders?.joinToString(", "),
-                    asset.credit, asset.sourceUrl, asset.license?.spdxId, asset.license?.url, asset.license?.terms, asset.modifications).joinToString("\n")
-            }
+            val sceneCredit =
+                scene?.let { value ->
+                    listOfNotNull(
+                        value.title ?: "Scene", value.creators?.joinToString(", "), value.rightsHolders?.joinToString(", "),
+                        value.credit, value.sourceUrl, value.license?.spdxId, value.license?.url, value.license?.terms, value.modifications,
+                    ).joinToString("\n")
+                }
+            val assetCredits =
+                assets.map { asset ->
+                    listOfNotNull(
+                        asset.title ?: asset.id, asset.creators?.joinToString(", "), asset.rightsHolders?.joinToString(", "),
+                        asset.credit, asset.sourceUrl, asset.license?.spdxId, asset.license?.url, asset.license?.terms, asset.modifications,
+                    ).joinToString("\n")
+                }
             return (listOfNotNull(sceneCredit) + assetCredits).joinToString("\n\n")
         }
 
@@ -43,15 +49,23 @@ data class SceneRights(val assets: List<SceneAssetRights> = emptyList(), val sce
             values.forEach { it?.encodeToByteArray(throwOnInvalidSequence = true) }
         }
         scene?.let { value ->
-            unicode(listOf(value.title, value.sourceUrl, value.credit, value.modifications,
-                value.license?.spdxId, value.license?.url, value.license?.terms) +
-                value.creators.orEmpty() + value.rightsHolders.orEmpty())
+            unicode(
+                listOf(
+                    value.title, value.sourceUrl, value.credit, value.modifications,
+                    value.license?.spdxId, value.license?.url, value.license?.terms,
+                ) +
+                    value.creators.orEmpty() + value.rightsHolders.orEmpty(),
+            )
         }
         require(assets.size <= 256 && assets.map { it.id }.toSet().size == assets.size && assets.all { it.id.isNotEmpty() })
         assets.forEach { asset ->
-            unicode(listOf(asset.id, asset.mediaPath, asset.title, asset.sourceUrl, asset.credit, asset.modifications,
-                asset.license?.spdxId, asset.license?.url, asset.license?.terms) +
-                asset.creators.orEmpty() + asset.rightsHolders.orEmpty())
+            unicode(
+                listOf(
+                    asset.id, asset.mediaPath, asset.title, asset.sourceUrl, asset.credit, asset.modifications,
+                    asset.license?.spdxId, asset.license?.url, asset.license?.terms,
+                ) +
+                    asset.creators.orEmpty() + asset.rightsHolders.orEmpty(),
+            )
             asset.permissions?.forEach { (key, value) ->
                 require(key in setOf("liveStreaming", "monetizedStreaming", "archive", "templateRedistribution", "appBundling"))
                 require(value in setOf("allowed", "denied", "unknown", "conditional"))
