@@ -16,7 +16,6 @@ android {
 
     defaultConfig {
         buildConfigField("boolean", "PAG_AVAILABLE", pagAvailable.toString())
-        if (pagAvailable) ndk { abiFilters.add("arm64-v8a") }
         applicationId = "com.haishinkit.app"
         minSdk = 29
         targetSdk = 37

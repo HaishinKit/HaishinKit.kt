@@ -15,6 +15,15 @@ rootProject.ext["PUBLISH_VERSION"] = "0.17.0"
 
 subprojects {
     apply(plugin = "org.jlleitschuh.gradle.ktlint")
+
+    // Robolectric resolves Android framework JARs at test runtime, outside Gradle's repositories.
+    val robolectricRepository = "robolectric.dependency.repo.url"
+    tasks.withType<Test>().configureEach {
+        systemProperty(
+            robolectricRepository,
+            providers.systemProperty(robolectricRepository).getOrElse("https://repo.maven.apache.org/maven2"),
+        )
+    }
 }
 
 dokka {

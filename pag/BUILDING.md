@@ -14,18 +14,19 @@ the existing scene.
 ## 🛠️ Build and run
 
 1. Install JDK 17+, Android SDK 37, NDK 28.2.13676358 and CMake 3.22.1. Put CMake/Ninja and Node.js on PATH. Follow libpag's dependency setup for the pinned checkout below. If using a symlinked workspace path, use the real path for dependency synchronization.
-2. Build and install:
+2. From the HaishinKit checkout, sync and patch libpag, then build and install:
 
    ```sh
    git clone --branch v4.5.106 --depth 1 https://github.com/Tencent/libpag.git
    PAG_SOURCE="$(cd libpag && pwd -P)"
    npm install -g depsync@1.3.12
    (cd "$PAG_SOURCE" && depsync)
+   patch -d "$PAG_SOURCE" -p1 < pag/patches/libpag-v4.5.106-android.patch
    ./gradlew -PpagSourceDir="$PAG_SOURCE" :app:installDebug
    ```
 
    Put the checkout outside HaishinKit or ignore it locally. The upstream checkout uses Git LFS. See [libpag's build guide](https://github.com/Tencent/libpag/tree/v4.5.106#compiling) for platform requirements.
-3. Open the main HaishinKit app on an arm64 Android 10+ device. In the publishing screen, choose **Add object → PAG** and select a trusted `.pag` file. No asset is bundled.
+3. Open the main HaishinKit app on a supported Android 10+ device or emulator. In the publishing screen, choose **Add object → PAG** and select a trusted `.pag` file. No asset is bundled.
 
 The example compiles the native library and Java bindings from source. Android's `ffavc` and `libavc` software fallbacks are disabled, and upstream prebuilt JNI libraries are not packaged. For a distribution build, audit the actual binary, dependency notices and asset rights separately.
 
@@ -33,12 +34,20 @@ The example compiles the native library and Java bindings from source. Android's
 
 PAG supports the SDR/OpenGL ES composition path only. Select it in Settings before adding a PAG. The object is included in the existing mixer output; actual network delivery and audio synchronization are not verified. PAG audio and saving/restoring PAG documents in scene files are unsupported. The sample limits imports to 16 MiB and source compositions to 4096 px on each axis. It uses a 320 px / 12 fps bitmap bridge to demonstrate the integration, not a zero-copy or production performance path. Some assets requiring a software decoder may fail on a given device. During playback, temporary decode misses retain the last frame; five seconds of sustained failure stops the decoder with an error.
 
-If the pinned upstream vendor tool reports that `vendor_tools/vendor.json`
-is missing, explicitly add `-s "${CMAKE_CURRENT_SOURCE_DIR}"` after
-`/vendor-build` in both vendor-build invocations in the standalone libpag
-checkout's `third_party/vendor_tools/vendor.cmake` and
-`third_party/tgfx/third_party/vendor_tools/vendor.cmake`. This is a path
-workaround; it does not change the runtime code.
+The patch enables 32-bit x86 in both vendored build tools, passes the source
+directory explicitly, and disables Highway's standalone tests during the library
+build. Apply it to a fresh dependency checkout after `depsync`.
+
+## 📦 Build the release AAR
+
+```sh
+./gradlew -PpagSourceDir="$PAG_SOURCE" :pag:assembleRelease
+unzip -Z1 pag/build/outputs/aar/pag-release.aar | grep '^jni/[^/]*/libpag\.so$'
+```
+
+PAG CI checks the AAR for `libpag.so` under `arm64-v8a`, `armeabi-v7a`, `x86`,
+and `x86_64`. Run the device tests below to check decoding and rendering on a
+particular device or emulator.
 
 ## ✅ Verification
 
