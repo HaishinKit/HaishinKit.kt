@@ -1,5 +1,7 @@
 package com.haishinkit.screen.scene
 
+import com.haishinkit.screen.ScreenObject
+import com.haishinkit.screen.ScreenObjectContainer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -9,6 +11,7 @@ import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.text.Normalizer
+import java.util.IdentityHashMap
 import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -33,6 +36,71 @@ class SceneFile(
         private val rightsJSON = Json { encodeDefaults = true; explicitNulls = false }
         private const val MAXIMUM_JSON_BYTES: Int = 4 * 1024 * 1024
         private const val MAXIMUM_ARCHIVE_BYTES: Int = MAXIMUM_RESOURCE_BYTES + 8 * 1024 * 1024
+
+        /** Captures a live hierarchy and collects each SceneResourceProvider contribution.
+         * Equal filenames/bytes and asset IDs/declarations are deduplicated; conflicts fail.
+         * @param screenObject Root to capture on its owning thread, serialized with state edits.
+         * @param resources Loaded/additional bytes to retain, including unsupported resources.
+         * @param rights Composition authorship and loaded/additional declarations to retain.
+         * @return A detached scene for write(), without per-type resource collection.
+         * @throws IllegalArgumentException For conflicts, cycles, invalid paths/rights or limits.
+         * Provider exceptions propagate. Callbacks must not mutate the hierarchy. Capture does
+         * not inspect arbitrary fields or fetch URLs. Pass loaded resources/rights for imports.
+         */
+        fun capture(
+            screenObject: ScreenObject,
+            resources: Map<String, ByteArray> = emptyMap(),
+            rights: SceneRights = SceneRights(),
+        ): SceneFile {
+            val media = mutableMapOf<String, ByteArray>()
+            val assets = mutableListOf<SceneAssetRights>()
+            val byID = mutableMapOf<String, SceneAssetRights>()
+            val visited = IdentityHashMap<ScreenObject, Boolean>()
+            var total = 0
+            fun mergeMedia(contribution: Map<String, ByteArray>) {
+                contribution.forEach { (name, bytes) ->
+                    val existing = media[name]
+                    if (existing != null) {
+                        require(existing.contentEquals(bytes)) { "Conflicting scene resource: $name" }
+                    } else {
+                        require(media.size < 256 && bytes.size <= MAXIMUM_RESOURCE_BYTES - total) { "Scene resources exceed limits." }
+                        total += bytes.size
+                        media[name] = bytes.copyOf()
+                    }
+                }
+            }
+            fun detached(asset: SceneAssetRights): SceneAssetRights = asset.copy(
+                creators = asset.creators?.toList(), rightsHolders = asset.rightsHolders?.toList(), permissions = asset.permissions?.toMap(),
+            )
+            rights.assets.forEach { original ->
+                val asset = detached(original)
+                require(!byID.containsKey(asset.id)) { "Duplicate base asset ID." }
+                byID[asset.id] = asset
+                assets.add(asset)
+            }
+            mergeMedia(resources)
+            fun visit(objectValue: ScreenObject) {
+                require(visited.put(objectValue, true) == null) { "Cyclic or repeated scene object." }
+                if (objectValue is SceneResourceProvider) {
+                    val contribution = objectValue.sceneResources()
+                    mergeMedia(contribution.resources)
+                    contribution.assets.forEach { original ->
+                        val asset = detached(original)
+                        val existing = byID[asset.id]
+                        if (existing != null) {
+                            require(existing == asset) { "Conflicting scene asset: ${asset.id}" }
+                        } else {
+                            byID[asset.id] = asset
+                            assets.add(asset)
+                        }
+                    }
+                }
+                if (objectValue is ScreenObjectContainer) objectValue.getChildren().forEach { visit(it) }
+            }
+            visit(screenObject)
+            val scene = rights.scene?.let { it.copy(creators = it.creators?.toList(), rightsHolders = it.rightsHolders?.toList()) }
+            return SceneFile(ScreenObjectSnapshotFactory().create(screenObject), media.toMap(), SceneRights(assets.toList(), scene))
+        }
 
         /** Reads the shared ZIP, or a standalone snapshot JSON without external resources. */
         fun read(bytes: ByteArray): SceneFile {

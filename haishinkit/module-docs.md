@@ -1104,13 +1104,35 @@ they do not yet retain them. Use the library APIs for 0.2.0 rights workflows; no
 editor is introduced here.
 
 
-A scene can contain application-defined ScreenObjects, not just built-in types.
-For a hypothetical TimerScreenObject, serialize `type = "example.timer"` with
-application-defined elements such as `mode = "countdown"` / `"countup"` and
-`clockImage = "media/clock.png"`, then supply `mapOf("clock.png" to clockPNG)` in
-SceneFile resources. These are illustrative custom fields, not a built-in renderer.
-The library preserves the node and all supplied bytes even without understanding
-the custom type. Unsupported runtime objects retain their original snapshot.
-On resave, pass the loaded resources and rights through. The API does not scan live
-custom object fields or fetch dependencies from ledger entries. The format draft
-includes a downloadable custom-timers.scene with its original clock illustration.
+A custom ScreenObject implements SceneResourceProvider and returns SceneResources
+with its media bytes and optional asset declarations. Its elements serialize state and
+media/<filename> references. The app calls SceneFile.capture(root, rights = authorship)
+and then write(); it does not switch on node types or gather per-type resources.
+
+```kotlin
+class TimerScreenObject(private val clockPNG: ByteArray) : ScreenObject("timer"), SceneResourceProvider {
+    override val type = "example.timer"
+    override var elements = mapOf("mode" to "countdown", "clockImage" to "media/clock.png")
+    override fun sceneResources() = SceneResources(
+        resources = mapOf("clock.png" to clockPNG),
+        assets = listOf(SceneAssetRights("clock-face", "media/clock.png"))
+    )
+}
+val file = SceneFile.capture(root, rights = sceneAuthorship)
+val bytes = file.write(includeCredits = true)
+```
+
+Capture visits the root and all container descendants, invoking each provider once.
+Call it on the hierarchy's owning thread, serialized with state edits. Synchronous
+providers return prepared bytes and must not mutate the tree. Contributions are copied
+away from provider-owned byte arrays, maps and lists. Same name/same bytes and same
+asset ID/same declaration are deduplicated; conflicts, invalid paths/aliases, provider
+failures, cycles and limits abort. Providers choose stable archive-wide names; capture
+does not rename custom references. All media types and permission states are preserved.
+Scene authorship remains in SceneRights.scene, separate from provider asset declarations.
+
+The contract is opt-in; capture does not introspect arbitrary fields or fetch URLs for
+non-provider objects. Pass loaded resources/rights as the base when recapturing imported
+unsupported objects. The custom-timers.scene attachment is also generated from actual
+provider objects in both SDKs, with the clock supplied by the objects rather than app-side
+collection. The timer fields are illustrative, not a built-in timer renderer.
