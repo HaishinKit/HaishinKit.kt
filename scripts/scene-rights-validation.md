@@ -103,3 +103,12 @@ Swift/Kotlinそれぞれproviderオブジェクトから生成した時計画像
 
 DocC、Dokka、英日RFCXMLの再生成が成功。ローカルブラウザーで仕様表示を確認。フルCI・実機描画・アプリUI統合は未実施。改ざん検知は引き続き次版以降。公開・push・PRは実施していない。
 
+
+## 2026-12-09 PR前の最終検証
+
+Swift実行コード `81c0ccec` の関連44テスト、外部providerサンプル、macOS取り込みアダプター、DocC生成が成功。Kotlin `d7a01548` の関連42テスト、ktlint、Dokka生成が成功。独立レビュー3回の指摘を反映し、最終回後の修正は回帰テストで検証したが、追加の独立レビューは行っていない。
+
+PR準備でGSRの別作業履歴を分離し、最新origin/main `e8d71454` 上へ.sceneだけを載せ直した。新しい実装SHAは `50b410f9`。SceneFile/Rights/Resourcesとライブラリーテストの内容が `d7a01548` と同一であることをdiffで確認。PAGサンプルの既存テストと権利保持のガードテストを両方維持して競合解消し、関連ライブラリー42件、SampleSceneFilesTest 23件、haishinkitのktlintCheckが再度成功した。
+
+最終修正は既存APIシグネチャ、未知権利の厳密処理、UTF-8／結合文字、エンコード後上限、大きなJSONの保持、ライブ子要素の位置・親追従サイズを扱う。重複JSONキー、およびNFC後に衝突するelementsキーは仕様の対応範囲外とした。
+Swift/Kotlinの最終公開APIで実.sceneのルートJSON・台帳・全media bytes（Lottie JSONもbytes比較）・CREDITSの一致を再確認。実機描画、アプリimport→edit→export、PAG/Lottie再生、フルCIは未検証。
