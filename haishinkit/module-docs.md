@@ -178,6 +178,8 @@ original snapshots, including visibility intent and subtrees, when captured agai
 
 ## Portable scene files
 
+Use `SceneFile.read` and `SceneRights.read` for wire input. Generic serializer defaults are not the file-validation entry point; in particular, the dedicated rights reader requires the assets array.
+
 [SceneFile][com.haishinkit.screen.scene.SceneFile] reads and writes `.scene` ZIP
 files shared with Apple platforms. The ZIP contains camelCase `scene.json` (a snapshot without
 an envelope), `manifest.json` (`{"format":"haishinkit.scene","version":"0.2.0"}`), required `rights.json` (at least `{"assets":[]}`), and flat

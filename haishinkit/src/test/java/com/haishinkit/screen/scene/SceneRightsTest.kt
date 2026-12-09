@@ -22,7 +22,24 @@ class SceneRightsTest {
         assertEquals(rights, restored.rights)
     }
 
+    @Test fun rejectsUnpairedSurrogatesAndPreservesLargeSlashTerms() {
+        for (json in listOf("""{"assets":[{"id":"\uD800"},{"id":"?"}]}""",
+            """{"assets":[],"scene":{"credit":"\uDFFF"}}""")) {
+            assertThrows(Exception::class.java) { SceneRights.read(json.toByteArray()) }
+        }
+        assertThrows(Exception::class.java) {
+            SceneFile(sample().snapshot, sample().resources, SceneRights(listOf(SceneAssetRights("a", title = "\uD800"))))
+        }
+        val rights = SceneRights(listOf(SceneAssetRights("slash", license = SceneAssetLicense(terms = "/".repeat(2_100_000)))))
+        val file = SceneFile(sample().snapshot.copy(children = emptyList()), rights = rights)
+        val bytes = file.write()
+        assertEquals(rights, SceneFile.read(bytes).rights)
+        File("build/scene-interop").mkdirs()
+        File("build/scene-interop/slash-heavy-kotlin.scene").writeBytes(bytes)
+    }
+
     private fun sample(permission: String? = null): SceneFile {
+
 
         val png = javaClass.getResourceAsStream("/scene-rights.png")!!.readBytes()
         val unknownPNG = javaClass.getResourceAsStream("/scene-rights-private.png")!!.readBytes()

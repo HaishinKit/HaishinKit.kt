@@ -39,8 +39,19 @@ data class SceneRights(val assets: List<SceneAssetRights> = emptyList(), val sce
     }
 
     private fun validateDeclarations() {
+        fun unicode(values: List<String?>) {
+            values.forEach { it?.encodeToByteArray(throwOnInvalidSequence = true) }
+        }
+        scene?.let { value ->
+            unicode(listOf(value.title, value.sourceUrl, value.credit, value.modifications,
+                value.license?.spdxId, value.license?.url, value.license?.terms) +
+                value.creators.orEmpty() + value.rightsHolders.orEmpty())
+        }
         require(assets.size <= 256 && assets.map { it.id }.toSet().size == assets.size && assets.all { it.id.isNotEmpty() })
         assets.forEach { asset ->
+            unicode(listOf(asset.id, asset.mediaPath, asset.title, asset.sourceUrl, asset.credit, asset.modifications,
+                asset.license?.spdxId, asset.license?.url, asset.license?.terms) +
+                asset.creators.orEmpty() + asset.rightsHolders.orEmpty())
             asset.permissions?.forEach { (key, value) ->
                 require(key in setOf("liveStreaming", "monetizedStreaming", "archive", "templateRedistribution", "appBundling"))
                 require(value in setOf("allowed", "denied", "unknown", "conditional"))

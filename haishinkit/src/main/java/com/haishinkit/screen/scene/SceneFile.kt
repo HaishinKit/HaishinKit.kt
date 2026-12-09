@@ -288,7 +288,7 @@ class SceneFile(
                 "scene.json" to snapshotJSON,
                 "manifest.json" to Json.encodeToString(Manifest("haishinkit.scene", "0.2.0")).toByteArray(Charsets.UTF_8),
             )
-        val rightsBytes = rightsJSON.encodeToString(rights).toByteArray(Charsets.UTF_8)
+        val rightsBytes = rightsJSON.encodeToString(rights).encodeToByteArray(throwOnInvalidSequence = true)
         require(rightsBytes.size <= MAXIMUM_JSON_BYTES)
         files["rights.json"] = rightsBytes
         if (includeCredits) {
