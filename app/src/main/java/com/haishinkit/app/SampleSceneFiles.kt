@@ -163,6 +163,7 @@ internal class SampleSceneFiles(private val context: Context) {
     }
 
     internal fun prepare(file: SceneFile): Loaded {
+        require(file.rights.assets.isEmpty() && file.rights.scene == null) { "This editor cannot yet retain rights ledgers. Use the SceneFile library API to preserve this file." }
         require(file.resources.values.sumOf { it.size.toLong() } <= MAXIMUM_FILE_BYTES) { "Sample scene resources must be 32 MiB or smaller." }
         val root = file.snapshot
         require(root.type == "screen" || root.type == "container") { "Choose a scene with a screen or container root." }

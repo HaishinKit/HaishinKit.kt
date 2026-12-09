@@ -18,6 +18,19 @@ import java.util.zip.ZipOutputStream
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class SceneFileTest {
+    @Test fun unknownTimerRendererKeepsOriginalSnapshot() {
+        val file = SceneFile.read(javaClass.getResourceAsStream("/custom-timers.scene")!!.readBytes())
+        val original = file.snapshot.children[0]
+        val objectValue = ScreenObjectFactory().create(original)
+        assertFalse(objectValue.isVisible)
+        val recaptured = ScreenObjectSnapshotFactory().create(objectValue)
+        assertEquals(original, recaptured)
+        val returned = SceneFile.read(SceneFile(recaptured, file.resources, file.rights).write())
+        assertEquals(original, returned.snapshot)
+        assertEquals(file.rights, returned.rights)
+        assertArrayEquals(file.resources["clock.png"], returned.resources["clock.png"])
+    }
+
     @Test fun archiveRoundTripKeepsLayoutAndOpaqueResources() {
         val original = SceneFile(fixture(), mapOf("movie.bin" to byteArrayOf(0, 1, 2, 3)))
         val encoded = original.write()

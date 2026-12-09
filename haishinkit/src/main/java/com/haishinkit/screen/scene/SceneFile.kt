@@ -1,12 +1,18 @@
 package com.haishinkit.screen.scene
 
+import com.haishinkit.screen.NullScreenObject
+import com.haishinkit.screen.ScreenObject
+import com.haishinkit.screen.ScreenObjectContainer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.text.Normalizer
+import java.util.IdentityHashMap
 import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -22,20 +28,123 @@ import java.util.zip.ZipOutputStream
 class SceneFile(
     snapshot: ScreenObjectSnapshot,
     val resources: Map<String, ByteArray> = emptyMap(),
+    val rights: SceneRights,
 ) {
     val snapshot: ScreenObjectSnapshot = portable(snapshot, resources)
 
     companion object {
         const val MAXIMUM_RESOURCE_BYTES: Int = 128 * 1024 * 1024
+        private val rightsJSON =
+            Json {
+                encodeDefaults = true
+                explicitNulls = false
+            }
         private const val MAXIMUM_JSON_BYTES: Int = 4 * 1024 * 1024
         private const val MAXIMUM_ARCHIVE_BYTES: Int = MAXIMUM_RESOURCE_BYTES + 8 * 1024 * 1024
+
+        /** Captures a live hierarchy and collects each SceneResourceProvider contribution.
+         * Equal filenames/bytes and asset IDs/declarations are deduplicated; conflicts fail.
+         * Live child frame origins are folded into portable margins without changing parent-fill sizes.
+         * @param screenObject Root to capture on its owning thread, serialized with state edits.
+         * @param resources Loaded/additional bytes to retain, including unsupported resources.
+         * @param rights Composition authorship and loaded/additional declarations to retain.
+         * @return A detached scene for write(), without per-type resource collection.
+         * @throws IllegalArgumentException For conflicts, cycles, invalid paths/rights or limits.
+         * Provider exceptions propagate. Callbacks must not mutate the hierarchy. Capture does
+         * not inspect arbitrary fields or fetch URLs. Pass loaded resources/rights for imports.
+         */
+        fun capture(
+            screenObject: ScreenObject,
+            resources: Map<String, ByteArray> = emptyMap(),
+            rights: SceneRights = SceneRights(),
+        ): SceneFile {
+            val media = mutableMapOf<String, ByteArray>()
+            val assets = mutableListOf<SceneAssetRights>()
+            val byID = mutableMapOf<String, SceneAssetRights>()
+            val visited = IdentityHashMap<ScreenObject, Boolean>()
+            var total = 0
+
+            fun mergeMedia(contribution: Map<String, ByteArray>) {
+                contribution.forEach { (name, bytes) ->
+                    val existing = media[name]
+                    if (existing != null) {
+                        require(existing.contentEquals(bytes)) { "Conflicting scene resource: $name" }
+                    } else {
+                        require(media.size < 256 && bytes.size <= MAXIMUM_RESOURCE_BYTES - total) { "Scene resources exceed limits." }
+                        total += bytes.size
+                        media[name] = bytes.copyOf()
+                    }
+                }
+            }
+
+            fun detached(asset: SceneAssetRights): SceneAssetRights =
+                asset.copy(
+                    creators = asset.creators?.toList(),
+                    rightsHolders = asset.rightsHolders?.toList(),
+                    permissions = asset.permissions?.toMap(),
+                )
+            rights.assets.forEach { original ->
+                val asset = detached(original)
+                require(!byID.containsKey(asset.id)) { "Duplicate base asset ID." }
+                byID[asset.id] = asset
+                assets.add(asset)
+            }
+            mergeMedia(resources)
+
+            fun visit(objectValue: ScreenObject) {
+                require(visited.put(objectValue, true) == null) { "Cyclic or repeated scene object." }
+                if (objectValue is SceneResourceProvider) {
+                    val contribution = objectValue.sceneResources()
+                    mergeMedia(contribution.resources)
+                    contribution.assets.forEach { original ->
+                        val asset = detached(original)
+                        val existing = byID[asset.id]
+                        if (existing != null) {
+                            require(existing == asset) { "Conflicting scene asset: ${asset.id}" }
+                        } else {
+                            byID[asset.id] = asset
+                            assets.add(asset)
+                        }
+                    }
+                }
+                if (objectValue is ScreenObjectContainer) objectValue.getChildren().forEach { visit(it) }
+            }
+            visit(screenObject)
+            val scene = rights.scene?.let { it.copy(creators = it.creators?.toList(), rightsHolders = it.rightsHolders?.toList()) }
+
+            fun positions(
+                value: ScreenObject,
+                node: ScreenObjectSnapshot,
+                isRoot: Boolean,
+            ): ScreenObjectSnapshot {
+                if (value is NullScreenObject) return node
+                val margin = node.layoutMargin.copy()
+                if (!isRoot && value.horizontalAlignment == ScreenObject.HORIZONTAL_ALIGNMENT_LEFT) {
+                    margin.left += value.frame.left
+                    if (value.frame.width() <= 0) margin.right -= value.frame.left
+                }
+                if (!isRoot && value.verticalAlignment == ScreenObject.VERTICAL_ALIGNMENT_TOP) {
+                    margin.top += value.frame.top
+                    if (value.frame.height() <= 0) margin.bottom -= value.frame.top
+                }
+                val children =
+                    if (value is ScreenObjectContainer) {
+                        value.getChildren().zip(node.children) { child, snapshot -> positions(child, snapshot, false) }
+                    } else {
+                        node.children
+                    }
+                return node.copy(layoutMargin = margin, children = children)
+            }
+            val snapshot = positions(screenObject, ScreenObjectSnapshotFactory().create(screenObject), true)
+            return SceneFile(snapshot, media.toMap(), SceneRights(assets.toList(), scene))
+        }
 
         /** Reads the shared ZIP, or a standalone snapshot JSON without external resources. */
         fun read(bytes: ByteArray): SceneFile {
             require(bytes.size <= MAXIMUM_ARCHIVE_BYTES) { "Scene file exceeds its size limit." }
             if (bytes.size < 2 || bytes[0] != 0x50.toByte() || bytes[1] != 0x4b.toByte()) {
                 require(bytes.size <= MAXIMUM_JSON_BYTES)
-                return SceneFile(Json.decodeFromString<ScreenObjectSnapshot>(bytes.toString(Charsets.UTF_8)))
+                return SceneFile(Json.decodeFromString<ScreenObjectSnapshot>(bytes.decodeToString(throwOnInvalidSequence = true)))
             }
             val directory = directory(bytes)
             val files = mutableMapOf<String, ByteArray>()
@@ -55,12 +164,12 @@ class SceneFile(
                         continue
                     }
                     require(
-                        entry.name == "scene.json" || entry.name == "manifest.json" ||
+                        entry.name == "scene.json" || entry.name == "manifest.json" || entry.name == "rights.json" || entry.name == "CREDITS.txt" ||
                             (entry.name.startsWith("media/") && validName(entry.name.removePrefix("media/"))),
                     ) { "Invalid scene entry." }
                     val limit =
                         when (entry.name) {
-                            "scene.json" -> MAXIMUM_JSON_BYTES
+                            "scene.json", "rights.json", "CREDITS.txt" -> MAXIMUM_JSON_BYTES
                             "manifest.json" -> 65536
                             else -> MAXIMUM_RESOURCE_BYTES - resourceBytes
                         }
@@ -83,14 +192,22 @@ class SceneFile(
             require(names == directory.keys) { "Missing ZIP entries." }
             val json = requireNotNull(files.remove("scene.json")) { "Missing scene.json." }
             require(json.size <= MAXIMUM_JSON_BYTES)
+            var modern = false
             files.remove("manifest.json")?.let {
                 require(it.size <= 65536)
-                val manifest = Json.decodeFromString<Manifest>(it.toString(Charsets.UTF_8))
-                require(manifest.format == "haishinkit.scene" && manifest.version == 1) { "Unsupported scene version." }
+                val manifest = Json.parseToJsonElement(it.decodeToString(throwOnInvalidSequence = true)).jsonObject
+                require(manifest["format"]?.jsonPrimitive?.content == "haishinkit.scene")
+                val version = manifest["version"]?.jsonPrimitive
+                modern = version?.isString == true && version.content == "0.2.0"
+                require(modern || (version?.isString == false && version.content == "1")) { "Unsupported scene version." }
             }
+            require(!modern || files.containsKey("rights.json")) { "Missing rights.json." }
+            val rights = files.remove("rights.json")?.let { SceneRights.read(it) } ?: SceneRights()
+            files.remove("CREDITS.txt")
             return SceneFile(
-                Json.decodeFromString<ScreenObjectSnapshot>(json.toString(Charsets.UTF_8)),
+                Json.decodeFromString<ScreenObjectSnapshot>(json.decodeToString(throwOnInvalidSequence = true)),
                 files.mapKeys { it.key.removePrefix("media/") },
+                rights,
             )
         }
 
@@ -172,6 +289,7 @@ class SceneFile(
     }
 
     init {
+        rights.validate(resources)
         require(resources.keys.map { caseKey(it) }.toSet().size == resources.size) { "Colliding resource names." }
         require(resources.size <= 256 && resources.keys.all { validName(it) }) { "Invalid scene resource names." }
         require(resources.values.sumOf { it.size.toLong() } <= MAXIMUM_RESOURCE_BYTES) { "Scene resources exceed 128 MB." }
@@ -188,17 +306,35 @@ class SceneFile(
         validate(this.snapshot)
     }
 
-    /** Writes a portable scene file with ZIP DEFLATE entries. */
-    fun write(): ByteArray {
-        val validated = SceneFile(snapshot, resources.toMap())
+    /** Creates a scene with an empty ledger, retaining the original JVM constructor signatures. */
+    constructor(snapshot: ScreenObjectSnapshot, resources: Map<String, ByteArray> = emptyMap()) :
+        this(snapshot, resources, SceneRights())
+
+    /** Saves a portable 0.2.0 scene, preserving all supplied media, nodes and rights.
+     * Permissions never filter media or replace nodes, including PAG, Lottie and unsupported media.
+     * Playback support is separate. includeCredits generates UTF-8 attribution from the same ledger. */
+    fun write(): ByteArray = write(false)
+
+    /** Saves the scene with optional generated credits from the public ledger. */
+    fun write(includeCredits: Boolean): ByteArray {
+        val validated = SceneFile(snapshot, resources.toMap(), rights)
         val snapshotJSON = Json.encodeToString(validated.snapshot).toByteArray(Charsets.UTF_8)
         require(snapshotJSON.size <= MAXIMUM_JSON_BYTES)
         val files =
             mutableMapOf(
                 "scene.json" to snapshotJSON,
-                "manifest.json" to Json.encodeToString(Manifest("haishinkit.scene", 1)).toByteArray(Charsets.UTF_8),
+                "manifest.json" to Json.encodeToString(Manifest("haishinkit.scene", "0.2.0")).toByteArray(Charsets.UTF_8),
             )
+        val rightsBytes = rightsJSON.encodeToString(rights).encodeToByteArray(throwOnInvalidSequence = true)
+        require(rightsBytes.size <= MAXIMUM_JSON_BYTES)
+        files["rights.json"] = rightsBytes
+        if (includeCredits) {
+            val credits = rights.credits.toByteArray(Charsets.UTF_8)
+            require(credits.size <= MAXIMUM_JSON_BYTES)
+            files["CREDITS.txt"] = credits
+        }
         for ((name, data) in validated.resources) files["media/$name"] = data
+        require(files.values.sumOf { it.size.toLong() } <= MAXIMUM_ARCHIVE_BYTES)
         val output = ByteArrayOutputStream()
         ZipOutputStream(output).use { zip ->
             for ((name, data) in files.toSortedMap()) {
@@ -212,4 +348,4 @@ class SceneFile(
 }
 
 @Serializable
-private data class Manifest(val format: String, val version: Int)
+private data class Manifest(val format: String, val version: String)

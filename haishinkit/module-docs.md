@@ -178,11 +178,13 @@ original snapshots, including visibility intent and subtrees, when captured agai
 
 ## Portable scene files
 
+Use `SceneFile.read` and `SceneRights.read` for wire input. Generic serializer defaults are not the file-validation entry point; in particular, the dedicated rights reader requires the assets array.
+
 [SceneFile][com.haishinkit.screen.scene.SceneFile] reads and writes `.scene` ZIP
 files shared with Apple platforms. The ZIP contains camelCase `scene.json` (a snapshot without
-an envelope), `manifest.json` (`{"format":"haishinkit.scene","version":1}`), and flat
+an envelope), `manifest.json` (`{"format":"haishinkit.scene","version":"0.2.0"}`), required `rights.json` (at least `{"assets":[]}`), and flat
 `media/<filename>` entries. STORE and DEFLATE archives, including Java data descriptors, are
-supported; standalone snapshot JSON is accepted without external media.
+supported. Integer version 1 is a legacy read path; standalone snapshot JSON is accepted without external media.
 
 ```kotlin
 val archive = SceneFile(snapshot, mapOf("overlay.png" to imageBytes))
@@ -1059,3 +1061,80 @@ mixer.attachAudio(0, signal.audioSource).getOrThrow()
 
 The sample selects this source through the same visible UI and debug MCP controls,
 and can record it to MP4 for reuse by independent FFmpeg/OBS peers.
+
+
+### Portable scenes and rights (development)
+
+`SceneFile.write(includeCredits = false)` is the single portable 0.2.0 save API. It
+preserves the complete snapshot, every supplied resource and every rights entry,
+including unreferenced media, PAG, Lottie JSON and unknown node types. Permissions
+never remove media or create replacement nodes, even when denied, unknown or conditional.
+The receiver's playback capabilities are a separate concern. External URLs and linked
+animation images/fonts are not fetched automatically; callers supply all required bytes.
+
+`rights.json` is required, using `{"assets":[]}` when empty. Legacy integer version 1
+(0.1.0), manifestless legacy ZIPs and resource-free standalone JSON remain readable.
+Unknown versions or rights fields/permission values fail instead of being discarded.
+Pass the loaded rights and resources into any reconstructed SceneFile. Ledger asset
+IDs need not equal node IDs; mediaPath references a packaged resource.
+
+The optional SceneRights.scene / SceneAttribution records title, creators,
+rightsHolders, sourceUrl, license, credit and modifications for the composition.
+All fields are optional, and scene-only attribution with an empty assets array is valid.
+Its license never overrides individual asset licenses. Credits list the scene first.
+
+Rights are descriptive metadata, not DRM, tamper prevention, a legal guarantee or
+redistribution enforcement. Signatures and detection of extracted/repacked media changes
+are deferred; ZIP CRC checks do not establish an author-approved original. Saving or copying does not grant permission. Applications
+present declarations and obtain any necessary confirmations. No permission is inferred
+from license names alone. The API preserves metadata without URL/text sanitization;
+keep credentials and private evidence outside portable archives.
+
+The root assets array and unique nonempty asset IDs are required; other fields are
+optional. liveStreaming, monetizedStreaming, archive, templateRedistribution and
+appBundling accept allowed/denied/unknown/conditional. Missing means unknown; conditions
+belong in license.terms. All states are preserved without affecting saved media.
+Custom license URLs/terms survive without an SPDX ID. rights.credits and optional
+CREDITS.txt derive from the same ledger, including license links and modifications.
+
+Limits: 256 assets/media files, 128 MiB total media, 4 MiB each snapshot/rights/credits,
+64 KiB manifest, 260 ZIP entries, 136 MiB ZIP. Compare expanded entry names, JSON and
+media bytes for interoperability, not compression output.
+
+The existing sample editors explicitly reject imports with nonempty ledgers because
+they do not yet retain them. Use the library APIs for 0.2.0 rights workflows; no rights
+editor is introduced here.
+
+
+A custom ScreenObject implements SceneResourceProvider and returns SceneResources
+with its media bytes and optional asset declarations. Its elements serialize state and
+media/<filename> references. The app calls SceneFile.capture(root, rights = authorship)
+and then write(); it does not switch on node types or gather per-type resources.
+
+```kotlin
+class TimerScreenObject(private val clockPNG: ByteArray) : ScreenObject("timer"), SceneResourceProvider {
+    override val type = "example.timer"
+    override var elements = mapOf("mode" to "countdown", "clockImage" to "media/clock.png")
+    override fun sceneResources() = SceneResources(
+        resources = mapOf("clock.png" to clockPNG),
+        assets = listOf(SceneAssetRights("clock-face", "media/clock.png"))
+    )
+}
+val file = SceneFile.capture(root, rights = sceneAuthorship)
+val bytes = file.write(includeCredits = true)
+```
+
+Capture visits the root and all container descendants, invoking each provider once.
+Call it on the hierarchy's owning thread, serialized with state edits. Synchronous
+providers return prepared bytes and must not mutate the tree. Contributions are copied
+away from provider-owned byte arrays, maps and lists. Same name/same bytes and same
+asset ID/same declaration are deduplicated; conflicts, invalid paths/aliases, provider
+failures, cycles and limits abort. Providers choose stable archive-wide names; capture
+does not rename custom references. All media types and permission states are preserved.
+Scene authorship remains in SceneRights.scene, separate from provider asset declarations.
+
+The contract is opt-in; capture does not introspect arbitrary fields or fetch URLs for
+non-provider objects. Pass loaded resources/rights as the base when recapturing imported
+unsupported objects. The custom-timers.scene attachment is also generated from actual
+provider objects in both SDKs, with the clock supplied by the objects rather than app-side
+collection. The timer fields are illustrative, not a built-in timer renderer.
