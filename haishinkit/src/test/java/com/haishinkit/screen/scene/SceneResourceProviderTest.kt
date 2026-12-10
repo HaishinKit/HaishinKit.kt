@@ -88,6 +88,17 @@ class SceneResourceProviderTest {
         assertEquals(expectedFill, restoredChild.getChildren()[0].bounds)
     }
 
+    @Test fun capturesMultipleRootsWithoutMergingTheirDeclarations() {
+        val first = Timer("first", contribution(clock(), "First"))
+        val second = Timer("second", contribution(clock(), "Second"))
+        val collection = SceneCollection(listOf(SceneFile.capture(first), SceneFile.capture(second)), 1)
+        val bytes = collection.write()
+        val restored = SceneCollection.read(bytes)
+        assertEquals(listOf("First", "Second"), restored.scenes.map { it.rights.assets[0].title })
+        assertEquals(listOf("clock-face", "clock-face"), restored.scenes.map { it.rights.assets[0].id })
+        assertEquals(1, SceneFile.readArchive(bytes).keys.count { it.startsWith("media/") })
+    }
+
     @Test fun collectsNestedProvidersAndPreservesBaseContent() {
         val packet = contribution(clock())
         val first = Timer("first", packet)
