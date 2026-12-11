@@ -155,7 +155,7 @@ class SceneFile(
                 SceneCollection.checkedJson(bytes)
                 return SceneFile(Json.decodeFromString<ScreenObjectSnapshot>(bytes.decodeToString(throwOnInvalidSequence = true)))
             }
-            val files = readArchive(bytes).toMutableMap()
+            val files = readArchive(bytes, maximumResourceBytes).toMutableMap()
             if (SceneCollection.isCollection(files)) {
                 val collection = SceneCollection.fromFiles(files, maximumResourceBytes, singleScene = true)
                 require(collection.scenes.size == 1) { "Use SceneCollection.read for multiple scenes." }
@@ -183,7 +183,11 @@ class SceneFile(
             )
         }
 
-        internal fun readArchive(bytes: ByteArray): Map<String, ByteArray> {
+        internal fun readArchive(
+            bytes: ByteArray,
+            maximumResourceBytes: Int = MAXIMUM_RESOURCE_BYTES,
+        ): Map<String, ByteArray> {
+            require(maximumResourceBytes in 0..MAXIMUM_RESOURCE_BYTES)
             require(bytes.size <= MAXIMUM_ARCHIVE_BYTES)
             val directory = directory(bytes)
             val files = mutableMapOf<String, ByteArray>()
@@ -211,7 +215,7 @@ class SceneFile(
                             "scene.json" -> 8 * 1024 * 1024
                             "rights.json", "CREDITS.txt" -> MAXIMUM_JSON_BYTES
                             "manifest.json" -> 65536
-                            else -> MAXIMUM_RESOURCE_BYTES - resourceBytes
+                            else -> maximumResourceBytes - resourceBytes
                         }
                     require(declared.size <= limit.toLong()) { "Scene entry exceeds its size limit." }
                     val data = ByteArray(declared.size.toInt())

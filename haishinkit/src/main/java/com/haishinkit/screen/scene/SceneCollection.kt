@@ -120,7 +120,7 @@ class SceneCollection(scenes: List<SceneFile>, val selectedIndex: Int = 0) {
             require(maximumResourceBytes in 0..SceneFile.MAXIMUM_RESOURCE_BYTES)
 
             if (bytes.size >= 2 && bytes[0] == 0x50.toByte() && bytes[1] == 0x4b.toByte()) {
-                val files = SceneFile.readArchive(bytes)
+                val files = SceneFile.readArchive(bytes, maximumResourceBytes)
                 if (isCollection(files)) return fromFiles(files, maximumResourceBytes)
             }
             return SceneCollection(listOf(SceneFile.read(bytes, maximumResourceBytes)))

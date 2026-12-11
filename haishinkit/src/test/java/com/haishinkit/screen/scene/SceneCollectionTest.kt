@@ -149,6 +149,36 @@ class SceneCollectionTest {
         assertThrows(IllegalArgumentException::class.java) { SceneFile.read(legacy, 100) }
     }
 
+    @Test fun callerBudgetIsAppliedBeforeZIPAllocations() {
+        val original = SceneFile.readArchive(SceneCollection(listOf(scene("allocation"))).write())
+        val output = ByteArrayOutputStream()
+        ZipOutputStream(output).use { zip ->
+            original.forEach { (name, data) ->
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(data)
+                zip.closeEntry()
+            }
+        }
+        val bytes = output.toByteArray()
+        val buffer = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        var found = false
+        for (index in 0..bytes.size - 46) {
+            if (buffer.getInt(index) != 0x02014b50) continue
+            val length = buffer.getShort(index + 28).toInt() and 0xffff
+            val name = bytes.copyOfRange(index + 46, index + 46 + length).decodeToString()
+            if (name.startsWith("media/")) {
+                buffer.putInt(index + 24, 64 * 1024 * 1024)
+                found = true
+                break
+            }
+        }
+        assertTrue(found)
+        val collectionError = assertThrows(IllegalArgumentException::class.java) { SceneCollection.read(bytes, 32 * 1024 * 1024) }
+        val sceneError = assertThrows(IllegalArgumentException::class.java) { SceneFile.read(bytes, 32 * 1024 * 1024) }
+        assertEquals("Scene entry exceeds its size limit.", collectionError.message)
+        assertEquals("Scene entry exceeds its size limit.", sceneError.message)
+    }
+
     @Test fun selectionSceneCountAndIDsAreValidated() {
         val a = scene("a")
         assertThrows(IllegalArgumentException::class.java) { SceneCollection(emptyList()) }
