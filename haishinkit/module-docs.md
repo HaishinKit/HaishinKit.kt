@@ -211,6 +211,8 @@ object/credits, 64 KiB manifest, 260 ZIP entries and 136 MiB archive are support
 STORE-size estimate bounds aggregate data and ZIP overhead. Logical names are flat and unique
 within each scene under NFC/lowercase/uppercase/lowercase/NFC (ROOT casing); names in separate
 scenes are independent. No permission state filters bytes or merges per-scene ledgers.
+Archive metadata JSON rejects duplicate object keys (including canonically equivalent spellings)
+before decoding and allows at most 256 nested objects/arrays. Strings do not add nesting.
 
 STORE, DEFLATE/data descriptors, old integer version 1, manifestless ZIPs and standalone snapshots
 without external resources remain readable. The earlier unreleased 0.2.0 single-snapshot ZIP with

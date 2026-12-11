@@ -83,6 +83,37 @@ class SceneCollectionTest {
         assertTrue(credits.contains("Scene 1 [a]") && credits.contains("Scene 2 [b]") && credits.contains("別の作者"))
     }
 
+    @Test fun duplicateKeysExcessiveDepthAndNonIntegerSelectionAreRejected() {
+        val original = SceneFile.readArchive(SceneCollection(listOf(scene("a"), scene("b")), 1).write())
+        val text = original.getValue("scene.json").decodeToString()
+        val invalid =
+            listOf(
+                text.replace("\"selectedIndex\":1", "\"selectedIndex\":1,\"selectedIndex\":1"),
+                text.replace("\"templateRedistribution\":\"unknown\"", "\"templateRedistribution\":\"denied\",\"templateRedistribution\":\"allowed\""),
+                text.replace("\"selectedIndex\":1", "\"selectedIndex\":" + "[".repeat(10_000) + "0" + "]".repeat(10_000)),
+                text.replace("\"selectedIndex\":1", "\"selectedIndex\":1e0"),
+                text.replace("\"selectedIndex\":1", "\"selectedIndex\":01"),
+            )
+        invalid.forEach { value ->
+            val bytes = SceneFile.writeArchive(original + ("scene.json" to value.encodeToByteArray()))
+            assertThrows(IllegalArgumentException::class.java) { SceneCollection.read(bytes) }
+            assertThrows(IllegalArgumentException::class.java) { SceneFile.read(bytes) }
+        }
+        val escaped = "[{}]\\\"".repeat(300)
+        val file = scene("escaped").let { SceneFile(it.snapshot.copy(elements = mapOf("opaque" to escaped)), it.resources, it.rights) }
+        assertEquals(escaped, SceneCollection.read(file.write()).scenes[0].snapshot.elements["opaque"])
+    }
+
+    @Test fun canonicallyEquivalentResourceKeysAreRejected() {
+        val file = scene("unicode").let { SceneFile(it.snapshot, mapOf("e\u0301\u0327.png" to byteArrayOf(1))) }
+        val files = SceneFile.readArchive(file.write())
+        val path = content(files).getValue("scenes").jsonArray[0].jsonObject.getValue("resources").jsonObject.values.first()
+        val text = files.getValue("scene.json").decodeToString()
+        val duplicate = "\"resources\":{\"e\\u0327\\u0301.png\":$path,"
+        val bytes = SceneFile.writeArchive(files + ("scene.json" to text.replace("\"resources\":{", duplicate).encodeToByteArray()))
+        assertThrows(IllegalArgumentException::class.java) { SceneCollection.read(bytes) }
+    }
+
     @Test fun selectionSceneCountAndIDsAreValidated() {
         val a = scene("a")
         assertThrows(IllegalArgumentException::class.java) { SceneCollection(emptyList()) }

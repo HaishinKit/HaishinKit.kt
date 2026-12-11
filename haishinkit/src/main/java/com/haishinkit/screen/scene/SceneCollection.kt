@@ -7,7 +7,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import java.security.MessageDigest
 
@@ -80,6 +79,7 @@ class SceneCollection(scenes: List<SceneFile>, val selectedIndex: Int = 0) {
         }
         val content = jsonBytes(JsonObject(mapOf("selectedIndex" to JsonPrimitive(selectedIndex), "scenes" to JsonArray(entries))))
         require(content.size <= 8 * 1024 * 1024)
+        checkedJson(content)
         files["scene.json"] = content
         files["manifest.json"] = """{"format":"haishinkit.scene","version":"0.2.0"}""".encodeToByteArray()
         if (includeCredits) {
@@ -116,24 +116,25 @@ class SceneCollection(scenes: List<SceneFile>, val selectedIndex: Int = 0) {
         internal fun isCollection(files: Map<String, ByteArray>): Boolean {
             val data = requireNotNull(files["scene.json"])
             require(data.size <= 8 * 1024 * 1024)
-            val root = Json.parseToJsonElement(data.decodeToString(throwOnInvalidSequence = true)).jsonObject
+            val root = checkedJson(data).jsonObject
             return root.containsKey("scenes") || root.containsKey("selectedIndex")
         }
 
         internal fun fromFiles(files: Map<String, ByteArray>): SceneCollection {
             val manifestData = requireNotNull(files["manifest.json"])
             require(manifestData.size <= 65536)
-            val manifest = Json.parseToJsonElement(manifestData.decodeToString(throwOnInvalidSequence = true)).jsonObject
+            val manifest = checkedJson(manifestData).jsonObject
             require(manifest.keys == setOf("format", "version") && manifest["format"] == JsonPrimitive("haishinkit.scene") && manifest["version"] == JsonPrimitive("0.2.0"))
             files["CREDITS.txt"]?.let {
                 require(it.size <= 4 * 1024 * 1024)
                 it.decodeToString(throwOnInvalidSequence = true)
             }
-            val content = Json.parseToJsonElement(requireNotNull(files["scene.json"]).decodeToString(throwOnInvalidSequence = true)).jsonObject
+            val content = checkedJson(requireNotNull(files["scene.json"])).jsonObject
             require(content.keys == setOf("selectedIndex", "scenes"))
             val selected = content["selectedIndex"] as? JsonPrimitive
             require(selected != null && !selected.isString)
-            val selectedIndex = requireNotNull(selected.intOrNull)
+            require(Regex("-?(0|[1-9][0-9]*)").matches(selected.content))
+            val selectedIndex = requireNotNull(selected.content.toIntOrNull())
             val entries = content["scenes"] as? JsonArray ?: throw IllegalArgumentException("Missing scenes array.")
             require(entries.size in 1..256)
             val used = mutableSetOf("manifest.json", "scene.json")
@@ -163,6 +164,49 @@ class SceneCollection(scenes: List<SceneFile>, val selectedIndex: Int = 0) {
                 }
             require(physical.size <= 256 && used == files.keys)
             return SceneCollection(scenes, selectedIndex)
+        }
+
+        // Check before the tree parser can collapse duplicate keys or overflow its stack.
+        // NFC is used only for collision detection; logical names are never rewritten.
+        private fun checkedJson(data: ByteArray): kotlinx.serialization.json.JsonElement {
+            val text = data.decodeToString(throwOnInvalidSequence = true)
+            val stack = mutableListOf<Pair<Char, MutableSet<String>>>()
+            var cursor = 0
+            while (cursor < text.length) {
+                val char = text[cursor]
+                if (char == '"') {
+                    val start = cursor++
+                    var closed = false
+                    while (cursor < text.length) {
+                        if (text[cursor] == '\\') {
+                            cursor += 2
+                            continue
+                        }
+                        if (text[cursor++] == '"') {
+                            closed = true
+                            break
+                        }
+                    }
+                    require(closed)
+                    var next = cursor
+                    while (next < text.length && text[next] in " \t\r\n") next++
+                    if (next < text.length && text[next] == ':') {
+                        require(stack.lastOrNull()?.first == '{')
+                        val key = Json.decodeFromString<String>(text.substring(start, cursor))
+                        require(stack.last().second.add(java.text.Normalizer.normalize(key, java.text.Normalizer.Form.NFC))) { "Duplicate JSON key." }
+                    }
+                    continue
+                }
+                if (char == '{' || char == '[') {
+                    require(stack.size < 256) { "JSON nesting exceeds 256." }
+                    stack.add(char to mutableSetOf())
+                } else if (char == '}' || char == ']') {
+                    require(stack.isNotEmpty() && stack.removeAt(stack.lastIndex).first == if (char == '}') '{' else '[')
+                }
+                cursor++
+            }
+            require(stack.isEmpty())
+            return Json.parseToJsonElement(text)
         }
 
         private fun jsonBytes(value: kotlinx.serialization.json.JsonElement): ByteArray = value.toString().encodeToByteArray(throwOnInvalidSequence = true)
