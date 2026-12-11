@@ -105,12 +105,25 @@ class SceneCollection(scenes: List<SceneFile>, val selectedIndex: Int = 0) {
          * @throws IllegalArgumentException For unsupported formats/metadata, corruption or limits.
          * Studio's unreleased app-specific collection manifest is not the SDK format.
          */
-        fun read(bytes: ByteArray): SceneCollection {
+        fun read(bytes: ByteArray): SceneCollection = read(bytes, SceneFile.MAXIMUM_RESOURCE_BYTES)
+
+        /** Reads with a caller-selected logical media budget, checked before resource copies.
+         * @param bytes ZIP bytes, or legacy standalone snapshot JSON.
+         * @param maximumResourceBytes Total logical media bytes, from 0 through 128 MiB.
+         * @return All ordered scenes, without discarding entries or declarations.
+         * @throws IllegalArgumentException For invalid input or an exceeded budget.
+         */
+        fun read(
+            bytes: ByteArray,
+            maximumResourceBytes: Int,
+        ): SceneCollection {
+            require(maximumResourceBytes in 0..SceneFile.MAXIMUM_RESOURCE_BYTES)
+
             if (bytes.size >= 2 && bytes[0] == 0x50.toByte() && bytes[1] == 0x4b.toByte()) {
                 val files = SceneFile.readArchive(bytes)
-                if (isCollection(files)) return fromFiles(files)
+                if (isCollection(files)) return fromFiles(files, maximumResourceBytes)
             }
-            return SceneCollection(listOf(SceneFile.read(bytes)))
+            return SceneCollection(listOf(SceneFile.read(bytes, maximumResourceBytes)))
         }
 
         internal fun isCollection(files: Map<String, ByteArray>): Boolean {
@@ -120,7 +133,11 @@ class SceneCollection(scenes: List<SceneFile>, val selectedIndex: Int = 0) {
             return root.containsKey("scenes") || root.containsKey("selectedIndex")
         }
 
-        internal fun fromFiles(files: Map<String, ByteArray>): SceneCollection {
+        internal fun fromFiles(
+            files: Map<String, ByteArray>,
+            maximumResourceBytes: Int = SceneFile.MAXIMUM_RESOURCE_BYTES,
+            singleScene: Boolean = false,
+        ): SceneCollection {
             val manifestData = requireNotNull(files["manifest.json"])
             require(manifestData.size <= 65536)
             val manifest = checkedJson(manifestData).jsonObject
@@ -137,6 +154,7 @@ class SceneCollection(scenes: List<SceneFile>, val selectedIndex: Int = 0) {
             val selectedIndex = requireNotNull(selected.content.toIntOrNull())
             val entries = content["scenes"] as? JsonArray ?: throw IllegalArgumentException("Missing scenes array.")
             require(entries.size in 1..256)
+            require(!singleScene || entries.size == 1) { "Use SceneCollection.read for multiple scenes." }
             val used = mutableSetOf("manifest.json", "scene.json")
             if (files.containsKey("CREDITS.txt")) used.add("CREDITS.txt")
             val physical = mutableSetOf<String>()
@@ -153,7 +171,7 @@ class SceneCollection(scenes: List<SceneFile>, val selectedIndex: Int = 0) {
                             val bytes = requireNotNull(files[path])
                             require(path == mediaPath(name, bytes)) { "Invalid shared media digest or path." }
                             logicalBytes += bytes.size
-                            require(logicalBytes <= SceneFile.MAXIMUM_RESOURCE_BYTES)
+                            require(logicalBytes <= maximumResourceBytes) { "Scene logical resources exceed the caller budget." }
                             used.add(path)
                             physical.add(path)
                             bytes
@@ -168,7 +186,7 @@ class SceneCollection(scenes: List<SceneFile>, val selectedIndex: Int = 0) {
 
         // Check before the tree parser can collapse duplicate keys or overflow its stack.
         // NFC is used only for collision detection; logical names are never rewritten.
-        private fun checkedJson(data: ByteArray): kotlinx.serialization.json.JsonElement {
+        internal fun checkedJson(data: ByteArray): kotlinx.serialization.json.JsonElement {
             val text = data.decodeToString(throwOnInvalidSequence = true)
             val stack = mutableListOf<Pair<Char, MutableSet<String>>>()
             var cursor = 0

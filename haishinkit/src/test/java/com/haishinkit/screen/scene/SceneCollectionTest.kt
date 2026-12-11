@@ -114,6 +114,41 @@ class SceneCollectionTest {
         assertThrows(IllegalArgumentException::class.java) { SceneCollection.read(bytes) }
     }
 
+    @Test fun legacyAndStandaloneInputsUseTheSameJSONChecks() {
+        val legacy =
+            mapOf(
+                "scene.json" to Json.encodeToString(scene("legacy").snapshot).encodeToByteArray(),
+                "manifest.json" to """{"format":"haishinkit.scene","version":"0.2.0"}""".encodeToByteArray(),
+                "rights.json" to """{"assets":[]}""".encodeToByteArray(),
+            )
+        val deep = ("[".repeat(10_000) + "0" + "]".repeat(10_000)).encodeToByteArray()
+        listOf("manifest.json", "rights.json", "scene.json").forEach { name ->
+            val bytes = SceneFile.writeArchive(legacy + (name to deep))
+            assertThrows(IllegalArgumentException::class.java) { SceneCollection.read(bytes) }
+            assertThrows(IllegalArgumentException::class.java) { SceneFile.read(bytes) }
+        }
+        assertThrows(IllegalArgumentException::class.java) { SceneFile.read(deep) }
+        assertThrows(IllegalArgumentException::class.java) { SceneCollection.read(deep) }
+        val duplicate = """{"assets":[{"id":"a","permissions":{"templateRedistribution":"denied","templateRedistribution":"allowed"}}]}""".encodeToByteArray()
+        assertThrows(IllegalArgumentException::class.java) { SceneRights.read(duplicate) }
+        val bytes = SceneFile.writeArchive(legacy + ("rights.json" to duplicate))
+        assertThrows(IllegalArgumentException::class.java) { SceneCollection.read(bytes) }
+        assertThrows(IllegalArgumentException::class.java) { SceneFile.read(bytes) }
+    }
+
+    @Test fun callerBudgetCountsAliasesBeforeDetachedCopies() {
+        val bytes = ByteArray(1024)
+        val entry = scene("budget").let { SceneFile(it.snapshot, (0..39).associate { "alias$it.bin" to bytes }) }
+        val archive = SceneCollection(listOf(entry)).write()
+        assertThrows(IllegalArgumentException::class.java) { SceneCollection.read(archive, 32 * 1024) }
+        assertThrows(IllegalArgumentException::class.java) { SceneFile.read(archive, 32 * 1024) }
+        assertEquals(40, SceneCollection.read(archive, 40 * 1024).scenes[0].resources.size)
+        assertThrows(IllegalArgumentException::class.java) { SceneCollection.read(archive, -1) }
+        assertThrows(IllegalArgumentException::class.java) { SceneFile.read(archive, SceneFile.MAXIMUM_RESOURCE_BYTES + 1) }
+        val legacy = SceneFile.writeArchive(mapOf("scene.json" to Json.encodeToString(entry.snapshot).encodeToByteArray(), "media/a.bin" to bytes))
+        assertThrows(IllegalArgumentException::class.java) { SceneFile.read(legacy, 100) }
+    }
+
     @Test fun selectionSceneCountAndIDsAreValidated() {
         val a = scene("a")
         assertThrows(IllegalArgumentException::class.java) { SceneCollection(emptyList()) }

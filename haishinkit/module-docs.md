@@ -213,6 +213,8 @@ within each scene under NFC/lowercase/uppercase/lowercase/NFC (ROOT casing); nam
 scenes are independent. No permission state filters bytes or merges per-scene ledgers.
 Archive metadata JSON rejects duplicate object keys (including canonically equivalent spellings)
 before decoding and allows at most 256 nested objects/arrays. Strings do not add nesting.
+The read(bytes, maximumResourceBytes) overloads let constrained callers lower the logical media budget
+before detached resource copies. The sample reader uses 32 MiB; the default library budget is 128 MiB.
 
 STORE, DEFLATE/data descriptors, old integer version 1, manifestless ZIPs and standalone snapshots
 without external resources remain readable. The earlier unreleased 0.2.0 single-snapshot ZIP with

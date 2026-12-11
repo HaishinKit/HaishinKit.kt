@@ -135,15 +135,29 @@ class SceneFile(
         }
 
         /** Reads a one-entry collection or legacy single scene; use SceneCollection.read for multiple scenes. */
-        fun read(bytes: ByteArray): SceneFile {
+        fun read(bytes: ByteArray): SceneFile = read(bytes, MAXIMUM_RESOURCE_BYTES)
+
+        /** Reads exactly one scene with a caller-selected media budget before resource copies.
+         * @param bytes ZIP bytes, or legacy standalone snapshot JSON.
+         * @param maximumResourceBytes Logical resource bytes, from 0 through 128 MiB.
+         * @return One scene retaining all its resources and declarations.
+         * @throws IllegalArgumentException For multiple scenes, invalid input or an exceeded budget.
+         */
+        fun read(
+            bytes: ByteArray,
+            maximumResourceBytes: Int,
+        ): SceneFile {
+            require(maximumResourceBytes in 0..MAXIMUM_RESOURCE_BYTES)
+
             require(bytes.size <= MAXIMUM_ARCHIVE_BYTES) { "Scene file exceeds its size limit." }
             if (bytes.size < 2 || bytes[0] != 0x50.toByte() || bytes[1] != 0x4b.toByte()) {
                 require(bytes.size <= MAXIMUM_JSON_BYTES)
+                SceneCollection.checkedJson(bytes)
                 return SceneFile(Json.decodeFromString<ScreenObjectSnapshot>(bytes.decodeToString(throwOnInvalidSequence = true)))
             }
             val files = readArchive(bytes).toMutableMap()
             if (SceneCollection.isCollection(files)) {
-                val collection = SceneCollection.fromFiles(files)
+                val collection = SceneCollection.fromFiles(files, maximumResourceBytes, singleScene = true)
                 require(collection.scenes.size == 1) { "Use SceneCollection.read for multiple scenes." }
                 return collection.scenes.single()
             }
@@ -152,7 +166,7 @@ class SceneFile(
             var modern = false
             files.remove("manifest.json")?.let {
                 require(it.size <= 65536)
-                val manifest = Json.parseToJsonElement(it.decodeToString(throwOnInvalidSequence = true)).jsonObject
+                val manifest = SceneCollection.checkedJson(it).jsonObject
                 require(manifest["format"]?.jsonPrimitive?.content == "haishinkit.scene")
                 val version = manifest["version"]?.jsonPrimitive
                 modern = version?.isString == true && version.content == "0.2.0"
@@ -161,6 +175,7 @@ class SceneFile(
             require(!modern || files.containsKey("rights.json")) { "Missing rights.json." }
             val rights = files.remove("rights.json")?.let { SceneRights.read(it) } ?: SceneRights()
             files.remove("CREDITS.txt")
+            require(files.values.sumOf { it.size.toLong() } <= maximumResourceBytes) { "Scene resources exceed the caller budget." }
             return SceneFile(
                 Json.decodeFromString<ScreenObjectSnapshot>(json.decodeToString(throwOnInvalidSequence = true)),
                 files.mapKeys { it.key.removePrefix("media/") },
