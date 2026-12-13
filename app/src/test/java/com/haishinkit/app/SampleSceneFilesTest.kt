@@ -29,6 +29,20 @@ import java.io.ByteArrayOutputStream
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, sdk = [29])
 class SampleSceneFilesTest {
+    @Test fun sharedMediaCannotBypassTheSampleLogicalBudget() {
+        val context = RuntimeEnvironment.getApplication()
+        val shared = ByteArray(1024 * 1024)
+        val scene = SceneFile(root(emptyList()), (0..32).associate { "alias$it.bin" to shared })
+        val file = java.io.File(context.cacheDir, "shared-budget.scene")
+        file.writeBytes(scene.write())
+        try {
+            val error = assertThrows(IllegalArgumentException::class.java) { SampleSceneFiles(context).read(Uri.fromFile(file)) }
+            org.junit.Assert.assertTrue(error.message.orEmpty().contains("caller budget"))
+        } finally {
+            file.delete()
+        }
+    }
+
     @Test fun pagDocumentsAreNotSilentlySavedAsUnrestorableObjects() {
         val store = SampleSceneFiles(RuntimeEnvironment.getApplication())
         val nested =

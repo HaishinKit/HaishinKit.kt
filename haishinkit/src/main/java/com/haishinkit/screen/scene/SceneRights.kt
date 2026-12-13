@@ -32,7 +32,7 @@ data class SceneRights(val assets: List<SceneAssetRights> = emptyList(), val sce
         fun read(bytes: ByteArray): SceneRights {
             require(bytes.size <= 4 * 1024 * 1024)
             val text = bytes.decodeToString(throwOnInvalidSequence = true)
-            require(Json.parseToJsonElement(text).jsonObject.containsKey("assets"))
+            require(SceneCollection.checkedJson(bytes).jsonObject.containsKey("assets"))
             return Json.decodeFromString<SceneRights>(text).also { it.validateDeclarations() }
         }
     }

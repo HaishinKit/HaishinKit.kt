@@ -178,27 +178,48 @@ original snapshots, including visibility intent and subtrees, when captured agai
 
 ## Portable scene files
 
-Use `SceneFile.read` and `SceneRights.read` for wire input. Generic serializer defaults are not the file-validation entry point; in particular, the dedicated rights reader requires the assets array.
-
-[SceneFile][com.haishinkit.screen.scene.SceneFile] reads and writes `.scene` ZIP
-files shared with Apple platforms. The ZIP contains camelCase `scene.json` (a snapshot without
-an envelope), `manifest.json` (`{"format":"haishinkit.scene","version":"0.2.0"}`), required `rights.json` (at least `{"assets":[]}`), and flat
-`media/<filename>` entries. STORE and DEFLATE archives, including Java data descriptors, are
-supported. Integer version 1 is a legacy read path; standalone snapshot JSON is accepted without external media.
+[SceneCollection][com.haishinkit.screen.scene.SceneCollection] reads and writes one `.scene` ZIP
+with an ordered set of scenes, a zero-based selected index, per-scene rights and shared media.
+The manifest remains `{"format":"haishinkit.scene","version":"0.2.0"}`. `scene.json` is a real
+`{"selectedIndex":1,"scenes":[...]}` object. Each entry directly contains its camelCase snapshot
+fields plus required `resources` (logical filename to physical ZIP path) and `rights` (`SceneRights`).
+New output has no root rights.json. Each empty ledger is `{"assets":[]}` inside its own entry.
 
 ```kotlin
-val archive = SceneFile(snapshot, mapOf("overlay.png" to imageBytes))
-val bytes = archive.write()
-val restored = SceneFile.read(bytes)
+val first = SceneFile.capture(firstRoot)
+val second = SceneFile.capture(secondRoot)
+val archive = SceneCollection(listOf(first, second), selectedIndex = 1)
+val bytes = archive.write(includeCredits = true)
+val restored = SceneCollection.read(bytes)
+val selected = restored.scenes[restored.selectedIndex]
 ```
 
-Use `media/<filename>` in image/asset `elements["source"]`. Matching local file URLs are
-normalized when resources are supplied by basename. After reading, copy resources into app
-storage and resolve known media references to local file URIs before constructing screen
-objects. Preserve opaque objects and all their resources during edits. Archives do not grant
-device permissions or restore network credentials. Resource names cannot contain directories
-or traversal and must be unique under a conservative portable case key
-(NFC, lowercase, uppercase, lowercase, NFC with ROOT/default Unicode casing); limits are 256 files, 128 MiB of resources, and 4 MiB of JSON.
+The existing SceneFile entry/capture API remains available. Its write method emits a one-entry
+collection. SceneFile.read unwraps one entry and explicitly rejects multi-entry archives rather
+than silently selecting a scene. Use SceneCollection.read to retain every scene. Dedicated file
+and rights readers validate wire input; generic serializer defaults are not file-validation APIs.
+
+Each entry retains original logical filenames and references such as `media/clock.png` in elements
+and rights. Its resources map resolves those names to `media/<sha256>.<ext>`. Equal bytes and ASCII-
+lowercase extensions share physical files; different bytes or extensions remain separate. Extensions
+use 1..16 ASCII alphanumeric characters, otherwise bin. Unknown references are not rewritten.
+After loading, applications materialize scene-local bytes and resolve known media to local URIs.
+
+1..256 scenes, UTF-8-distinct nonempty scene IDs, 256 physical media files, 128 MiB logical media
+(counted per scene/name, including shared bytes), 8 MiB total scene JSON, 4 MiB per snapshot/rights
+object/credits, 64 KiB manifest, 260 ZIP entries and 136 MiB archive are supported. A conservative
+STORE-size estimate bounds aggregate data and ZIP overhead. Logical names are flat and unique
+within each scene under NFC/lowercase/uppercase/lowercase/NFC (ROOT casing); names in separate
+scenes are independent. No permission state filters bytes or merges per-scene ledgers.
+Archive metadata JSON rejects duplicate object keys (including canonically equivalent spellings)
+before decoding and allows at most 256 nested objects/arrays. Strings do not add nesting.
+The read(bytes, maximumResourceBytes) overloads let constrained callers lower the logical media budget
+before detached resource copies. The sample reader uses 32 MiB; the default library budget is 128 MiB.
+
+STORE, DEFLATE/data descriptors, old integer version 1, manifestless ZIPs and standalone snapshots
+without external resources remain readable. The earlier unreleased 0.2.0 single-snapshot ZIP with
+rights.json is read-only compatibility input. Studio's unreleased app-specific collection manifest
+is a different format. Unknown versions, rights data or collection metadata fail explicitly.
 
 ## Editing screen objects
 
@@ -1065,18 +1086,18 @@ and can record it to MP4 for reuse by independent FFmpeg/OBS peers.
 
 ### Portable scenes and rights (development)
 
-`SceneFile.write(includeCredits = false)` is the single portable 0.2.0 save API. It
+`SceneCollection.write(includeCredits = false)` is the multi-scene 0.2.0 save API; SceneFile writes one entry in that same format. It
 preserves the complete snapshot, every supplied resource and every rights entry,
 including unreferenced media, PAG, Lottie JSON and unknown node types. Permissions
 never remove media or create replacement nodes, even when denied, unknown or conditional.
 The receiver's playback capabilities are a separate concern. External URLs and linked
 animation images/fonts are not fetched automatically; callers supply all required bytes.
 
-`rights.json` is required, using `{"assets":[]}` when empty. Legacy integer version 1
+Each entry requires its own rights object, using `{"assets":[]}` when empty; new collections do not contain root rights.json. Legacy integer version 1
 (0.1.0), manifestless legacy ZIPs and resource-free standalone JSON remain readable.
 Unknown versions or rights fields/permission values fail instead of being discarded.
 Pass the loaded rights and resources into any reconstructed SceneFile. Ledger asset
-IDs need not equal node IDs; mediaPath references a packaged resource.
+IDs need not equal node IDs; mediaPath references a scene-local logical resource resolved by that entry’s resources map. IDs may repeat with different declarations in another scene.
 
 The optional SceneRights.scene / SceneAttribution records title, creators,
 rightsHolders, sourceUrl, license, credit and modifications for the composition.
@@ -1085,7 +1106,7 @@ Its license never overrides individual asset licenses. Credits list the scene fi
 
 Rights are descriptive metadata, not DRM, tamper prevention, a legal guarantee or
 redistribution enforcement. Signatures and detection of extracted/repacked media changes
-are deferred; ZIP CRC checks do not establish an author-approved original. Saving or copying does not grant permission. Applications
+are deferred. SHA-256 addresses must match the supplied bytes for deduplication consistency, but neither those addresses nor ZIP CRC establish an author-approved original. Saving or copying does not grant permission. Applications
 present declarations and obtain any necessary confirmations. No permission is inferred
 from license names alone. The API preserves metadata without URL/text sanitization;
 keep credentials and private evidence outside portable archives.
@@ -1097,8 +1118,7 @@ belong in license.terms. All states are preserved without affecting saved media.
 Custom license URLs/terms survive without an SPDX ID. rights.credits and optional
 CREDITS.txt derive from the same ledger, including license links and modifications.
 
-Limits: 256 assets/media files, 128 MiB total media, 4 MiB each snapshot/rights/credits,
-64 KiB manifest, 260 ZIP entries, 136 MiB ZIP. Compare expanded entry names, JSON and
+Limits are aggregate as described above; each ledger permits at most 256 assets. Compare expanded entry names, JSON and
 media bytes for interoperability, not compression output.
 
 The existing sample editors explicitly reject imports with nonempty ledgers because
@@ -1129,7 +1149,7 @@ Call it on the hierarchy's owning thread, serialized with state edits. Synchrono
 providers return prepared bytes and must not mutate the tree. Contributions are copied
 away from provider-owned byte arrays, maps and lists. Same name/same bytes and same
 asset ID/same declaration are deduplicated; conflicts, invalid paths/aliases, provider
-failures, cycles and limits abort. Providers choose stable archive-wide names; capture
+failures, cycles and limits abort. Providers choose stable names within each scene; capture
 does not rename custom references. All media types and permission states are preserved.
 Scene authorship remains in SceneRights.scene, separate from provider asset declarations.
 
