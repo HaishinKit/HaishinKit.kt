@@ -117,6 +117,11 @@ android {
                         "-DPAG_BUILD_SHARED=ON",
                     ),
                 )
+                // JitPack publishes stripped AARs, so omit debug info at compile time.
+                if (providers.environmentVariable("JITPACK").orNull == "true") {
+                    arguments.add("-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 -g0 -DNDEBUG")
+                    arguments.add("-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=-O2 -g0 -DNDEBUG")
+                }
                 targets.add("pag")
             }
         }

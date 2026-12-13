@@ -65,12 +65,13 @@ and may include changes absent from that release or the published API reference.
 | [`mcp`](mcp/) | 8.0 / API 26 | Optional authenticated MCP server and application-owned tools (new; not in older releases) |
 | [`compose`](compose/) | 6.0 / API 23 | Jetpack Compose views |
 | [`lottie`](lottie/) | 6.0 / API 23 | Lottie animations in compositions |
-| [`pag`](pag/) | 8.0 / API 26 | PAG animation overlays for four Android ABIs ([development source build](pag/BUILDING.md)) |
+| [`pag`](pag/) | 8.0 / API 26 | PAG animation overlays for four Android ABIs ([integration guide](pag/README.md)) |
 | [`vulkan`](vulkan/) | 9.0 / API 28 | Experimental Vulkan output |
 
 For optional modules published on JitPack, replace `rtmp` with the module name.
-The `pag` module is available as a development source build with a patched libpag
-checkout. RTC audio publishing requires an Opus encoder, provided by Android 10+.
+Use a JitPack version that includes `pag` to add PAG overlays. See the
+[PAG integration guide](pag/README.md). RTC audio publishing requires an Opus
+encoder, provided by Android 10+.
 
 ## 📚 Documentation
 
