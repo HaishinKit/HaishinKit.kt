@@ -1,7 +1,7 @@
 # Vulkan rendering
 
-Native builds pin Vulkan-Headers to `v1.4.369`. This is a build-time header update;
-the renderer still requests Vulkan 1.1 and checks required device features at runtime.
+Native builds use Vulkan-Headers `v1.4.372`. The renderer requests Vulkan 1.1
+and checks required device features at runtime.
 
 Select both factories **before** creating mixers, streams, recorders, or preview views:
 
