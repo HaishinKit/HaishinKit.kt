@@ -33,14 +33,17 @@ class RtcWebSocketTest {
             val socket = RtcWebSocket()
             try {
                 withTimeout(5000) { socket.connect(server.url("/").toString().replace("http:", "ws:")) }
-                val text = "こんにちは 🎙️" + 0.toChar() + "끝"
-                socket.send(text)
-                val first = withTimeout(5000) { socket.receive() }
-                val second = withTimeout(5000) { socket.receive() }
-                assertFalse(first.isBinary)
-                assertTrue(second.isBinary)
-                assertEquals(text, first.text)
-                assertEquals(text, second.text)
+                val unicode = "こんにちは 🎙️" + 0.toChar() + "끝"
+                // A 65,536-byte payload uses the WebSocket 64-bit length field.
+                for (text in listOf(unicode, "a".repeat(65_536))) {
+                    socket.send(text)
+                    val first = withTimeout(5000) { socket.receive() }
+                    val second = withTimeout(5000) { socket.receive() }
+                    assertFalse(first.isBinary)
+                    assertTrue(second.isBinary)
+                    assertEquals(text, first.text)
+                    assertEquals(text, second.text)
+                }
             } finally {
                 socket.close()
                 server.shutdown()

@@ -110,6 +110,8 @@ even if server DELETE fails; the failure is returned from `close()`.
 The NDK/CMake build pins libdatachannel 0.25.1 by commit and verifies the
 libjuice 1.7.7 and Mbed TLS 3.6.8 archives by SHA-256.
 It builds arm64-v8a, armeabi-v7a, x86_64, and x86, with 16 KiB ELF segment alignment.
+On 32-bit ABIs, the bundled `websocket-frame-length.patch` validates WebSocket
+frame lengths before converting them to `size_t`. The patch applies to a build-local copy.
 The first native build needs network access. License notices are bundled in AAR assets.
 No separate software audio/video codec library is bundled.
 

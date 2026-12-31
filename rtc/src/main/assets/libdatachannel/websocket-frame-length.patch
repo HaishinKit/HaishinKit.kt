@@ -1,0 +1,19 @@
+diff --git a/src/impl/wstransport.cpp b/src/impl/wstransport.cpp
+--- a/src/impl/wstransport.cpp
++++ b/src/impl/wstransport.cpp
+@@ -282,5 +282,7 @@
+-		frame.length = ntohll(length);
+-		cur += 8;
+-		// RFC 6455: the most significant bit of a 64-bit length must be 0
+-		if (frame.length >> 63)
+-			throw std::runtime_error("WebSocket frame length is invalid");
++		length = ntohll(length);
++		cur += 8;
++		const size_t headerSize = size_t(cur - buffer) + (frame.mask ? 4 : 0);
++		// Check the RFC 6455 high bit and the complete frame size before narrowing.
++		if ((length >> 63) || length > SIZE_MAX - headerSize)
++			throw std::runtime_error("WebSocket frame length is invalid");
++		frame.length = static_cast<size_t>(length);
+@@ -315 +317 @@
+-	return frame.payload + length - buffer; // can be more than buffer size
++	return size_t(frame.payload - buffer) + length; // can be more than buffer size

@@ -55,6 +55,26 @@ if(NOT datachannel_POPULATED)
     endif()
     add_subdirectory("${datachannel_SOURCE_DIR}" "${datachannel_BINARY_DIR}")
 endif()
+if(CMAKE_SIZEOF_VOID_P EQUAL 4)
+    # v0.25.1 shifts a 32-bit size_t by 63. Patch a build-local copy only,
+    # including when multiple ABIs share an offline source checkout.
+    find_package(Git REQUIRED)
+    set(ws_patch "${CMAKE_CURRENT_SOURCE_DIR}/../assets/libdatachannel/websocket-frame-length.patch")
+    set(ws_source "${datachannel_SOURCE_DIR}/src/impl/wstransport.cpp")
+    set(ws_patched "${CMAKE_CURRENT_BINARY_DIR}/ws-patched/src/impl/wstransport.cpp")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ws_patch}")
+    configure_file("${ws_source}" "${ws_patched}" COPYONLY)
+    # Keep git apply independent of the enclosing repository's path prefix.
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E env "GIT_CEILING_DIRECTORIES=${CMAKE_CURRENT_BINARY_DIR}"
+        "${GIT_EXECUTABLE}" apply --no-index --unidiff-zero "${ws_patch}"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/ws-patched" COMMAND_ERROR_IS_FATAL ANY)
+    get_target_property(rtc_sources datachannel-static SOURCES)
+    list(REMOVE_ITEM rtc_sources "${ws_source}")
+    set_property(TARGET datachannel-static PROPERTY SOURCES "${rtc_sources}" "${ws_patched}")
+    set_source_files_properties("${ws_patched}" TARGET_DIRECTORY datachannel-static
+        PROPERTIES INCLUDE_DIRECTORIES "${datachannel_SOURCE_DIR}/src/impl"
+        COMPILE_OPTIONS "-Werror=shift-count-overflow")
+endif()
 add_library(haishinkit_rtc SHARED rtc-jni.cpp websocket-jni.cpp)
 set_target_properties(haishinkit_rtc PROPERTIES OUTPUT_NAME hkrtc)
 target_link_libraries(haishinkit_rtc PRIVATE datachannel-static)

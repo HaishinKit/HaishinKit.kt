@@ -6,6 +6,9 @@ License texts are included in this directory.
 Upstream libdatachannel source and dependency revisions:
 https://github.com/paullouisageneau/libdatachannel/tree/a4baabcb729bad013abf4770aa0863d17a014f4e
 https://github.com/paullouisageneau/libdatachannel/blob/a4baabcb729bad013abf4770aa0863d17a014f4e/.gitmodules
+For 32-bit builds, HaishinKit modifies src/impl/wstransport.cpp to validate
+the 64-bit WebSocket frame length before converting it to size_t. The complete
+change is included alongside this notice in websocket-frame-length.patch.
 Mbed TLS source:
 https://github.com/Mbed-TLS/mbedtls/releases/tag/mbedtls-3.6.8
 The HaishinKit build enables MBEDTLS_SSL_DTLS_SRTP via a user config header.
