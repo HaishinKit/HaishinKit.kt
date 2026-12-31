@@ -1,7 +1,7 @@
 name: Release milestones
 on:
-  pull_request_target:
-    types: [closed]
+  push:
+    branches: [main]
   release:
     types: [published]
 permissions:
