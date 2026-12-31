@@ -235,6 +235,12 @@ int main() {
     recovered = feed(incomplete, packet(2, 2, true));
     require(recovered.size() == 1 && recovered[0]->size() == 12, "Previous incomplete AU leaked into next frame");
 
+    // A marker does not complete an access unit if a packet is missing in the middle.
+    require(feed(incomplete, packet(3, 3, false)).empty(), "Unexpected partial H264 frame");
+    require(feed(incomplete, packet(5, 3, true)).empty(), "H264 packet loss produced a partial frame");
+    recovered = feed(incomplete, packet(6, 4, true));
+    require(recovered.size() == 1 && recovered[0]->size() == 12, "No recovery after H264 packet loss");
+
     // A truncated extension must be rejected before reading its length field.
     auto truncated = rtc::make_message(sizeof(rtc::RtpHeader));
     auto header = reinterpret_cast<rtc::RtpHeader *>(truncated->data());
@@ -252,7 +258,7 @@ int main() {
         header->_first |= 0x20;
         if (extensionBytes) {
             header->setExtension(true);
-            auto extension = header->getExtensionHeader();
+            auto extension = header->getExtensionHeader(message->size());
             extension->setProfileSpecificId(0xbede);
             extension->setHeaderLength(1);
         }
