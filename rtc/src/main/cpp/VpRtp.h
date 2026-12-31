@@ -60,7 +60,7 @@ public:
             const auto *header = reinterpret_cast<const rtc::RtpHeader *>(message->data());
             const auto base = header->getSize();
             if (header->version() != 2 || header->payloadType() != 96 || message->size() < base + (header->extension() ? 4 : 0)) continue;
-            const auto start = base + header->getExtensionHeaderSize();
+            const auto start = base + header->getExtensionHeaderSize(message->size());
             size_t end = message->size();
             if (start >= end) continue;
             if (header->padding()) {

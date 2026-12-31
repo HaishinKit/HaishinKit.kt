@@ -1,11 +1,14 @@
-HaishinKit RTC includes libdatachannel 0.25.0 (MPL-2.0) and its pinned
-libjuice (MPL-2.0), libsrtp (BSD-3-Clause), usrsctp (BSD-3-Clause),
+HaishinKit RTC includes libdatachannel 0.25.1 (MPL-2.0) and its pinned
+libjuice 1.7.7 (MPL-2.0), libsrtp (BSD-3-Clause), usrsctp (BSD-3-Clause),
 plog (MIT), nlohmann/json (MIT), and Mbed TLS 3.6.8 (Apache-2.0) dependencies.
 License texts are included in this directory.
 
 Upstream libdatachannel source and dependency revisions:
-https://github.com/paullouisageneau/libdatachannel/tree/af4d275e6a61ba3da7ed83dec8d2edb63f51a2bc
-https://github.com/paullouisageneau/libdatachannel/blob/af4d275e6a61ba3da7ed83dec8d2edb63f51a2bc/.gitmodules
+https://github.com/paullouisageneau/libdatachannel/tree/a4baabcb729bad013abf4770aa0863d17a014f4e
+https://github.com/paullouisageneau/libdatachannel/blob/a4baabcb729bad013abf4770aa0863d17a014f4e/.gitmodules
+For 32-bit builds, HaishinKit modifies src/impl/wstransport.cpp to validate
+the 64-bit WebSocket frame length before converting it to size_t. The complete
+change is included alongside this notice in websocket-frame-length.patch.
 Mbed TLS source:
 https://github.com/Mbed-TLS/mbedtls/releases/tag/mbedtls-3.6.8
 The HaishinKit build enables MBEDTLS_SSL_DTLS_SRTP via a user config header.

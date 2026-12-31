@@ -3,9 +3,8 @@
 #include <rtc/rtc.hpp>
 #include <cstddef>
 
-// libdatachannel's audio depacketizer strips the RTP header but not RTP padding.
-// Validate the complete header before accessing padding and never deliver padding
-// or padding-only probe packets as encoded audio frames.
+// Reject invalid padding and padding-only probes before Opus depacketization.
+// Clear the padding flag after stripping so libdatachannel keeps the full payload.
 class RtpPaddingStripper final : public rtc::MediaHandler {
 public:
     void incoming(rtc::message_vector &messages, const rtc::message_callback &) override {
@@ -19,7 +18,7 @@ public:
             const auto *header = reinterpret_cast<const rtc::RtpHeader *>(message->data());
             const auto baseSize = header->getSize();
             if (header->version() != 2 || message->size() < baseSize + (header->extension() ? 4 : 0)) continue;
-            const auto headerSize = baseSize + header->getExtensionHeaderSize();
+            const auto headerSize = baseSize + header->getExtensionHeaderSize(message->size());
             if (message->size() <= headerSize) continue;
             if (header->padding()) {
                 const auto padding = std::to_integer<unsigned char>(message->back());

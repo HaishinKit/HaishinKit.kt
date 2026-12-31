@@ -25,7 +25,7 @@ public:
             const auto *header = reinterpret_cast<const rtc::RtpHeader *>(message->data());
             const auto baseSize = header->getSize();
             if (header->version() != 2 || message->size() < baseSize + (header->extension() ? 4 : 0)) continue;
-            const auto headerSize = baseSize + header->getExtensionHeaderSize();
+            const auto headerSize = baseSize + header->getExtensionHeaderSize(message->size());
             if (message->size() <= headerSize) continue;
             if (header->padding()) {
                 const auto padding = std::to_integer<unsigned char>(message->back());
